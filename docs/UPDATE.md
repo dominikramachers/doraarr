@@ -2,21 +2,21 @@
 
 ## Ablauf
 
-1. DORAarr fragt stündlich `https://api.github.com/repos/dominikramachers/doraarr/releases/latest` ab (ohne Anmeldung) und vergleicht mit der eigenen Version.
+1. DORAarr fragt alle 30 Minuten `https://api.github.com/repos/dominikramachers/doraarr/releases/latest` ab (ohne Anmeldung) und vergleicht mit der eigenen Version. Entwicklungsstände (`-dev`) prüfen zwar, aktualisieren sich aber nie.
 2. Ist eine neuere Version da, steht ein Hinweis in der Übersicht und unter **Einstellungen → System** (mit den Notizen aus dem Changelog).
 3. **Update installieren** (oder der Modus *Automatisch*, nachts zwischen 3 und 5 Uhr):
-   1. DORAarr sichert die Datenbank (`/data/backups/vor-update-….sqlite`, die letzten 10 bleiben).
+   1. DORAarr sichert die Datenbank (`/data/backups/vor-update-…`, die letzten 10 bleiben).
    2. DORAarr bittet den Updater (`127.0.0.1:8421`, Token) um das Update auf genau diese Version.
    3. Der Updater lädt `ghcr.io/dominikramachers/doraarr:<Version>`, stoppt den alten Container, benennt ihn in `doraarr-old` um, legt den neuen mit derselben Konfiguration an und startet ihn.
    4. Er wartet bis zu zwei Minuten auf „gesund“ (Healthcheck). Dann wird der alte Container entfernt.
-   5. Wird der neue Container nicht gesund oder startet nicht, wird er entfernt und **der alte Container startet wieder**. Der Zustand steht unter *Updater* in den Einstellungen.
+   5. Wird der neue Container nicht gesund oder startet nicht, wird er entfernt und **der alte Container startet wieder**. Der Zustand (`ok`, `failed`, `rolled_back`) steht unter *Updater* in den Einstellungen.
 4. Die Oberfläche lädt sich nach dem Neustart selbst neu.
 
 Die Konfiguration (Umgebung, Volumes, Netz, Healthcheck) wird vom alten Container übernommen. Einstellungen, die nur aus dem alten Image stammen (z. B. eingebaute Umgebungsvariablen, Startbefehl), werden nicht mitgenommen, damit das neue Image seine eigenen Vorgaben nutzt.
 
 ## Getestet
 
-Am 20.12.2026 mit einer lokalen Test-Registry und zwei Test-Images (1.0.0 und 1.0.1): Update inklusive Datenbank und Anmeldung (Sitzung blieb erhalten) in rund sechs Sekunden. Ein nicht vorhandener Tag bricht ab, ohne den laufenden Container anzufassen. Ein absichtlich kaputtes Image führt zum Zurücksetzen auf den alten Container.
+Am 20.12.2026 mit einer lokalen Test-Registry und zwei Test-Images (1.0.0 und 1.0.1): Update von 1.0.0 auf 1.0.1 (die Versionsanzeige von `/healthz` wechselte), ein nicht vorhandener Tag bricht mit Fehler ab, ohne den laufenden Container anzufassen, und ein absichtlich kaputtes Image führt zum Zurücksetzen auf den alten Container. Nicht getestet: das Laden aus GHCR (gibt es erst nach dem ersten Release) und der Automatik-Modus in der Nachtzeit.
 
 ## Sicherheit
 
@@ -36,7 +36,7 @@ docker compose pull
 docker compose up -d
 ```
 
-Der Updater selbst wird dabei mit erneuert. Nach einem Update über die Oberfläche läuft der Updater noch mit dem alten Image. Die Einstellungen zeigen das an („weicht von DORAarr ab“). Dann einmal `docker compose pull && docker compose up -d doraarr-updater`.
+Der Updater selbst wird dabei mit erneuert. Nach einem Update über die Oberfläche läuft der Updater noch mit dem alten Image, bis man einmal `docker compose pull && docker compose up -d doraarr-updater` ausführt (er tauscht nur den Hauptcontainer).
 
 ## Feste Version
 
