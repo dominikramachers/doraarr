@@ -1,7 +1,13 @@
 import type { CSSProperties, ReactNode } from 'react';
 
+interface ServiceDef {
+  label: string;
+  role: string;
+  color: string;
+}
+
 /** Die angebundenen Dienste: Anzeigename, Aufgabe und Markenfarbe (für Leuchtrand und Glow). */
-export const SERVICES = {
+const DEFS = {
   radarr: { label: 'Radarr', role: 'Filme', color: '#ffc230' },
   sonarr: { label: 'Sonarr', role: 'Serien', color: '#35c5f4' },
   prowlarr: { label: 'Prowlarr', role: 'Indexer', color: '#e66001' },
@@ -10,11 +16,13 @@ export const SERVICES = {
   jellyfin: { label: 'Jellyfin', role: 'Mediathek', color: '#00a4dc' },
 } as const;
 
-export type ServiceId = keyof typeof SERVICES;
-export const SERVICE_IDS = Object.keys(SERVICES) as ServiceId[];
+export type ServiceId = keyof typeof DEFS;
+/** Nach Textschlüssel indizierbar, weil die IDs aus der API als Text kommen. */
+export const SERVICES: Record<string, ServiceDef> = DEFS;
+export const SERVICE_IDS = Object.keys(DEFS) as ServiceId[];
 
 export function isService(id: string): id is ServiceId {
-  return Object.hasOwn(SERVICES, id);
+  return Object.hasOwn(DEFS, id);
 }
 
 /** Setzt die Markenfarbe eines Dienstes als CSS-Variable --brand. */
