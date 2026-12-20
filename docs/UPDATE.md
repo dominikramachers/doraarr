@@ -1,0 +1,51 @@
+# Selbst-Update
+
+## Ablauf
+
+1. DORAarr fragt stündlich `https://api.github.com/repos/dominikramachers/doraarr/releases/latest` ab (ohne Anmeldung) und vergleicht mit der eigenen Version.
+2. Ist eine neuere Version da, steht ein Hinweis in der Übersicht und unter **Einstellungen → System** (mit den Notizen aus dem Changelog).
+3. **Update installieren** (oder der Modus *Automatisch*, nachts zwischen 3 und 5 Uhr):
+   1. DORAarr sichert die Datenbank (`/data/backups/vor-update-….sqlite`, die letzten 10 bleiben).
+   2. DORAarr bittet den Updater (`127.0.0.1:8421`, Token) um das Update auf genau diese Version.
+   3. Der Updater lädt `ghcr.io/dominikramachers/doraarr:<Version>`, stoppt den alten Container, benennt ihn in `doraarr-old` um, legt den neuen mit derselben Konfiguration an und startet ihn.
+   4. Er wartet bis zu zwei Minuten auf „gesund“ (Healthcheck). Dann wird der alte Container entfernt.
+   5. Wird der neue Container nicht gesund oder startet nicht, wird er entfernt und **der alte Container startet wieder**. Der Zustand steht unter *Updater* in den Einstellungen.
+4. Die Oberfläche lädt sich nach dem Neustart selbst neu.
+
+Die Konfiguration (Umgebung, Volumes, Netz, Healthcheck) wird vom alten Container übernommen. Einstellungen, die nur aus dem alten Image stammen (z. B. eingebaute Umgebungsvariablen, Startbefehl), werden nicht mitgenommen, damit das neue Image seine eigenen Vorgaben nutzt.
+
+## Getestet
+
+Am 20.12.2026 mit einer lokalen Test-Registry und zwei Test-Images (1.0.0 und 1.0.1): Update inklusive Datenbank und Anmeldung (Sitzung blieb erhalten) in rund sechs Sekunden. Ein nicht vorhandener Tag bricht ab, ohne den laufenden Container anzufassen. Ein absichtlich kaputtes Image führt zum Zurücksetzen auf den alten Container.
+
+## Sicherheit
+
+Der Docker-Socket ist praktisch Root-Zugriff auf den Server. Deshalb:
+
+- Er ist nur im **Updater-Container** eingehängt, nie im Hauptcontainer.
+- Der Updater hört nur auf `127.0.0.1` und verlangt `UPDATER_TOKEN` (mindestens 16 Zeichen, Vergleich in konstanter Zeit).
+- Er fasst nur den Container `CONTAINER_NAME` (Standard `doraarr`) an und lädt nur Images aus `ALLOWED_IMAGE` (Standard `ghcr.io/dominikramachers/doraarr`). Tags müssen dem Muster `[A-Za-z0-9_][A-Za-z0-9_.-]*` entsprechen.
+- Er läuft ohne Zusatzrechte (`cap_drop: ALL`, `no-new-privileges`, nur lesbares Dateisystem), aber in der Gruppe `docker`.
+- Wer das nicht möchte, entfernt den Dienst `doraarr-updater` aus der `compose.yml` und aktualisiert von Hand.
+
+## Von Hand aktualisieren
+
+```bash
+cd /opt/doraarr
+docker compose pull
+docker compose up -d
+```
+
+Der Updater selbst wird dabei mit erneuert. Nach einem Update über die Oberfläche läuft der Updater noch mit dem alten Image. Die Einstellungen zeigen das an („weicht von DORAarr ab“). Dann einmal `docker compose pull && docker compose up -d doraarr-updater`.
+
+## Feste Version
+
+Mit `DORAARR_TAG=0.1.0` in der `.env` bleibt Compose bei dieser Version. Ein Update über die Oberfläche setzt den Container trotzdem auf die neue Version. Beim nächsten `docker compose up -d` gilt wieder der Tag aus der `.env`.
+
+## Erste Veröffentlichung (einmalig)
+
+1. Die Workflow-Dateien aus `deploy/workflows/` nach `.github/workflows/` verschieben (siehe dort).
+2. In den Repository-Einstellungen das Secret **`RELEASE_TOKEN`** anlegen (Token des Besitzers mit Schreibrecht auf den Inhalt, wie in den anderen Repos).
+3. Optional: Actions → **Lockfile** → Run workflow. Das legt `package-lock.json` an, danach nutzen CI und Docker-Build `npm ci`.
+4. Actions → **Release** → Run workflow, Version z. B. `0.1.0`.
+5. Nach dem ersten Image auf GitHub unter *Packages → doraarr → Package settings* die Sichtbarkeit auf **Public** stellen, sonst kann der Server das Image ohne Anmeldung nicht laden. (Das lässt sich nicht per Workflow einstellen.)

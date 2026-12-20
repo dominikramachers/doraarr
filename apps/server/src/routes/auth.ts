@@ -1,7 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { config } from '../config.js';
 import { audit } from '../audit.js';
-import { COOKIE, SESSION_MS, createSession, deleteSession, loginLocal, setPassword, userById } from '../auth.js';
+import { COOKIE, SESSION_MS, deleteSession, loginLocal, setPassword, userById } from '../auth.js';
 import { get } from '../db.js';
 import { sha256, verifyPassword } from '../crypto.js';
 
@@ -53,7 +53,4 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
     audit(p.name, 'passwort.aendern', p.name, 'ok');
     return { ok: true };
   });
-
-  // Neue Sitzung nach Passwortänderung ist nicht nötig; createSession wird nur beim Login genutzt.
-  void createSession;
 }
