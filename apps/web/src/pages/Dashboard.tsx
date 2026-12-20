@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { api, type Me } from '../api';
 import { fmtBytes, fmtDate, fmtDateTime } from '../util';
+import { Icon, PageHero, SERVICES, ServiceIcon, brandStyle, isService, type IconName } from '../ui';
 import './dashboard.css';
 
 const catalog = (query: string) => '#/katalog?' + query;
@@ -95,12 +96,19 @@ function buildTodos(s: any, d: any, l: any, upd: any, admin: boolean): Todo[] {
   return t.sort((a, b) => rank[a.level] - rank[b.level]);
 }
 
-function Kpi({ label, value, sub, href }: { label: string; value: ReactNode; sub?: ReactNode; href?: string }) {
+const TAG: Record<Todo['level'], string> = { err: 'Fehler', warn: 'Warnung', info: 'Hinweis' };
+
+function Kpi({ label, value, sub, href, icon }: { label: string; value: ReactNode; sub?: ReactNode; href?: string; icon: IconName }) {
   const body = (
     <>
-      <div className='l'>{label}</div>
-      <div className='v'>{value}</div>
-      <div className='muted small'>{sub}</div>
+      <div className='k-top'>
+        <span className='l'>{label}</span>
+        <Icon name={icon} size={18} />
+      </div>
+      <div className='k-body'>
+        <div className='v'>{value}</div>
+        <div className='sub'>{sub}</div>
+      </div>
     </>
   );
   return <div className='card kpi'>{href ? <a href={href}>{body}</a> : body}</div>;
@@ -163,11 +171,15 @@ function Downloads({ l }: { l: any }) {
       <div className='row'>
         <h3 style={{ margin: 0 }}>Downloads</h3>
         <span className='spacer' />
-        <span className='small muted'>
+        <span className='small muted mono'>
           {sab ? (sab.paused ? 'pausiert' : Math.round(sab.speedKBs) + ' KB/s') + ' · ' + fmtBytes(sab.mbLeft * 1048576) + ' offen' : 'SABnzbd nicht erreichbar'}
         </span>
       </div>
-      {nothing && <div className='muted small' style={{ marginTop: 8 }}>Aktuell läuft kein Download.</div>}
+      {nothing && (
+        <div className='muted small' style={{ marginTop: 8 }}>
+          Aktuell läuft kein Download.
+        </div>
+      )}
 
       {(rad?.items ?? []).map((it: any) => (
         <div className='dl' key={'r' + it.id}>
@@ -188,7 +200,10 @@ function Downloads({ l }: { l: any }) {
         <details className='grp' key={'s' + (g.seriesId ?? g.title)}>
           <summary>
             <span style={{ flex: 1, minWidth: 0 }}>
-              <b>{g.title}</b> <span className='muted small'>Serie · {g.episodes.length} Folge(n)</span>
+              <b>{g.title}</b>{' '}
+              <span className='muted small'>
+                Serie · {g.episodes.length} Folge(n)
+              </span>
               {g.problems > 0 && <span className='err small'> · {g.problems} Problem(e)</span>}
               <Bar pct={pctOf(g.size, g.sizeLeft)} />
             </span>
@@ -212,7 +227,9 @@ function Downloads({ l }: { l: any }) {
 
       {only.length > 0 && (
         <>
-          <div className='muted small' style={{ margin: '10px 0 2px' }}>Nur in SABnzbd</div>
+          <div className='muted small' style={{ margin: '10px 0 2px' }}>
+            Nur in SABnzbd
+          </div>
           {only.map((x: any, i: number) => (
             <div className='dl' key={'o' + i}>
               <div className='t'>{x.name}</div>
@@ -228,7 +245,9 @@ function Downloads({ l }: { l: any }) {
 
       {(sab?.history ?? []).length > 0 && (
         <>
-          <div className='muted small' style={{ margin: '12px 0 2px' }}>Zuletzt abgeschlossen</div>
+          <div className='muted small' style={{ margin: '12px 0 2px' }}>
+            Zuletzt abgeschlossen
+          </div>
           {sab.history.map((h: any, i: number) => (
             <div className='dl small' key={'h' + i}>
               <div className='t'>
@@ -253,14 +272,16 @@ function Requests({ l }: { l: any }) {
       <div className='row'>
         <h3 style={{ margin: 0 }}>Offene Anfragen</h3>
         <span className='spacer' />
-        {r && <span className='small muted'>{r.total} insgesamt</span>}
+        {r && <span className='small muted mono'>{r.total} insgesamt</span>}
       </div>
       {!l ? (
         <div className='muted small'>Lade …</div>
       ) : !r ? (
         <div className='muted small'>Seerr nicht erreichbar</div>
       ) : r.items.length === 0 ? (
-        <div className='muted small' style={{ marginTop: 8 }}>Keine offenen Anfragen.</div>
+        <div className='muted small' style={{ marginTop: 8 }}>
+          Keine offenen Anfragen.
+        </div>
       ) : (
         <div style={{ marginTop: 8 }}>
           {r.items.map((x: any) => (
@@ -273,7 +294,9 @@ function Requests({ l }: { l: any }) {
               </div>
             </div>
           ))}
-          <div className='muted small' style={{ marginTop: 8 }}>Genehmigen und Ablehnen kommt in Phase 3; bis dahin in Seerr.</div>
+          <div className='muted small' style={{ marginTop: 8 }}>
+            Genehmigen und Ablehnen kommt in Phase 3; bis dahin in Seerr.
+          </div>
         </div>
       )}
     </div>
@@ -305,153 +328,206 @@ export default function Dashboard({ me }: { me: Me }) {
   const maxGenre = d ? Math.max(1, ...d.genres.map((g: any) => g.count)) : 1;
   const dlCount = (l?.radarr?.total ?? 0) + (l?.sonarr?.series.length ?? 0);
 
+  const hour = new Date().getHours();
+  const greeting = hour < 5 ? 'Gute Nacht' : hour < 11 ? 'Guten Morgen' : hour < 18 ? 'Guten Tag' : 'Guten Abend';
+  const name = me.displayName || me.username;
+  const today = new Date().toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
+  const problems = todos.filter((t) => t.level !== 'info').length;
+  const lead =
+    problems > 0
+      ? `${problems} ${problems === 1 ? 'Punkt braucht' : 'Punkte brauchen'} Aufmerksamkeit.`
+      : dlCount > 0
+        ? `Alles läuft, ${dlCount} Download${dlCount === 1 ? '' : 's'} aktiv.`
+        : 'Alles läuft. Gerade ist nichts zu tun.';
+
   return (
-    <div className='stack'>
-      <div className='kpis'>
-        <Kpi label='Filme' value={mv ? mv.count.toLocaleString('de-DE') : '–'} sub={mv ? fmtBytes(mv.bytes) : ''} href={catalog('kind=movie&sort=size&dir=desc')} />
-        <Kpi
-          label='Serien'
-          value={se ? se.count.toLocaleString('de-DE') : '–'}
-          sub={se ? fmtBytes(se.bytes) + (se.withoutSize > 0 ? ` (${se.withoutSize} ohne Größe)` : '') : ''}
-          href={catalog('kind=series&sort=size&dir=desc')}
-        />
-        <Kpi
-          label='Nie gesehen'
-          value={d ? unplayed.toLocaleString('de-DE') : '–'}
-          sub={d ? `${pct1(unplayed, libCount)} % der Titel · ${fmtBytes(unplayedBytes)}` : ''}
-          href={catalog('played=never&sort=size&dir=desc')}
-        />
-        <Kpi
-          label='Speicher frei'
-          value={st ? fmtBytes(st.freeBytes) : '–'}
-          sub={
-            st ? (
-              <>
-                <Bar pct={used} />
-                {st.freePercent} % von {fmtBytes(st.totalBytes)}
-              </>
-            ) : (
-              'nicht lesbar'
-            )
-          }
-        />
-        <Kpi label='Downloads' value={l ? dlCount : '–'} sub={l?.sabnzbd ? (l.sabnzbd.paused ? 'pausiert' : Math.round(l.sabnzbd.speedKBs) + ' KB/s') : ''} />
-        <Kpi label='Offene Anfragen' value={l?.requests ? l.requests.total : (s.requests?.pending ?? '–')} sub='warten auf Genehmigung' />
-      </div>
+    <div>
+      <PageHero
+        eyebrow={today}
+        title={
+          <>
+            {greeting}, <em>{name}</em>
+          </>
+        }
+        lead={lead}
+        aside={
+          <div className='sysrow'>
+            {s.components.map((c: any) => (
+              <span className='sys' key={c.id} title={`${c.label}: ${c.state === 'ok' ? 'in Ordnung' : c.state === 'unconfigured' ? 'nicht eingerichtet' : c.state}`}>
+                <ServiceIcon id={c.id} size={26} />
+                <i className={'led ' + c.state} />
+              </span>
+            ))}
+          </div>
+        }
+      />
 
-      <div className='card'>
-        <h3>Handlungsbedarf</h3>
-        {todos.length === 0 ? (
-          <div className='ok'>Alles in Ordnung. Es gibt nichts zu tun.</div>
-        ) : (
-          todos.map((t, i) => (
-            <div className='todo' key={i}>
-              <span className={'dot ' + (t.level === 'err' ? 'error' : t.level === 'warn' ? 'warning' : '')} />
-              <span>{t.text}</span>
-            </div>
-          ))
-        )}
-      </div>
-
-      <div className='cols'>
-        <Downloads l={l} />
-        <Requests l={l} />
-      </div>
-
-      <h2>Bibliothek</h2>
-      <div className='cols'>
-        <div className='card'>
-          <h3>Zuwachs je Monat</h3>
-          <div className='muted small' style={{ marginBottom: 8 }}>Größe der hinzugefügten Titel, letzte 12 Monate</div>
-          {!d ? (
-            <div className='muted small'>Lade …</div>
-          ) : (
-            <div className='chart'>
-              {d.growth.map((g: any) => (
-                <div className='col' key={g.month} title={`${g.month}: ${g.count} Titel, ${fmtBytes(g.bytes)}`}>
-                  <div style={{ height: Math.max(2, (g.bytes / maxGrowth) * 100) + '%' }} />
-                  <span>{g.month.slice(5)}</span>
-                </div>
-              ))}
-            </div>
-          )}
+      <div className='stack'>
+        <div className='kpis'>
+          <Kpi icon='film' label='Filme' value={mv ? mv.count.toLocaleString('de-DE') : '–'} sub={mv ? fmtBytes(mv.bytes) : ''} href={catalog('kind=movie&sort=size&dir=desc')} />
+          <Kpi
+            icon='tv'
+            label='Serien'
+            value={se ? se.count.toLocaleString('de-DE') : '–'}
+            sub={se ? fmtBytes(se.bytes) + (se.withoutSize > 0 ? ` (${se.withoutSize} ohne Größe)` : '') : ''}
+            href={catalog('kind=series&sort=size&dir=desc')}
+          />
+          <Kpi
+            icon='eyeoff'
+            label='Nie gesehen'
+            value={d ? unplayed.toLocaleString('de-DE') : '–'}
+            sub={d ? `${pct1(unplayed, libCount)} % der Titel · ${fmtBytes(unplayedBytes)}` : ''}
+            href={catalog('played=never&sort=size&dir=desc')}
+          />
+          <Kpi
+            icon='drive'
+            label='Speicher frei'
+            value={st ? fmtBytes(st.freeBytes) : '–'}
+            sub={
+              st ? (
+                <>
+                  <Bar pct={used} />
+                  {st.freePercent} % von {fmtBytes(st.totalBytes)}
+                </>
+              ) : (
+                'nicht lesbar'
+              )
+            }
+          />
+          <Kpi icon='download' label='Downloads' value={l ? dlCount : '–'} sub={l?.sabnzbd ? (l.sabnzbd.paused ? 'pausiert' : Math.round(l.sabnzbd.speedKBs) + ' KB/s') : ''} />
+          <Kpi icon='inbox' label='Offene Anfragen' value={l?.requests ? l.requests.total : (s.requests?.pending ?? '–')} sub='warten auf Genehmigung' />
         </div>
+
         <div className='card'>
-          <h3>Genres</h3>
-          {!d ? (
-            <div className='muted small'>Lade …</div>
+          <h3>Handlungsbedarf</h3>
+          {todos.length === 0 ? (
+            <div className='allgood'>
+              <Icon name='check' size={26} />
+              <div>
+                <b>Alles in Ordnung.</b>
+                <span>Es gibt nichts zu tun.</span>
+              </div>
+            </div>
           ) : (
-            d.genres.map((g: any) => (
-              <div className='hbar' key={g.genre}>
-                <a href={catalog('genre=' + encodeURIComponent(g.genre))} style={{ color: 'inherit', textDecoration: 'none' }}>
-                  {g.genre}
-                </a>
-                <Bar pct={(g.count / maxGenre) * 100} />
-                <span className='n'>
-                  {g.count} · {fmtBytes(g.bytes)}
-                </span>
+            todos.map((t, i) => (
+              <div className={'todo ' + t.level} key={i}>
+                <span className='tag'>{TAG[t.level]}</span>
+                <span>{t.text}</span>
               </div>
             ))
           )}
         </div>
-        <div className='card'>
-          <h3>Nutzer</h3>
-          <div className='muted small' style={{ marginBottom: 6 }}>Gesehene Titel und Abrufe (Folgen zählen zur Serie)</div>
-          {!d ? (
-            <div className='muted small'>Lade …</div>
-          ) : d.users.length === 0 ? (
-            <div className='muted small'>Noch keine Abrufe erfasst</div>
-          ) : (
-            <table>
-              <thead>
-                <tr>
-                  <th>Nutzer</th>
-                  <th>Titel</th>
-                  <th>Abrufe</th>
-                  <th>Zuletzt</th>
-                </tr>
-              </thead>
-              <tbody>
-                {d.users.map((u: any) => (
-                  <tr key={u.user}>
-                    <td>{u.user}</td>
-                    <td>{u.titles}</td>
-                    <td>{u.plays}</td>
-                    <td>{fmtDate(u.lastPlayed)}</td>
-                  </tr>
+
+        <div className='cols'>
+          <Downloads l={l} />
+          <Requests l={l} />
+        </div>
+      </div>
+
+      <h2 className='sec'>Bibliothek</h2>
+      <div className='stack'>
+        <div className='cols'>
+          <div className='card'>
+            <h3>Zuwachs je Monat</h3>
+            <div className='muted small' style={{ marginBottom: 8 }}>
+              Größe der hinzugefügten Titel, letzte 12 Monate
+            </div>
+            {!d ? (
+              <div className='muted small'>Lade …</div>
+            ) : (
+              <div className='chart'>
+                {d.growth.map((g: any) => (
+                  <div className='col' key={g.month} title={`${g.month}: ${g.count} Titel, ${fmtBytes(g.bytes)}`}>
+                    <div style={{ height: Math.max(2, (g.bytes / maxGrowth) * 100) + '%' }} />
+                    <span>{g.month.slice(5)}</span>
+                  </div>
                 ))}
-              </tbody>
-            </table>
+              </div>
+            )}
+          </div>
+          <div className='card'>
+            <h3>Genres</h3>
+            {!d ? (
+              <div className='muted small'>Lade …</div>
+            ) : (
+              d.genres.map((g: any) => (
+                <div className='hbar' key={g.genre}>
+                  <a href={catalog('genre=' + encodeURIComponent(g.genre))} style={{ color: 'inherit', textDecoration: 'none' }}>
+                    {g.genre}
+                  </a>
+                  <Bar pct={(g.count / maxGenre) * 100} />
+                  <span className='n'>
+                    {g.count} · {fmtBytes(g.bytes)}
+                  </span>
+                </div>
+              ))
+            )}
+          </div>
+          <div className='card'>
+            <h3>Nutzer</h3>
+            <div className='muted small' style={{ marginBottom: 6 }}>
+              Gesehene Titel und Abrufe (Folgen zählen zur Serie)
+            </div>
+            {!d ? (
+              <div className='muted small'>Lade …</div>
+            ) : d.users.length === 0 ? (
+              <div className='muted small'>Noch keine Abrufe erfasst</div>
+            ) : (
+              <table>
+                <thead>
+                  <tr>
+                    <th>Nutzer</th>
+                    <th>Titel</th>
+                    <th>Abrufe</th>
+                    <th>Zuletzt</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {d.users.map((u: any) => (
+                    <tr key={u.user}>
+                      <td>{u.user}</td>
+                      <td>{u.titles}</td>
+                      <td>{u.plays}</td>
+                      <td>{fmtDate(u.lastPlayed)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </div>
+        </div>
+
+        <div className='cols'>
+          <MediaList
+            title='Größte nie gesehene Titel'
+            hint='Jellyfin-Titel ohne Abruf, älter als 30 Tage: die besten Kandidaten zum Aufräumen'
+            items={d?.biggestUnplayed}
+            meta={(it) => fmtBytes(it.sizeBytes)}
+          />
+          <MediaList title='Meist gesehen' items={d?.mostWatched} meta={(it) => it.playCount + '× · ' + it.viewers + ' Zuschauer'} />
+          <MediaList title='Zuletzt gesehen' items={d?.recentlyPlayed} meta={(it) => fmtDate(it.lastPlayed)} />
+          <MediaList title='Zuletzt hinzugefügt' items={d?.recentlyAdded} meta={(it) => fmtDate(it.addedAt)} />
+          {d && d.waiting.length > 0 && (
+            <MediaList title='Überwacht, aber noch ohne Datei' hint='In Radarr/Sonarr überwacht, aber nicht in Jellyfin' items={d.waiting} meta={(it) => fmtDate(it.addedAt)} />
           )}
         </div>
       </div>
 
-      <div className='cols'>
-        <MediaList
-          title='Größte nie gesehene Titel'
-          hint='Jellyfin-Titel ohne Abruf, älter als 30 Tage: die besten Kandidaten zum Aufräumen'
-          items={d?.biggestUnplayed}
-          meta={(it) => fmtBytes(it.sizeBytes)}
-        />
-        <MediaList title='Meist gesehen' items={d?.mostWatched} meta={(it) => it.playCount + '× · ' + it.viewers + ' Zuschauer'} />
-        <MediaList title='Zuletzt gesehen' items={d?.recentlyPlayed} meta={(it) => fmtDate(it.lastPlayed)} />
-        <MediaList title='Zuletzt hinzugefügt' items={d?.recentlyAdded} meta={(it) => fmtDate(it.addedAt)} />
-        {d && d.waiting.length > 0 && (
-          <MediaList title='Überwacht, aber noch ohne Datei' hint='In Radarr/Sonarr überwacht, aber nicht in Jellyfin' items={d.waiting} meta={(it) => fmtDate(it.addedAt)} />
-        )}
-      </div>
-
-      <h2>Komponenten</h2>
-      <div className='grid'>
+      <h2 className='sec'>Komponenten</h2>
+      <div className='comps'>
         {s.components.map((c: any) => (
-          <div className='card' key={c.id}>
-            <div className='row'>
-              <b>
-                <span className={'dot ' + (c.state === 'unconfigured' ? '' : c.state)} />
-                {c.label}
-              </b>
-              <span className='spacer' />
-              <span className='muted small'>{c.version ?? ''}</span>
+          <div className={'card comp ' + c.state} key={c.id} style={brandStyle(c.id)}>
+            <div className='glow' />
+            <div className='comp-head'>
+              <span className='tile sm'>
+                <ServiceIcon id={c.id} size={26} />
+              </span>
+              <div className='comp-name'>
+                <b>{c.label}</b>
+                <span>{isService(c.id) ? SERVICES[c.id].role : ''}</span>
+              </div>
+              <span className='muted small mono'>{c.version ?? ''}</span>
+              <span className={'dot ' + (c.state === 'unconfigured' ? '' : c.state)} style={{ marginRight: 0 }} />
             </div>
             {c.state === 'unconfigured' ? (
               <div className='muted small'>Nicht eingerichtet</div>
@@ -480,12 +556,16 @@ export default function Dashboard({ me }: { me: Me }) {
               <div className='small'>
                 Nur in Seerr: <a href={catalog('scope=orphans')}>{s.issues.seerrOnly}</a>
               </div>
-              <div className='small'>Seerr „verfügbar“ ohne Datei: {s.issues.seerrStale}</div>
+              <div className='small'>Seerr „verügbar“ ohne Datei: {s.issues.seerrStale}</div>
             </>
           ) : (
             <div className='muted small'>Noch kein Katalogabgleich</div>
           )}
-          {d?.lastSync && <div className='muted small' style={{ marginTop: 8 }}>Katalog zuletzt abgeglichen: {fmtDateTime(d.lastSync)}</div>}
+          {d?.lastSync && (
+            <div className='muted small' style={{ marginTop: 8 }}>
+              Katalog zuletzt abgeglichen: {fmtDateTime(d.lastSync)}
+            </div>
+          )}
         </div>
       </div>
     </div>

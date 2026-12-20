@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api';
 import { fmtBytes, fmtDate, seerrLabel } from '../util';
+import { Icon, PageHero, SERVICES, ServiceIcon } from '../ui';
 
 interface Filters {
   q: string;
@@ -44,6 +45,21 @@ function loadView(): View {
   } catch {
     return 'grid';
   }
+}
+
+const SYSTEMS = ['jellyfin', 'radarr', 'sonarr', 'seerr'] as const;
+
+/** Zeigt die beteiligten Systeme als Logos; fehlende sind ausgegraut. */
+function Systems({ systems }: { systems: any }) {
+  return (
+    <>
+      {SYSTEMS.map((k) => (
+        <span key={k} className={'sysc' + (systems?.[k] ? '' : ' off')} title={SERVICES[k].label + (systems?.[k] ? '' : ' (nicht vorhanden)')}>
+          <ServiceIcon id={k} size={16} />
+        </span>
+      ))}
+    </>
+  );
 }
 
 export default function Catalog() {
@@ -92,7 +108,15 @@ export default function Catalog() {
 
   return (
     <div>
-      <h2>Katalog</h2>
+      <PageHero
+        eyebrow='Katalog'
+        title={
+          <>
+            Der ganze <em>Bestand</em>
+          </>
+        }
+        lead={data ? data.total.toLocaleString('de-DE') + ' Titel passen zu den Filtern.' : 'Lade …'}
+      />
       <div className='filters'>
         <input placeholder='Suchen …' value={f.q} onChange={(e) => set({ q: e.target.value })} />
         <select value={f.kind} onChange={(e) => set({ kind: e.target.value })}>
@@ -144,10 +168,10 @@ export default function Catalog() {
         </button>
         <span className='viewtoggle' role='group' aria-label='Ansicht'>
           <button className={view === 'grid' ? 'active' : ''} onClick={() => setView('grid')} title='Rasteransicht' aria-pressed={view === 'grid'}>
-            ▦ Raster
+            <Icon name='grid2' size={16} /> Raster
           </button>
           <button className={view === 'list' ? 'active' : ''} onClick={() => setView('list')} title='Listenansicht' aria-pressed={view === 'list'}>
-            ☰ Liste
+            <Icon name='list' size={16} /> Liste
           </button>
         </span>
       </div>
@@ -159,15 +183,17 @@ export default function Catalog() {
         <div className='posters'>
           {data?.items.map((it) => (
             <div className='poster' key={it.id} onClick={() => setOpen(it.id)}>
-              <div className='img'>{it.poster ? <img loading='lazy' src={'/api/v1/media/' + it.id + '/image?w=300'} alt='' /> : <span>Kein Bild</span>}</div>
+              <div className='img'>
+                <span className='kind'>{it.kind === 'movie' ? 'Film' : 'Serie'}</span>
+                {it.poster ? <img loading='lazy' src={'/api/v1/media/' + it.id + '/image?w=300'} alt='' /> : <span>Kein Bild</span>}
+              </div>
               <div className='meta'>
                 <div className='t' title={it.title}>
                   {it.title}
                 </div>
                 <div className='muted small'>
-                  {it.kind === 'movie' ? 'Film' : 'Serie'}
-                  {it.year ? ' · ' + it.year : ''}
-                  {it.playCount > 0 ? ' · ' + it.playCount + '×' : ''}
+                  {it.year ? it.year : '–'}
+                  {it.playCount > 0 ? ' · ' + it.playCount + '× gesehen' : ''}
                 </div>
               </div>
             </div>
@@ -206,12 +232,8 @@ export default function Catalog() {
                     <td className='num'>{it.playCount > 0 ? it.playCount + '× (' + it.viewers + ')' : '–'}</td>
                     <td className='small'>{fmtDate(it.lastPlayed)}</td>
                     <td className='small'>{seerrLabel(it.seerrStatus)}</td>
-                    <td>
-                      {(['jellyfin', 'radarr', 'sonarr', 'seerr'] as const).map((k) => (
-                        <span key={k} className={'chip' + (it.systems[k] ? ' on' : '')}>
-                          {k}
-                        </span>
-                      ))}
+                    <td style={{ whiteSpace: 'nowrap' }}>
+                      <Systems systems={it.systems} />
                     </td>
                   </tr>
                 ))}
@@ -222,7 +244,7 @@ export default function Catalog() {
       )}
 
       {data && data.total > data.pageSize && (
-        <div className='row' style={{ marginTop: 16 }}>
+        <div className='row' style={{ marginTop: 20 }}>
           <button className='ghost' disabled={f.page <= 1} onClick={() => setF({ ...f, page: f.page - 1 })}>
             Zurück
           </button>
@@ -283,9 +305,10 @@ function Detail({ id, onClose }: { id: number; onClose: () => void }) {
             {d.overview && <div className='small'>{d.overview}</div>}
             <div>
               <h3>Vorhanden in</h3>
-              {(['jellyfin', 'radarr', 'sonarr', 'seerr'] as const).map((k) => (
-                <span key={k} className={'chip' + (d.systems[k] ? ' on' : '')}>
-                  {k}
+              {SYSTEMS.map((k) => (
+                <span key={k} className={'chip' + (d.systems[k] ? ' on' : '')} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                  <ServiceIcon id={k} size={14} />
+                  {SERVICES[k].label}
                 </span>
               ))}
               <div className='small muted' style={{ marginTop: 6 }}>
@@ -296,10 +319,12 @@ function Detail({ id, onClose }: { id: number; onClose: () => void }) {
             <div className='small'>
               <div>Größe: {fmtBytes(d.sizeBytes)}</div>
               <div>Hinzugefügt: {fmtDate(d.addedAt)}</div>
-              {d.path && <div className='muted'>{d.path}</div>}
+              {d.path && <div className='muted mono'>{d.path}</div>}
             </div>
             <div>
-              <h3>Abrufe ({d.playCount} insgesamt, {d.viewers} Zuschauer)</h3>
+              <h3>
+                Abrufe ({d.playCount} insgesamt, {d.viewers} Zuschauer)
+              </h3>
               {d.plays.length === 0 ? (
                 <div className='muted small'>Noch nie gesehen</div>
               ) : (

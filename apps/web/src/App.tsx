@@ -4,11 +4,12 @@ import Login from './pages/Login';
 import Dashboard from './pages/Dashboard';
 import Catalog from './pages/Catalog';
 import Settings from './pages/Settings';
+import { Avatar, Icon, ROLE_LABEL, type IconName } from './ui';
 
-const ROUTES: Array<[string, string]> = [
-  ['dashboard', 'Übersicht'],
-  ['katalog', 'Katalog'],
-  ['einstellungen', 'Einstellungen'],
+const ROUTES: Array<[string, string, IconName]> = [
+  ['dashboard', 'Übersicht', 'grid'],
+  ['katalog', 'Katalog', 'film'],
+  ['einstellungen', 'Einstellungen', 'sliders'],
 ];
 
 /** Der Teil nach dem Fragezeichen trägt Filter (z. B. #/katalog?played=never) und gehört nicht zur Seite. */
@@ -19,6 +20,7 @@ function routeOf(hash: string): string {
 export default function App() {
   const [me, setMe] = useState<Me | null | undefined>(undefined);
   const [hash, setHash] = useState(location.hash);
+  const [version, setVersion] = useState('');
   const route = routeOf(hash);
 
   const load = useCallback(() => {
@@ -39,35 +41,54 @@ export default function App() {
     };
   }, [load]);
 
+  useEffect(() => {
+    fetch('/healthz')
+      .then((r) => r.json())
+      .then((j) => setVersion(String(j.version ?? '')))
+      .catch(() => {});
+  }, []);
+
   if (me === undefined) return <div className='center muted'>Lade …</div>;
   if (!me) return <Login onLogin={load} />;
 
   const logout = () => {
     api('/auth/logout', { method: 'POST' }).finally(() => setMe(null));
   };
+  const name = me.displayName || me.username;
 
   return (
-    <>
-      <header className='top'>
+    <div className='shell'>
+      <aside className='side'>
         <div className='brand'>
           <img src='/favicon.svg' alt='' />
-          DORAarr
+          <div>
+            <b>DORAarr</b>
+            <small>Medienzentrale</small>
+          </div>
         </div>
-        <nav>
-          {ROUTES.map(([key, label]) => (
+        <nav className='nav'>
+          {ROUTES.map(([key, label, icon]) => (
             <a key={key} href={'#/' + key} className={route === key ? 'active' : ''}>
-              {label}
+              <Icon name={icon} size={20} />
+              <span>{label}</span>
             </a>
           ))}
         </nav>
-        <span className='muted small'>{me.displayName || me.username}</span>
-        <button className='ghost' onClick={logout}>
-          Abmelden
-        </button>
-      </header>
-      <main>
-        {route === 'katalog' ? <Catalog key={hash} /> : route === 'einstellungen' ? <Settings me={me} /> : <Dashboard me={me} />}
-      </main>
-    </>
+        <div className='side-foot'>
+          <div className='me'>
+            <Avatar name={name} role={me.role} size={34} />
+            <div className='who'>
+              <b>{name}</b>
+              <span>{ROLE_LABEL[me.role] ?? me.role}</span>
+            </div>
+            <button className='iconbtn' onClick={logout} title='Abmelden' aria-label='Abmelden'>
+              <Icon name='logout' size={19} />
+            </button>
+          </div>
+          {version && <div className='ver'>Version {version}</div>}
+        </div>
+      </aside>
+      <main>{route === 'katalog' ? <Catalog key={hash} /> : route === 'einstellungen' ? <Settings me={me} /> : <Dashboard me={me} />}</main>
+    </div>
   );
 }

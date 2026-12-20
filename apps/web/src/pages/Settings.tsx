@@ -1,40 +1,93 @@
 import { useEffect, useState } from 'react';
 import { api, type Me } from '../api';
 import { fmtDateTime } from '../util';
+import { Avatar, Icon, PageHero, ROLE_LABEL, SERVICES, SERVICE_IDS, ServiceIcon, brandStyle, isService, type IconName } from '../ui';
+import './settings.css';
 
 type Tab = 'konto' | 'konnektoren' | 'benutzer' | 'tokens' | 'system' | 'protokoll';
 
-export default function Settings({ me }: { me: Me }) {
-  const [tab, setTab] = useState<Tab>('konto');
-  const admin = me.role === 'admin';
-  const tabs: Array<[Tab, string]> = [['konto', 'Konto']];
-  if (admin) tabs.push(['konnektoren', 'Konnektoren'], ['benutzer', 'Benutzer'], ['tokens', 'API-Tokens'], ['system', 'System'], ['protokoll', 'Protokoll']);
+const TAB_INFO: Record<Tab, { label: string; d: string; icon: IconName; lead: string }> = {
+  konto: { label: 'Konto', d: 'Passwort und Profil', icon: 'user', lead: 'Dein Zugang zu DORAarr. Hier änderst du dein Passwort.' },
+  konnektoren: { label: 'Konnektoren', d: 'Dienste verbinden', icon: 'plug', lead: 'Die Dienste, mit denen DORAarr spricht. Adresse und API-Schlüssel eintragen, speichern und testen.' },
+  benutzer: { label: 'Benutzer', d: 'Zugang und Rollen', icon: 'users', lead: 'Wer sich anmelden darf und was er dabei sehen und tun kann.' },
+  tokens: { label: 'API-Tokens', d: 'Zabbix und Skripte', icon: 'key', lead: 'Zugänge für Maschinen, zum Beispiel für die Überwachung in Zabbix.' },
+  system: { label: 'System', d: 'Updates und Abgleich', icon: 'server', lead: 'Version, Selbst-Update und der Abgleich des Katalogs mit allen Diensten.' },
+  protokoll: { label: 'Protokoll', d: 'Wer hat was getan', icon: 'scroll', lead: 'Die letzten Aktionen in DORAarr, mit Person und Ergebnis.' },
+};
 
+const ROLES: Array<[string, string]> = [
+  ['admin', 'Admin'],
+  ['manager', 'Verwalter'],
+  ['viewer', 'Betrachter'],
+];
+
+function Seg({ value, options, onChange }: { value: string; options: Array<[string, string]>; onChange: (v: string) => void }) {
   return (
-    <div>
-      <h2>Einstellungen</h2>
-      <div className='tabs'>
-        {tabs.map(([k, label]) => (
-          <button key={k} className={tab === k ? 'active' : ''} onClick={() => setTab(k)}>
-            {label}
-          </button>
-        ))}
-      </div>
-      {tab === 'konto' && <Account />}
-      {admin && tab === 'konnektoren' && <Connectors />}
-      {admin && tab === 'benutzer' && <Users me={me} />}
-      {admin && tab === 'tokens' && <Tokens />}
-      {admin && tab === 'system' && <System />}
-      {admin && tab === 'protokoll' && <Audit />}
+    <div className='seg' role='group'>
+      {options.map(([v, l]) => (
+        <button type='button' key={v} className={v === value ? 'on' : ''} onClick={() => onChange(v)} aria-pressed={v === value}>
+          {l}
+        </button>
+      ))}
     </div>
   );
 }
 
-function Account() {
+export default function Settings({ me }: { me: Me }) {
+  const [tab, setTab] = useState<Tab>('konto');
+  const admin = me.role === 'admin';
+  const order: Tab[] = admin ? ['konto', 'konnektoren', 'benutzer', 'tokens', 'system', 'protokoll'] : ['konto'];
+  const info = TAB_INFO[tab];
+
+  return (
+    <div>
+      <PageHero
+        eyebrow='Einstellungen'
+        title={info.label}
+        lead={info.lead}
+        aside={
+          tab === 'konnektoren' ? (
+            <div className='sysrow'>
+              {SERVICE_IDS.map((id) => (
+                <span className='sys' key={id} title={SERVICES[id].label}>
+                  <ServiceIcon id={id} size={26} />
+                </span>
+              ))}
+            </div>
+          ) : undefined
+        }
+      />
+      <div className='set'>
+        <nav className='setnav' aria-label='Einstellungen'>
+          {order.map((k) => (
+            <button key={k} className={tab === k ? 'active' : ''} onClick={() => setTab(k)}>
+              <span className='ic'>
+                <Icon name={TAB_INFO[k].icon} size={19} />
+              </span>
+              <b>{TAB_INFO[k].label}</b>
+              <span className='d'>{TAB_INFO[k].d}</span>
+            </button>
+          ))}
+        </nav>
+        <div className='setbody'>
+          {tab === 'konto' && <Account me={me} />}
+          {admin && tab === 'konnektoren' && <Connectors />}
+          {admin && tab === 'benutzer' && <Users me={me} />}
+          {admin && tab === 'tokens' && <Tokens />}
+          {admin && tab === 'system' && <System />}
+          {admin && tab === 'protokoll' && <Audit />}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Account({ me }: { me: Me }) {
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
   const [msg, setMsg] = useState('');
   const [bad, setBad] = useState(false);
+  const name = me.displayName || me.username;
   const submit = () => {
     api('/auth/password', { method: 'POST', body: { current, next } })
       .then(() => {
@@ -49,45 +102,71 @@ function Account() {
       });
   };
   return (
-    <form
-      className='card form'
-      onSubmit={(e) => {
-        e.preventDefault();
-        submit();
-      }}
-    >
-      <h3>Passwort ändern</h3>
-      <label className='f'>
-        Aktuelles Passwort
-        <input type='password' value={current} onChange={(e) => setCurrent(e.target.value)} autoComplete='current-password' />
-      </label>
-      <label className='f'>
-        Neues Passwort (mindestens 12 Zeichen)
-        <input type='password' value={next} onChange={(e) => setNext(e.target.value)} autoComplete='new-password' />
-      </label>
-      {msg && <div className={bad ? 'err' : 'ok'}>{msg}</div>}
-      <button disabled={!current || next.length < 12}>Ändern</button>
-    </form>
+    <div className='split'>
+      <form
+        className='card form'
+        style={{ maxWidth: 'none' }}
+        onSubmit={(e) => {
+          e.preventDefault();
+          submit();
+        }}
+      >
+        <h3>Passwort ändern</h3>
+        <label className='f'>
+          Aktuelles Passwort
+          <input type='password' value={current} onChange={(e) => setCurrent(e.target.value)} autoComplete='current-password' />
+        </label>
+        <label className='f'>
+          Neues Passwort
+          <input type='password' value={next} onChange={(e) => setNext(e.target.value)} autoComplete='new-password' />
+          <span className='hint'>Mindestens 12 Zeichen.</span>
+        </label>
+        {msg && <div className={bad ? 'err' : 'ok'}>{msg}</div>}
+        <div>
+          <button disabled={!current || next.length < 12}>Ändern</button>
+        </div>
+      </form>
+      <div className='card' style={{ textAlign: 'center' }}>
+        <div style={{ display: 'grid', placeItems: 'center', margin: '6px 0 14px' }}>
+          <Avatar name={name} role={me.role} size={84} />
+        </div>
+        <div style={{ font: '600 24px var(--serif)' }}>{name}</div>
+        <div className='muted small mono' style={{ marginTop: 4 }}>
+          @{me.username}
+        </div>
+        <div style={{ marginTop: 12 }}>
+          <span className='chip on'>{ROLE_LABEL[me.role] ?? me.role}</span>
+        </div>
+      </div>
+    </div>
   );
 }
 
 function Connectors() {
   const [list, setList] = useState<any[] | null>(null);
+  const [live, setLive] = useState<Record<string, any>>({});
   const load = () => {
     api('/connectors').then(setList);
+    api('/monitor/summary')
+      .then((s) => {
+        const m: Record<string, any> = {};
+        for (const c of s?.components ?? []) m[c.id] = c;
+        setLive(m);
+      })
+      .catch(() => {});
   };
   useEffect(load, []);
   if (!list) return <div className='muted'>Lade …</div>;
   return (
-    <div className='grid' style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(340px, 1fr))' }}>
+    <div className='cxgrid'>
       {list.map((c) => (
-        <ConnectorRow key={c.id} c={c} onSaved={load} />
+        <ConnectorCard key={c.id} c={c} live={live[c.id]} onSaved={load} />
       ))}
     </div>
   );
 }
 
-function ConnectorRow({ c, onSaved }: { c: any; onSaved: () => void }) {
+function ConnectorCard({ c, live, onSaved }: { c: any; live: any; onSaved: () => void }) {
   const [url, setUrl] = useState<string>(c.baseUrl || c.defaultUrl);
   const [key, setKey] = useState('');
   const [enabled, setEnabled] = useState<boolean>(c.configured ? c.enabled : true);
@@ -118,43 +197,80 @@ function ConnectorRow({ c, onSaved }: { c: any; onSaved: () => void }) {
       .finally(() => setBusy(false));
   };
 
+  const role = isService(c.id) ? SERVICES[c.id].role : '';
+  const liveState = live?.state === 'ok' || live?.state === 'warning' || live?.state === 'error' ? (live.state as string) : '';
+  const state = res ? (res.ok ? 'ok' : 'error') : liveState;
+  const stateText =
+    state === 'ok' ? 'Verbunden' : state === 'warning' ? 'Warnung' : state === 'error' ? 'Fehler' : !c.configured ? 'Nicht eingerichtet' : !enabled ? 'Deaktiviert' : 'Unbekannt';
+  const version = res?.version ?? live?.version;
+  const ms = res?.responseMs ?? live?.responseMs;
+
   return (
-    <div className='card form' style={{ maxWidth: 'none' }}>
-      <h3>{c.label}</h3>
-      <label className='f'>
-        Adresse
-        <input value={url} onChange={(e) => setUrl(e.target.value)} />
-      </label>
-      <label className='f'>
-        API-Schlüssel ({c.keyHelp})
-        <input type='password' value={key} onChange={(e) => setKey(e.target.value)} placeholder={c.hasKey ? '•••••• (unverändert)' : 'Schlüssel eintragen'} autoComplete='off' />
-      </label>
-      <label className='row small'>
-        <input type='checkbox' checked={enabled} onChange={(e) => setEnabled(e.target.checked)} /> aktiv
-      </label>
-      <div className='row'>
-        <button disabled={busy} onClick={save}>
-          Speichern
-        </button>
-        <button className='ghost' disabled={busy} onClick={test}>
-          Speichern und testen
-        </button>
-      </div>
-      {msg && <div className='small muted'>{msg}</div>}
-      {res && (
-        <div className='small'>
-          {res.ok ? (
-            <span className='ok'>
-              Verbunden · Version {res.version ?? '?'} · {res.responseMs} ms
-            </span>
-          ) : (
-            <span className='err'>{res.error ?? 'Nicht erreichbar'}</span>
-          )}
-          {res.messages?.map((m: string, i: number) => (
-            <div key={i}>{m}</div>
-          ))}
+    <div className={'cx' + (c.configured && !enabled ? ' off' : '')} style={brandStyle(c.id)}>
+      <div className='glow' />
+      <div className='cx-head'>
+        <span className='tile'>
+          <ServiceIcon id={c.id} size={38} />
+        </span>
+        <div className='cx-name'>
+          <b>{c.label}</b>
+          <span>{role}</span>
         </div>
-      )}
+        <label className='sw' title={enabled ? 'aktiv' : 'inaktiv'}>
+          <input type='checkbox' checked={enabled} onChange={(e) => setEnabled(e.target.checked)} aria-label={c.label + ' aktiv'} />
+          <i />
+        </label>
+      </div>
+      <div className='cx-meta'>
+        <span className='pill'>
+          <span className={'dot ' + state} />
+          {stateText}
+        </span>
+        {version && (
+          <span className='kv'>
+            Version <b>{version}</b>
+          </span>
+        )}
+        {ms !== undefined && ms !== null && (
+          <span className='kv'>
+            <b>{ms}</b> ms
+          </span>
+        )}
+      </div>
+      <div className='cx-body'>
+        <label className='f'>
+          Adresse
+          <input value={url} onChange={(e) => setUrl(e.target.value)} />
+        </label>
+        <label className='f'>
+          API-Schlüssel
+          <input type='password' value={key} onChange={(e) => setKey(e.target.value)} placeholder={c.hasKey ? '•••••• (unverändert)' : 'Schlüssel eintragen'} autoComplete='off' />
+          <span className='hint'>{c.keyHelp}</span>
+        </label>
+        <div className='row'>
+          <button disabled={busy} onClick={save}>
+            Speichern
+          </button>
+          <button className='ghost' disabled={busy} onClick={test}>
+            Speichern und testen
+          </button>
+        </div>
+        {msg && <div className='small muted'>{msg}</div>}
+        {res && (
+          <div className={'testres ' + (res.ok ? 'good' : 'bad')}>
+            {res.ok ? (
+              <span className='ok'>
+                Verbunden · Version {res.version ?? '?'} · {res.responseMs} ms
+              </span>
+            ) : (
+              <span className='err'>{res.error ?? 'Nicht erreichbar'}</span>
+            )}
+            {res.messages?.map((m: string, i: number) => (
+              <div key={i}>{m}</div>
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   );
 }
@@ -190,63 +306,61 @@ function Users({ me }: { me: Me }) {
   };
 
   return (
-    <div className='stack'>
-      <div className='card'>
-        <table>
-          <thead>
-            <tr>
-              <th>Benutzer</th>
-              <th>Rolle</th>
-              <th>Letzte Anmeldung</th>
-              <th />
-            </tr>
-          </thead>
-          <tbody>
-            {list.map((u) => (
-              <tr key={u.id}>
-                <td>
-                  {u.username} {u.disabled ? <span className='chip'>gesperrt</span> : null}
-                </td>
-                <td>
-                  <select value={u.role} onChange={(e) => patch(u.id, { role: e.target.value })}>
-                    <option value='admin'>Admin</option>
-                    <option value='manager'>Verwalter</option>
-                    <option value='viewer'>Betrachter</option>
-                  </select>
-                </td>
-                <td>{fmtDateTime(u.lastLogin)}</td>
-                <td className='row'>
-                  <button className='ghost' onClick={() => patch(u.id, { disabled: !u.disabled })}>
-                    {u.disabled ? 'Entsperren' : 'Sperren'}
-                  </button>
-                  {u.id !== me.id && (
-                    <button className='danger' onClick={() => remove(u)}>
-                      Löschen
-                    </button>
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+    <div className='split'>
+      <div className='crew'>
+        {list.map((u) => (
+          <div className={'person' + (u.disabled ? ' dis' : '')} key={u.id}>
+            <Avatar name={u.username} role={u.role} size={46} />
+            <div className='pinfo'>
+              <b>
+                {u.username}
+                {u.id === me.id && <span className='chip on'>du</span>}
+                {u.disabled ? <span className='chip'>gesperrt</span> : null}
+              </b>
+              <span>Zuletzt angemeldet: {fmtDateTime(u.lastLogin)}</span>
+            </div>
+            <div className='pact'>
+              <Seg value={u.role} options={ROLES} onChange={(role) => patch(u.id, { role })} />
+              <button className='ghost' onClick={() => patch(u.id, { disabled: !u.disabled })}>
+                {u.disabled ? 'Entsperren' : 'Sperren'}
+              </button>
+              {u.id !== me.id && (
+                <button className='danger' onClick={() => remove(u)}>
+                  Löschen
+                </button>
+              )}
+            </div>
+          </div>
+        ))}
+        {msg && <div className='err'>{msg}</div>}
       </div>
       <form
         className='card form'
+        style={{ maxWidth: 'none' }}
         onSubmit={(e) => {
           e.preventDefault();
           add();
         }}
       >
         <h3>Benutzer anlegen</h3>
-        <input placeholder='Benutzername' value={f.username} onChange={(e) => setF({ ...f, username: e.target.value })} />
-        <input type='password' placeholder='Passwort (mindestens 12 Zeichen)' value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} autoComplete='new-password' />
-        <select value={f.role} onChange={(e) => setF({ ...f, role: e.target.value })}>
-          <option value='viewer'>Betrachter</option>
-          <option value='manager'>Verwalter</option>
-          <option value='admin'>Admin</option>
-        </select>
-        {msg && <div className='err'>{msg}</div>}
-        <button disabled={!f.username || f.password.length < 12}>Anlegen</button>
+        <label className='f'>
+          Benutzername
+          <input value={f.username} onChange={(e) => setF({ ...f, username: e.target.value })} autoComplete='off' />
+        </label>
+        <label className='f'>
+          Passwort
+          <input type='password' value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} autoComplete='new-password' />
+          <span className='hint'>Mindestens 12 Zeichen.</span>
+        </label>
+        <div>
+          <div className='muted small' style={{ marginBottom: 6 }}>
+            Rolle
+          </div>
+          <Seg value={f.role} options={ROLES} onChange={(role) => setF({ ...f, role })} />
+        </div>
+        <div>
+          <button disabled={!f.username || f.password.length < 12}>Anlegen</button>
+        </div>
       </form>
     </div>
   );
@@ -257,72 +371,105 @@ function Tokens() {
   const [name, setName] = useState('');
   const [scope, setScope] = useState('monitor');
   const [created, setCreated] = useState('');
+  const [copied, setCopied] = useState(false);
   const load = () => {
     api('/tokens').then(setList);
   };
   useEffect(load, []);
 
+  const copy = () => {
+    navigator.clipboard
+      ?.writeText(created)
+      .then(() => setCopied(true))
+      .catch(() => {});
+  };
+
   return (
-    <div className='stack'>
-      <div className='card'>
-        <table>
-          <thead>
-            <tr>
-              <th>Name</th>
-              <th>Bereich</th>
-              <th>Zuletzt genutzt</th>
-              <th />
-            </tr>
-          </thead>
-          <tbody>
-            {list.map((t) => (
-              <tr key={t.id}>
-                <td>{t.name}</td>
-                <td>{t.scope === 'monitor' ? 'Monitoring' : 'Lesen'}</td>
-                <td>{fmtDateTime(t.lastUsed)}</td>
-                <td>
-                  <button
-                    className='danger'
-                    onClick={() => {
-                      if (confirm('Token ' + t.name + ' widerrufen?')) api('/tokens/' + t.id, { method: 'DELETE' }).then(load);
-                    }}
-                  >
-                    Widerrufen
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+    <div className='split'>
+      <div className='crew'>
+        {list.length === 0 && <div className='muted'>Noch keine Tokens angelegt.</div>}
+        {list.map((t) => (
+          <div className='person' key={t.id}>
+            <span className='keyic'>
+              <Icon name='key' size={20} />
+            </span>
+            <div className='pinfo'>
+              <b>
+                {t.name}
+                <span className='chip on'>{t.scope === 'monitor' ? 'Monitoring' : 'Lesen'}</span>
+              </b>
+              <span>Zuletzt genutzt: {fmtDateTime(t.lastUsed)}</span>
+            </div>
+            <div className='pact'>
+              <button
+                className='danger'
+                onClick={() => {
+                  if (confirm('Token ' + t.name + ' widerrufen?')) api('/tokens/' + t.id, { method: 'DELETE' }).then(load);
+                }}
+              >
+                Widerrufen
+              </button>
+            </div>
+          </div>
+        ))}
       </div>
       <form
         className='card form'
+        style={{ maxWidth: 'none' }}
         onSubmit={(e) => {
           e.preventDefault();
           api('/tokens', { method: 'POST', body: { name, scope } }).then((r) => {
             setCreated(r.token);
+            setCopied(false);
             setName('');
             load();
           });
         }}
       >
-        <h3>Token anlegen (z. B. für Zabbix)</h3>
-        <input placeholder='Name, z. B. zabbix' value={name} onChange={(e) => setName(e.target.value)} />
-        <select value={scope} onChange={(e) => setScope(e.target.value)}>
-          <option value='monitor'>Monitoring (nur /monitor und /metrics)</option>
-          <option value='read'>Lesen (alle Lese-Endpunkte)</option>
-        </select>
-        <button disabled={!name}>Anlegen</button>
+        <h3>Token anlegen</h3>
+        <label className='f'>
+          Name
+          <input placeholder='z. B. zabbix' value={name} onChange={(e) => setName(e.target.value)} />
+        </label>
+        <div>
+          <div className='muted small' style={{ marginBottom: 6 }}>
+            Bereich
+          </div>
+          <Seg
+            value={scope}
+            options={[
+              ['monitor', 'Monitoring'],
+              ['read', 'Lesen'],
+            ]}
+            onChange={setScope}
+          />
+          <div className='hint' style={{ marginTop: 6 }}>
+            {scope === 'monitor' ? 'Nur /monitor und /metrics.' : 'Alle Lese-Endpunkte.'}
+          </div>
+        </div>
+        <div>
+          <button disabled={!name}>Anlegen</button>
+        </div>
         {created && (
-          <div>
+          <div className='tickbox'>
             <div className='small muted'>Wird nur jetzt angezeigt:</div>
-            <pre>{created}</pre>
+            <code>{created}</code>
+            <button type='button' className='ghost' onClick={copy}>
+              <Icon name={copied ? 'check' : 'copy'} size={15} /> {copied ? 'Kopiert' : 'Kopieren'}
+            </button>
           </div>
         )}
       </form>
     </div>
   );
 }
+
+const SYNC_SYSTEMS = ['jellyfin', 'radarr', 'sonarr', 'seerr'] as const;
+const UPDATE_MODES: Array<[string, string, string]> = [
+  ['off', 'Aus', 'Nicht prüfen, nichts anzeigen.'],
+  ['notify', 'Hinweisen', 'Update von Hand installieren.'],
+  ['auto', 'Automatisch', 'Nachts zwischen 3 und 5 Uhr.'],
+];
 
 function System() {
   const [info, setInfo] = useState<any>(null);
@@ -373,64 +520,92 @@ function System() {
 
   return (
     <div className='stack'>
-      <div className='card'>
-        <h3>Version</h3>
-        <div>Installiert: <b>{info.version}</b> {info.isDev && <span className='chip'>Entwicklungsstand</span>}</div>
-        {upd?.latest ? (
-          <div>
-            Neueste Version: <b>{upd.latest.version}</b> ({fmtDateTime(upd.latest.publishedAt)}){' '}
-            {upd.available ? <span className='chip on'>Update verfügbar</span> : <span className='chip'>aktuell</span>}
-          </div>
-        ) : (
-          <div className='muted'>{upd?.error ?? 'Noch nicht geprüft'}</div>
-        )}
-        {upd?.available && upd.latest.notes && <pre>{upd.latest.notes}</pre>}
-        <div className='row' style={{ marginTop: 10 }}>
-          <button className='ghost' onClick={() => api('/system/update/check', { method: 'POST' }).then(setUpd)}>
-            Jetzt prüfen
-          </button>
-          {upd?.available && (
-            <button onClick={install} disabled={!!waiting}>
-              Update installieren
-            </button>
-          )}
+      <div className='card verpanel'>
+        <div className='bigver'>
+          <div className='l'>Installiert</div>
+          <div className='n'>{info.version}</div>
+          {info.isDev && <span className='chip'>Entwicklungsstand</span>}
         </div>
-        {msg && <div className='err small'>{msg}</div>}
-        {waiting && <div className='small'>Update läuft, die Seite lädt sich bei Erfolg neu … {updater?.message}</div>}
-        <label className='f' style={{ marginTop: 14, maxWidth: 360 }}>
-          Update-Modus
-          <select
-            value={info.updateMode}
-            onChange={(e) => api('/system/settings', { method: 'PUT', body: { updateMode: e.target.value } }).then(loadAll)}
-          >
-            <option value='off'>Aus (nicht prüfen, nichts anzeigen)</option>
-            <option value='notify'>Hinweisen (Update von Hand installieren)</option>
-            <option value='auto'>Automatisch (nachts zwischen 3 und 5 Uhr)</option>
-          </select>
-        </label>
+        <div>
+          {upd?.latest ? (
+            <div>
+              Neueste Version: <b>{upd.latest.version}</b> <span className='muted small'>({fmtDateTime(upd.latest.publishedAt)})</span>{' '}
+              {upd.available ? <span className='chip on'>Update verfügbar</span> : <span className='chip'>aktuell</span>}
+            </div>
+          ) : (
+            <div className='muted'>{upd?.error ?? 'Noch nicht geprüft'}</div>
+          )}
+          {upd?.available && upd.latest.notes && <pre style={{ marginTop: 12 }}>{upd.latest.notes}</pre>}
+          <div className='row' style={{ marginTop: 14 }}>
+            <button className='ghost' onClick={() => api('/system/update/check', { method: 'POST' }).then(setUpd)}>
+              <Icon name='refresh' size={15} /> Jetzt prüfen
+            </button>
+            {upd?.available && (
+              <button onClick={install} disabled={!!waiting}>
+                <Icon name='bolt' size={15} /> Update installieren
+              </button>
+            )}
+          </div>
+          {msg && <div className='err small' style={{ marginTop: 8 }}>{msg}</div>}
+          {waiting && <div className='small' style={{ marginTop: 8 }}>Update läuft, die Seite lädt sich bei Erfolg neu … {updater?.message}</div>}
+        </div>
+      </div>
+
+      <div className='card'>
+        <h3>Update-Modus</h3>
+        <div className='modes'>
+          {UPDATE_MODES.map(([m, label, d]) => (
+            <button key={m} type='button' className={'mode' + (info.updateMode === m ? ' on' : '')} onClick={() => api('/system/settings', { method: 'PUT', body: { updateMode: m } }).then(loadAll)} aria-pressed={info.updateMode === m}>
+              <b>{label}</b>
+              <span>{d}</span>
+            </button>
+          ))}
+        </div>
       </div>
 
       <div className='card'>
         <h3>Updater</h3>
         {updater?.reachable ? (
           <div className='small'>
-            Erreichbar · Version {updater.version} · Zustand: {updater.phase}
+            <span className='pill'>
+              <span className='dot ok' />
+              Erreichbar
+            </span>{' '}
+            Version {updater.version} · Zustand: {updater.phase}
             {updater.version !== info.version && <span className='err'> (weicht von DORAarr ab: Updater-Container neu laden)</span>}
           </div>
         ) : (
-          <div className='small muted'>Nicht erreichbar: {updater?.error ?? '–'}. Ohne Updater gibt es kein Selbst-Update (siehe docs/UPDATE.md).</div>
+          <div className='small muted'>
+            <span className='pill'>
+              <span className='dot error' />
+              Nicht erreichbar
+            </span>{' '}
+            {updater?.error ?? '–'}. Ohne Updater gibt es kein Selbst-Update (siehe docs/UPDATE.md).
+          </div>
         )}
-        {updater?.log?.length > 0 && <pre>{updater.log.join('\n')}</pre>}
+        {updater?.log?.length > 0 && <pre style={{ marginTop: 12 }}>{updater.log.join('\n')}</pre>}
       </div>
 
       <div className='card'>
         <h3>Katalogabgleich</h3>
         <div className='small'>
           {sync?.finishedAt ? 'Letzter Lauf: ' + fmtDateTime(sync.finishedAt) + (sync.ok ? '' : ' (Fehler)') : 'Noch nicht gelaufen'}
-          {sync?.counts && <span className='muted'> · Jellyfin {sync.counts.jellyfin}, Radarr {sync.counts.radarr}, Sonarr {sync.counts.sonarr}, Seerr {sync.counts.seerr}</span>}
         </div>
+        {sync?.counts && (
+          <div className='syncstats'>
+            {SYNC_SYSTEMS.map((k) => (
+              <div className='syncstat' key={k}>
+                <ServiceIcon id={k} size={30} />
+                <div>
+                  <b>{(sync.counts[k] ?? 0).toLocaleString('de-DE')}</b>
+                  <span>{SERVICES[k].label}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
         {sync?.error && <div className='err small'>{sync.error}</div>}
-        <div className='row' style={{ marginTop: 10 }}>
+        <div className='row' style={{ marginTop: 12 }}>
           <button
             disabled={sync?.running}
             onClick={() =>
@@ -439,7 +614,7 @@ function System() {
                 .catch((e) => setMsg(e.message))
             }
           >
-            {sync?.running ? 'Läuft …' : 'Jetzt abgleichen'}
+            <Icon name='refresh' size={15} /> {sync?.running ? 'Läuft …' : 'Jetzt abgleichen'}
           </button>
         </div>
       </div>
@@ -453,7 +628,7 @@ function Audit() {
     api('/audit?limit=200').then(setRows);
   }, []);
   return (
-    <div className='card'>
+    <div className='card' style={{ padding: 6, overflowX: 'auto' }}>
       <table>
         <thead>
           <tr>
@@ -467,11 +642,13 @@ function Audit() {
         <tbody>
           {rows.map((r) => (
             <tr key={r.id}>
-              <td>{fmtDateTime(r.ts)}</td>
+              <td className='mono small'>{fmtDateTime(r.ts)}</td>
               <td>{r.actor ?? ''}</td>
               <td>{r.action}</td>
-              <td>{r.target ?? ''}</td>
-              <td className={r.result === 'ok' ? 'ok' : 'err'}>{r.result}</td>
+              <td className='muted'>{r.target ?? ''}</td>
+              <td>
+                <span className={'res ' + (r.result === 'ok' ? 'ok' : 'bad')}>{r.result}</span>
+              </td>
             </tr>
           ))}
         </tbody>
