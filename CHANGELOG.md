@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Übersicht neu: Kennzahlen (Filme, Serien, nie gesehen, freier Speicher, Downloads, offene Anfragen), Handlungsbedarf (Komponenten, gesperrte Indexer, Downloads mit Problem, Speicher, Abgleich, Update), laufende Downloads aus Radarr, Sonarr und SABnzbd (bei Serien je Serie mit aufklappbaren Folgen), offene Seerr-Anfragen, Zuwachs je Monat, Genres, Nutzerstatistik sowie Listen „Größte nie gesehene Titel“, „Meist gesehen“, „Zuletzt gesehen“, „Zuletzt hinzugefügt“ und „Überwacht, aber noch ohne Datei“. Die Kacheln verweisen mit passenden Filtern in den Katalog.
+- Katalog: Filter lassen sich über die Adresse vorgeben (z. B. `#/katalog?played=never&sort=size&dir=desc`).
+- Abgleich: Serien, die Sonarr nicht verwaltet, bekommen ihre Größe aus den Folgendateien in Jellyfin.
 - Katalog: Umschalter zwischen Raster und Liste (die Auswahl wird im Browser gemerkt). Die Liste zeigt Cover, Art, Jahr, Genres, Größe, Abrufe, Seerr-Status und die beteiligten Systeme.
 - Oberfläche: Pfeil in den Auswahlfeldern sitzt jetzt mit Abstand zum Rand.
 

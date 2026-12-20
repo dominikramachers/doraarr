@@ -17,6 +17,24 @@ interface Filters {
 
 const INITIAL: Filters = { q: '', kind: '', genre: '', managed: '', seerr: '', played: '', scope: 'library', sort: 'title', dir: 'asc', page: 1 };
 
+/** Startfilter aus der Adresse, z. B. #/katalog?played=never&sort=size&dir=desc (Verweise von der Übersicht). */
+function initialFilters(): Filters {
+  const p = new URLSearchParams(location.hash.split('?')[1] ?? '');
+  const g = (k: string, fallback = '') => p.get(k) ?? fallback;
+  return {
+    ...INITIAL,
+    q: g('q'),
+    kind: g('kind'),
+    genre: g('genre'),
+    managed: g('managed'),
+    seerr: g('seerr'),
+    played: g('played'),
+    scope: g('scope', 'library'),
+    sort: g('sort', 'title'),
+    dir: g('dir', 'asc') === 'desc' ? 'desc' : 'asc',
+  };
+}
+
 type View = 'grid' | 'list';
 const VIEW_KEY = 'doraarr.catalog.view';
 
@@ -29,7 +47,7 @@ function loadView(): View {
 }
 
 export default function Catalog() {
-  const [f, setF] = useState<Filters>(INITIAL);
+  const [f, setF] = useState<Filters>(initialFilters);
   const [view, setViewState] = useState<View>(loadView);
   const [data, setData] = useState<{ items: any[]; total: number; pageSize: number } | null>(null);
   const [genres, setGenres] = useState<any[]>([]);
