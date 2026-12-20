@@ -8,7 +8,9 @@ Aufrufe:
 
 Wirkung: setzt "version" in package.json, apps/server/package.json und
 apps/web/package.json und benennt im CHANGELOG.md den Abschnitt "## Unreleased"
-in "## <Version>" um. Ohne Eintraege unter "Unreleased" bricht das Skript ab.
+in "## <Version>" um. Danach wird automatisch ein neuer leerer
+"## Unreleased"-Abschnitt fuer die naechsten Aenderungen angelegt.
+Ohne Eintraege unter "Unreleased" bricht das Skript ab.
 """
 from __future__ import annotations
 
@@ -61,6 +63,7 @@ def set_changelog(version: str) -> None:
     if not any(l.strip() for l in lines[idx + 1:end]):
         sys.exit("CHANGELOG.md: Unter 'Unreleased' stehen keine Aenderungen")
     lines[idx] = f"## {version}"
+    lines[idx:idx] = ["## Unreleased", ""]
     CHANGELOG.write_text("\n".join(lines), encoding="utf-8")
 
 
