@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.0.2
 
 - Oberfläche komplett neu gestaltet: Kino-Look mit Seitenleiste (auf dem Handy untere Leiste), warmem Projektorlicht, Serifenschrift für Titel und Zahlen, Kennzahlen als Eintrittskarten, Aussteuerungs-Balken, Filmkorn und Filmperforation. Neue Anmeldeseite.
 - Einstellungen neu aufgebaut: Seitenwahl mit Symbolen, Konnektoren als Karten mit Dienst-Logo, Statuslicht, Version und Antwortzeit, Schalter statt Häkchen, Benutzer mit Avataren und Rollenwahl, Tokens mit Kopierfunktion, System mit großer Versionsanzeige und Wahl des Update-Modus als Karten.
