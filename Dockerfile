@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # ---- Abhängigkeiten für den Betrieb (ohne Dev-Pakete) ----
-FROM node:24-alpine AS deps
+FROM node:26-alpine AS deps
 WORKDIR /src
 COPY package.json package-lock.json* ./
 COPY apps/server/package.json apps/server/
@@ -9,7 +9,7 @@ COPY apps/web/package.json apps/web/
 RUN if [ -f package-lock.json ]; then npm ci --omit=dev -w @doraarr/server; else npm install --omit=dev --no-audit --no-fund -w @doraarr/server; fi
 
 # ---- Bauen (Server und Oberfläche) ----
-FROM node:24-alpine AS build
+FROM node:26-alpine AS build
 WORKDIR /src
 COPY package.json package-lock.json* ./
 COPY apps/server/package.json apps/server/
@@ -20,7 +20,7 @@ COPY apps ./apps
 RUN npm run build
 
 # ---- Laufzeit ----
-FROM node:24-alpine
+FROM node:26-alpine
 ARG VERSION=dev
 LABEL org.opencontainers.image.title="DORAarr" \
       org.opencontainers.image.description="Zentrale Verwaltung für Radarr, Sonarr, Seerr und Jellyfin" \
