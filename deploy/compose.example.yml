@@ -1,0 +1,63 @@
+# DORAarr auf dem Jellyfin-Server
+#
+# Ablage z. B. in /opt/doraarr/ zusammen mit der Datei .env (siehe .env.example, Rechte 600).
+# Start: docker compose up -d
+#
+# network_mode: host, weil Jellyfin und Seerr oft nativ auf 127.0.0.1 lauschen.
+# DORAarr selbst hört nur auf 127.0.0.1:8420. Der Zugang von außen läuft über
+# einen Reverse Proxy bzw. Cloudflare Tunnel auf diesen Port.
+
+name: doraarr
+
+services:
+  doraarr:
+    image: ghcr.io/dominikramachers/doraarr:${DORAARR_TAG:-latest}
+    container_name: doraarr
+    restart: unless-stopped
+    network_mode: host
+    user: "1000:1000"
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    env_file: .env
+    volumes:
+      - ./data:/data
+      # Medien nur lesend (für Speicherplatz und Abgleich). Gelöscht wird über die APIs der Dienste.
+      - /jellyfin/media:/media:ro
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:'+(process.env.PORT||8420)+'/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    mem_limit: 512m
+
+  # Updater: tauscht den Hauptcontainer gegen ein neues Image aus (Selbst-Update).
+  # Er ist der einzige Container mit Zugriff auf den Docker-Socket, hört nur auf
+  # 127.0.0.1:8421 und akzeptiert nur Aufrufe mit UPDATER_TOKEN.
+  # Wer kein Selbst-Update möchte, entfernt diesen Dienst.
+  doraarr-updater:
+    image: ghcr.io/dominikramachers/doraarr:${DORAARR_TAG:-latest}
+    container_name: doraarr-updater
+    command: ["node", "--disable-warning=ExperimentalWarning", "apps/server/dist/updater.js"]
+    restart: unless-stopped
+    network_mode: host
+    user: "1000:1000"
+    group_add:
+      - "${DOCKER_GID:-999}"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    env_file: .env
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:'+(process.env.UPDATER_PORT||8421)+'/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    mem_limit: 128m

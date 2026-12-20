@@ -1,0 +1,21 @@
+{
+  "name": "doraarr",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Zentrale Verwaltung für Radarr, Sonarr, Seerr und Jellyfin",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "dev:server": "npm run dev -w @doraarr/server",
+    "dev:web": "npm run dev -w @doraarr/web",
+    "typecheck": "npm run typecheck --workspaces",
+    "test": "npm run test -w @doraarr/server",
+    "build": "npm run build -w @doraarr/web && npm run build -w @doraarr/server"
+  }
+}
