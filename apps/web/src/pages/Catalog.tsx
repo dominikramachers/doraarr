@@ -17,12 +17,33 @@ interface Filters {
 
 const INITIAL: Filters = { q: '', kind: '', genre: '', managed: '', seerr: '', played: '', scope: 'library', sort: 'title', dir: 'asc', page: 1 };
 
+type View = 'grid' | 'list';
+const VIEW_KEY = 'doraarr.catalog.view';
+
+function loadView(): View {
+  try {
+    return localStorage.getItem(VIEW_KEY) === 'list' ? 'list' : 'grid';
+  } catch {
+    return 'grid';
+  }
+}
+
 export default function Catalog() {
   const [f, setF] = useState<Filters>(INITIAL);
+  const [view, setViewState] = useState<View>(loadView);
   const [data, setData] = useState<{ items: any[]; total: number; pageSize: number } | null>(null);
   const [genres, setGenres] = useState<any[]>([]);
   const [open, setOpen] = useState<number | null>(null);
   const [err, setErr] = useState('');
+
+  const setView = (v: View) => {
+    setViewState(v);
+    try {
+      localStorage.setItem(VIEW_KEY, v);
+    } catch {
+      /* Speicher gesperrt: Auswahl gilt nur bis zum Neuladen */
+    }
+  };
 
   useEffect(() => {
     api('/genres')
@@ -103,28 +124,84 @@ export default function Catalog() {
         <button className='ghost' onClick={() => set({ dir: f.dir === 'asc' ? 'desc' : 'asc' })}>
           {f.dir === 'asc' ? '↑ aufsteigend' : '↓ absteigend'}
         </button>
+        <span className='viewtoggle' role='group' aria-label='Ansicht'>
+          <button className={view === 'grid' ? 'active' : ''} onClick={() => setView('grid')} title='Rasteransicht' aria-pressed={view === 'grid'}>
+            ▦ Raster
+          </button>
+          <button className={view === 'list' ? 'active' : ''} onClick={() => setView('list')} title='Listenansicht' aria-pressed={view === 'list'}>
+            ☰ Liste
+          </button>
+        </span>
       </div>
 
       {err && <div className='err'>{err}</div>}
       {data && data.total === 0 && <div className='muted'>Keine Treffer. Falls der Katalog leer ist: unter Einstellungen → System den Abgleich starten.</div>}
 
-      <div className='posters'>
-        {data?.items.map((it) => (
-          <div className='poster' key={it.id} onClick={() => setOpen(it.id)}>
-            <div className='img'>{it.poster ? <img loading='lazy' src={'/api/v1/media/' + it.id + '/image?w=300'} alt='' /> : <span>Kein Bild</span>}</div>
-            <div className='meta'>
-              <div className='t' title={it.title}>
-                {it.title}
-              </div>
-              <div className='muted small'>
-                {it.kind === 'movie' ? 'Film' : 'Serie'}
-                {it.year ? ' · ' + it.year : ''}
-                {it.playCount > 0 ? ' · ' + it.playCount + '×' : ''}
+      {view === 'grid' ? (
+        <div className='posters'>
+          {data?.items.map((it) => (
+            <div className='poster' key={it.id} onClick={() => setOpen(it.id)}>
+              <div className='img'>{it.poster ? <img loading='lazy' src={'/api/v1/media/' + it.id + '/image?w=300'} alt='' /> : <span>Kein Bild</span>}</div>
+              <div className='meta'>
+                <div className='t' title={it.title}>
+                  {it.title}
+                </div>
+                <div className='muted small'>
+                  {it.kind === 'movie' ? 'Film' : 'Serie'}
+                  {it.year ? ' · ' + it.year : ''}
+                  {it.playCount > 0 ? ' · ' + it.playCount + '×' : ''}
+                </div>
               </div>
             </div>
+          ))}
+        </div>
+      ) : (
+        data &&
+        data.items.length > 0 && (
+          <div className='listwrap'>
+            <table className='list'>
+              <thead>
+                <tr>
+                  <th className='thumb' />
+                  <th>Titel</th>
+                  <th>Art</th>
+                  <th>Jahr</th>
+                  <th>Genres</th>
+                  <th className='num'>Größe</th>
+                  <th className='num'>Abrufe</th>
+                  <th>Zuletzt gesehen</th>
+                  <th>Seerr</th>
+                  <th>Systeme</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.items.map((it) => (
+                  <tr key={it.id} onClick={() => setOpen(it.id)}>
+                    <td className='thumb'>
+                      <div className='ph'>{it.poster && <img loading='lazy' src={'/api/v1/media/' + it.id + '/image?w=80'} alt='' />}</div>
+                    </td>
+                    <td className='tt'>{it.title}</td>
+                    <td>{it.kind === 'movie' ? 'Film' : 'Serie'}</td>
+                    <td>{it.year ?? '–'}</td>
+                    <td className='muted small'>{it.genres.slice(0, 3).join(', ') || '–'}</td>
+                    <td className='num'>{fmtBytes(it.sizeBytes)}</td>
+                    <td className='num'>{it.playCount > 0 ? it.playCount + '× (' + it.viewers + ')' : '–'}</td>
+                    <td className='small'>{fmtDate(it.lastPlayed)}</td>
+                    <td className='small'>{seerrLabel(it.seerrStatus)}</td>
+                    <td>
+                      {(['jellyfin', 'radarr', 'sonarr', 'seerr'] as const).map((k) => (
+                        <span key={k} className={'chip' + (it.systems[k] ? ' on' : '')}>
+                          {k}
+                        </span>
+                      ))}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
-        ))}
-      </div>
+        )
+      )}
 
       {data && data.total > data.pageSize && (
         <div className='row' style={{ marginTop: 16 }}>

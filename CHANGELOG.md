@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Katalog: Umschalter zwischen Raster und Liste (die Auswahl wird im Browser gemerkt). Die Liste zeigt Cover, Art, Jahr, Genres, Größe, Abrufe, Seerr-Status und die beteiligten Systeme.
+- Oberfläche: Pfeil in den Auswahlfeldern sitzt jetzt mit Abstand zum Rand.
+
 ## 0.0.1
 
 - Erstes Gerüst (Phase 0 und Beginn Phase 1): Fastify-Server mit SQLite, lokale Anmeldung (Rollen Admin, Verwalter, Betrachter), API-Tokens, Audit-Log.
