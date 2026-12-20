@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.0.3
+
 - Release-Skript legt nach jedem Release automatisch wieder einen `Unreleased`-Abschnitt an.
 
 ## 0.0.2
