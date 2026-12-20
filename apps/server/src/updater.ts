@@ -1,0 +1,252 @@
+// Updater: tauscht den DORAarr-Container gegen ein neues Image aus.
+// Eigenständig (keine Datenbank, keine Konfigurationsdatei), läuft als zweiter Dienst im selben Image.
+// Hört nur auf 127.0.0.1, verlangt UPDATER_TOKEN und fasst nur den Container CONTAINER_NAME an,
+// und nur Images aus ALLOWED_IMAGE.
+import http from 'node:http';
+import { timingSafeEqual } from 'node:crypto';
+
+const PORT = Number(process.env.UPDATER_PORT ?? 8421);
+const TOKEN = process.env.UPDATER_TOKEN ?? '';
+const SOCKET = process.env.DOCKER_SOCKET ?? '/var/run/docker.sock';
+const NAME = process.env.CONTAINER_NAME ?? 'doraarr';
+const ALLOWED_IMAGE = process.env.ALLOWED_IMAGE ?? 'ghcr.io/dominikramachers/doraarr';
+const VERSION = process.env.APP_VERSION ?? 'dev';
+
+type Phase = 'idle' | 'running' | 'ok' | 'failed' | 'rolled_back';
+const state = {
+  phase: 'idle' as Phase,
+  message: '',
+  startedAt: null as string | null,
+  finishedAt: null as string | null,
+  from: null as string | null,
+  to: null as string | null,
+  log: [] as string[],
+};
+
+function log(msg: string): void {
+  const line = `${new Date().toISOString()} ${msg}`;
+  state.log.push(line);
+  if (state.log.length > 100) state.log.shift();
+  console.log(line);
+}
+
+function docker(method: string, path: string, body?: unknown, timeoutMs = 120_000): Promise<{ status: number; text: string }> {
+  return new Promise((resolve, reject) => {
+    const data = body === undefined ? undefined : JSON.stringify(body);
+    const req = http.request(
+      {
+        socketPath: SOCKET,
+        path,
+        method,
+        headers: data ? { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(data) } : {},
+        timeout: timeoutMs,
+      },
+      (res) => {
+        const chunks: Buffer[] = [];
+        res.on('data', (c: Buffer) => chunks.push(c));
+        res.on('end', () => resolve({ status: res.statusCode ?? 0, text: Buffer.concat(chunks).toString('utf8') }));
+      },
+    );
+    req.on('timeout', () => req.destroy(new Error('Docker-Zeitüberschreitung')));
+    req.on('error', reject);
+    if (data) req.write(data);
+    req.end();
+  });
+}
+
+function splitRef(ref: string): { repo: string; tag: string } {
+  const at = ref.indexOf('@');
+  const base = at >= 0 ? ref.slice(0, at) : ref;
+  const colon = base.lastIndexOf(':');
+  if (colon > base.lastIndexOf('/')) return { repo: base.slice(0, colon), tag: base.slice(colon + 1) };
+  return { repo: base, tag: 'latest' };
+}
+
+const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
+
+/** Einstellungen, die nur vom alten Image stammen (nicht aus Compose), werden nicht mitgenommen. */
+function buildCreateBody(info: any, oldImage: any, image: string): any {
+  const cfg: any = { ...info.Config, Image: image };
+  const base = oldImage?.Config ?? {};
+  const baseEnv = new Set<string>(base.Env ?? []);
+  cfg.Env = ((info.Config.Env ?? []) as string[]).filter((e) => !baseEnv.has(e));
+  for (const key of ['Cmd', 'Entrypoint', 'WorkingDir', 'User', 'Healthcheck', 'ExposedPorts', 'Volumes']) {
+    if (same(cfg[key], base[key])) delete cfg[key];
+  }
+  const labels: Record<string, string> = {};
+  for (const [k, v] of Object.entries<string>(info.Config.Labels ?? {})) {
+    if ((base.Labels ?? {})[k] !== v) labels[k] = v;
+  }
+  cfg.Labels = labels;
+
+  const hc = info.HostConfig;
+  const mode: string = hc.NetworkMode ?? 'default';
+  if (mode === 'host') {
+    delete cfg.Hostname;
+    delete cfg.Domainname;
+  }
+  const body: any = { ...cfg, HostConfig: hc };
+  const nets = info.NetworkSettings?.Networks;
+  if (mode !== 'host' && mode !== 'none' && !mode.startsWith('container:') && nets) {
+    const eps: Record<string, unknown> = {};
+    for (const [n, v] of Object.entries<any>(nets)) eps[n] = { Aliases: v.Aliases ?? [] };
+    body.NetworkingConfig = { EndpointsConfig: eps };
+  }
+  return body;
+}
+
+async function waitHealthy(name: string): Promise<void> {
+  const deadline = Date.now() + 120_000;
+  let runningSince = 0;
+  while (Date.now() < deadline) {
+    await new Promise((r) => setTimeout(r, 3000));
+    const r = await docker('GET', `/containers/${name}/json`);
+    if (r.status !== 200) continue;
+    const st = JSON.parse(r.text).State ?? {};
+    if (st.Health) {
+      if (st.Health.Status === 'healthy') return;
+      if (st.Health.Status === 'unhealthy') throw new Error('Neuer Container ist unhealthy');
+    } else if (st.Running) {
+      runningSince ||= Date.now();
+      if (Date.now() - runningSince > 15_000) return;
+    } else if (st.Status === 'exited') {
+      throw new Error('Neuer Container wurde beendet');
+    }
+  }
+  throw new Error('Neuer Container wurde nicht rechtzeitig gesund');
+}
+
+async function runUpdate(reqTag?: string): Promise<void> {
+  state.phase = 'running';
+  state.message = 'Update läuft';
+  state.startedAt = new Date().toISOString();
+  state.finishedAt = null;
+  state.log = [];
+  let oldRenamed = false;
+  let newCreated = false;
+  try {
+    const ins = await docker('GET', `/containers/${NAME}/json`);
+    if (ins.status !== 200) throw new Error(`Container ${NAME} nicht gefunden (HTTP ${ins.status})`);
+    const info = JSON.parse(ins.text);
+    const { repo, tag: curTag } = splitRef(info.Config.Image);
+    if (repo !== ALLOWED_IMAGE) throw new Error(`Image ${repo} ist nicht freigegeben`);
+    const tag = reqTag ?? curTag;
+    if (!/^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$/.test(tag)) throw new Error('Ungültiger Tag');
+    state.from = curTag;
+    state.to = tag;
+    const target = `${repo}:${tag}`;
+
+    log(`Lade ${target}`);
+    const pull = await docker('POST', `/images/create?fromImage=${encodeURIComponent(repo)}&tag=${encodeURIComponent(tag)}`, undefined, 600_000);
+    if (pull.status !== 200) throw new Error(`Pull fehlgeschlagen: HTTP ${pull.status}`);
+    for (const line of pull.text.split('\n')) {
+      if (!line.trim()) continue;
+      let j: any;
+      try {
+        j = JSON.parse(line);
+      } catch {
+        continue;
+      }
+      if (j.error) throw new Error(`Pull: ${j.error}`);
+    }
+
+    const img = await docker('GET', `/images/${target}/json`);
+    if (img.status !== 200) throw new Error(`Image ${target} nicht gefunden (HTTP ${img.status})`);
+    const newImage = JSON.parse(img.text);
+    if (newImage.Id === info.Image && tag === curTag) {
+      state.phase = 'ok';
+      state.message = 'Bereits aktuell';
+      log(state.message);
+      return;
+    }
+    const oldImg = await docker('GET', `/images/${info.Image}/json`);
+    const oldImage = oldImg.status === 200 ? JSON.parse(oldImg.text) : null;
+    const body = buildCreateBody(info, oldImage, target);
+
+    await docker('DELETE', `/containers/${NAME}-old?force=true`);
+    log('Stoppe den alten Container');
+    await docker('POST', `/containers/${NAME}/stop?t=30`, undefined, 60_000);
+    const ren = await docker('POST', `/containers/${NAME}/rename?name=${NAME}-old`);
+    if (ren.status >= 300) throw new Error(`Umbenennen fehlgeschlagen: HTTP ${ren.status}`);
+    oldRenamed = true;
+
+    log('Lege den neuen Container an');
+    const cr = await docker('POST', `/containers/create?name=${encodeURIComponent(NAME)}`, body);
+    if (cr.status !== 201) throw new Error(`Anlegen fehlgeschlagen: HTTP ${cr.status} ${cr.text.slice(0, 300)}`);
+    newCreated = true;
+    const st = await docker('POST', `/containers/${NAME}/start`);
+    if (st.status >= 300 && st.status !== 304) throw new Error(`Start fehlgeschlagen: HTTP ${st.status} ${st.text.slice(0, 300)}`);
+    log('Warte auf einen gesunden Container');
+    await waitHealthy(NAME);
+
+    await docker('DELETE', `/containers/${NAME}-old?force=true`);
+    state.phase = 'ok';
+    state.message = `Aktualisiert auf ${tag}`;
+    log(state.message);
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e);
+    log(`Fehler: ${msg}`);
+    if (oldRenamed) {
+      try {
+        if (newCreated) await docker('DELETE', `/containers/${NAME}?force=true`);
+        await docker('POST', `/containers/${NAME}-old/rename?name=${NAME}`);
+        await docker('POST', `/containers/${NAME}/start`);
+        state.phase = 'rolled_back';
+        state.message = `Zurückgesetzt: ${msg}`;
+        log('Alter Container wieder gestartet');
+      } catch (e2) {
+        state.phase = 'failed';
+        state.message = `Zurücksetzen fehlgeschlagen: ${e2 instanceof Error ? e2.message : String(e2)} (Ursprung: ${msg})`;
+        log(state.message);
+      }
+    } else {
+      state.phase = 'failed';
+      state.message = msg;
+    }
+  } finally {
+    state.finishedAt = new Date().toISOString();
+  }
+}
+
+function safeEq(a: string, b: string): boolean {
+  const x = Buffer.from(a);
+  const y = Buffer.from(b);
+  return x.length === y.length && timingSafeEqual(x, y);
+}
+
+if (TOKEN.length < 16) console.warn('[updater] UPDATER_TOKEN fehlt oder ist zu kurz (mindestens 16 Zeichen): alle Aufrufe werden abgelehnt');
+
+const server = http.createServer((req, res) => {
+  const send = (code: number, obj: unknown) => {
+    const b = JSON.stringify(obj);
+    res.writeHead(code, { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(b) });
+    res.end(b);
+  };
+  const path = (req.url ?? '/').split('?')[0];
+  if (req.method === 'GET' && path === '/healthz') return send(200, { status: 'ok', version: VERSION });
+  if (TOKEN.length < 16 || !safeEq(req.headers.authorization ?? '', `Bearer ${TOKEN}`)) return send(401, { error: 'Nicht autorisiert' });
+  if (req.method === 'GET' && path === '/status') return send(200, { version: VERSION, ...state });
+  if (req.method === 'POST' && path === '/update') {
+    let data = '';
+    req.on('data', (c: Buffer) => {
+      data += c.toString('utf8');
+      if (data.length > 4096) req.destroy();
+    });
+    req.on('end', () => {
+      if (state.phase === 'running') return send(409, { error: 'Ein Update läuft schon' });
+      let tag: string | undefined;
+      try {
+        const j = data ? JSON.parse(data) : {};
+        tag = typeof j.tag === 'string' ? j.tag : undefined;
+      } catch {
+        return send(400, { error: 'Ungültiges JSON' });
+      }
+      void runUpdate(tag);
+      send(202, { accepted: true });
+    });
+    return;
+  }
+  send(404, { error: 'Nicht gefunden' });
+});
+
+server.listen(PORT, '127.0.0.1', () => console.log(`[updater] ${VERSION} hört auf 127.0.0.1:${PORT}, Container "${NAME}", Image ${ALLOWED_IMAGE}`));
