@@ -1,0 +1,10 @@
+{
+  "name": "DORAarr",
+  "short_name": "DORAarr",
+  "description": "Zentrale Verwaltung für Radarr, Sonarr, Seerr und Jellyfin",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0f1220",
+  "theme_color": "#0f1220",
+  "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

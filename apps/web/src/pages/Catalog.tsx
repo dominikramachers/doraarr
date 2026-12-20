@@ -1,0 +1,236 @@
+import { useEffect, useState } from 'react';
+import { api } from '../api';
+import { fmtBytes, fmtDate, seerrLabel } from '../util';
+
+interface Filters {
+  q: string;
+  kind: string;
+  genre: string;
+  managed: string;
+  seerr: string;
+  played: string;
+  scope: string;
+  sort: string;
+  dir: string;
+  page: number;
+}
+
+const INITIAL: Filters = { q: '', kind: '', genre: '', managed: '', seerr: '', played: '', scope: 'library', sort: 'title', dir: 'asc', page: 1 };
+
+export default function Catalog() {
+  const [f, setF] = useState<Filters>(INITIAL);
+  const [data, setData] = useState<{ items: any[]; total: number; pageSize: number } | null>(null);
+  const [genres, setGenres] = useState<any[]>([]);
+  const [open, setOpen] = useState<number | null>(null);
+  const [err, setErr] = useState('');
+
+  useEffect(() => {
+    api('/genres')
+      .then(setGenres)
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    const p = new URLSearchParams();
+    for (const [k, v] of Object.entries(f)) if (v !== '' && v !== 1) p.set(k, String(v));
+    if (f.page > 1) p.set('page', String(f.page));
+    const t = setTimeout(
+      () => {
+        api('/media?' + p.toString())
+          .then((r) => {
+            setData(r);
+            setErr('');
+          })
+          .catch((e) => setErr(e.message));
+      },
+      f.q ? 250 : 0,
+    );
+    return () => clearTimeout(t);
+  }, [f]);
+
+  const set = (patch: Partial<Filters>) => setF((cur) => ({ ...cur, page: 1, ...patch }));
+  const pages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1;
+
+  return (
+    <div>
+      <h2>Katalog</h2>
+      <div className='filters'>
+        <input placeholder='Suchen …' value={f.q} onChange={(e) => set({ q: e.target.value })} />
+        <select value={f.kind} onChange={(e) => set({ kind: e.target.value })}>
+          <option value=''>Filme und Serien</option>
+          <option value='movie'>Filme</option>
+          <option value='series'>Serien</option>
+        </select>
+        <select value={f.genre} onChange={(e) => set({ genre: e.target.value })}>
+          <option value=''>Alle Genres</option>
+          {genres.map((g) => (
+            <option key={g.genre} value={g.genre}>
+              {g.genre} ({g.count})
+            </option>
+          ))}
+        </select>
+        <select value={f.managed} onChange={(e) => set({ managed: e.target.value })}>
+          <option value=''>Verwaltung egal</option>
+          <option value='1'>In Radarr/Sonarr</option>
+          <option value='0'>Nicht in Radarr/Sonarr</option>
+        </select>
+        <select value={f.seerr} onChange={(e) => set({ seerr: e.target.value })}>
+          <option value=''>Seerr egal</option>
+          <option value='5'>Verfügbar</option>
+          <option value='3'>In Bearbeitung</option>
+          <option value='2'>Ausstehend</option>
+          <option value='none'>Nicht angefragt</option>
+        </select>
+        <select value={f.played} onChange={(e) => set({ played: e.target.value })}>
+          <option value=''>Abrufe egal</option>
+          <option value='played'>Schon gesehen</option>
+          <option value='never'>Nie gesehen</option>
+        </select>
+        <select value={f.scope} onChange={(e) => set({ scope: e.target.value })}>
+          <option value='library'>Bibliothek</option>
+          <option value='orphans'>Nur in Seerr</option>
+        </select>
+        <select value={f.sort} onChange={(e) => set({ sort: e.target.value })}>
+          <option value='title'>Titel</option>
+          <option value='year'>Jahr</option>
+          <option value='added'>Hinzugefügt</option>
+          <option value='rating'>Bewertung</option>
+          <option value='size'>Größe</option>
+          <option value='plays'>Abrufe</option>
+          <option value='viewers'>Zuschauer</option>
+          <option value='last'>Zuletzt gesehen</option>
+        </select>
+        <button className='ghost' onClick={() => set({ dir: f.dir === 'asc' ? 'desc' : 'asc' })}>
+          {f.dir === 'asc' ? '↑ aufsteigend' : '↓ absteigend'}
+        </button>
+      </div>
+
+      {err && <div className='err'>{err}</div>}
+      {data && data.total === 0 && <div className='muted'>Keine Treffer. Falls der Katalog leer ist: unter Einstellungen → System den Abgleich starten.</div>}
+
+      <div className='posters'>
+        {data?.items.map((it) => (
+          <div className='poster' key={it.id} onClick={() => setOpen(it.id)}>
+            <div className='img'>{it.poster ? <img loading='lazy' src={'/api/v1/media/' + it.id + '/image?w=300'} alt='' /> : <span>Kein Bild</span>}</div>
+            <div className='meta'>
+              <div className='t' title={it.title}>
+                {it.title}
+              </div>
+              <div className='muted small'>
+                {it.kind === 'movie' ? 'Film' : 'Serie'}
+                {it.year ? ' · ' + it.year : ''}
+                {it.playCount > 0 ? ' · ' + it.playCount + '×' : ''}
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {data && data.total > data.pageSize && (
+        <div className='row' style={{ marginTop: 16 }}>
+          <button className='ghost' disabled={f.page <= 1} onClick={() => setF({ ...f, page: f.page - 1 })}>
+            Zurück
+          </button>
+          <span className='muted'>
+            Seite {f.page} von {pages} ({data.total} Titel)
+          </span>
+          <button className='ghost' disabled={f.page >= pages} onClick={() => setF({ ...f, page: f.page + 1 })}>
+            Weiter
+          </button>
+        </div>
+      )}
+
+      {open !== null && <Detail id={open} onClose={() => setOpen(null)} />}
+    </div>
+  );
+}
+
+function Detail({ id, onClose }: { id: number; onClose: () => void }) {
+  const [d, setD] = useState<any>(null);
+  useEffect(() => {
+    api('/media/' + id)
+      .then(setD)
+      .catch(() => setD(null));
+  }, [id]);
+
+  return (
+    <div className='drawer-bg' onClick={onClose}>
+      <div className='drawer' onClick={(e) => e.stopPropagation()}>
+        <div className='row'>
+          <span className='spacer' />
+          <button className='ghost' onClick={onClose}>
+            Schließen
+          </button>
+        </div>
+        {!d ? (
+          <div className='muted'>Lade …</div>
+        ) : (
+          <div className='stack'>
+            <div className='head'>
+              {d.poster && <img src={'/api/v1/media/' + d.id + '/image?w=400'} alt='' />}
+              <div>
+                <h2>{d.title}</h2>
+                <div className='muted'>
+                  {d.kind === 'movie' ? 'Film' : 'Serie'}
+                  {d.year ? ' · ' + d.year : ''}
+                  {d.runtimeMin ? ' · ' + d.runtimeMin + ' Min.' : ''}
+                  {d.rating ? ' · ★ ' + d.rating.toFixed(1) : ''}
+                </div>
+                <div style={{ marginTop: 8 }}>
+                  {d.genres.map((g: string) => (
+                    <span className='chip' key={g}>
+                      {g}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </div>
+            {d.overview && <div className='small'>{d.overview}</div>}
+            <div>
+              <h3>Vorhanden in</h3>
+              {(['jellyfin', 'radarr', 'sonarr', 'seerr'] as const).map((k) => (
+                <span key={k} className={'chip' + (d.systems[k] ? ' on' : '')}>
+                  {k}
+                </span>
+              ))}
+              <div className='small muted' style={{ marginTop: 6 }}>
+                Seerr: {seerrLabel(d.seerrStatus)}
+                {d.monitored !== null && ' · ' + (d.monitored ? 'überwacht' : 'nicht überwacht')}
+              </div>
+            </div>
+            <div className='small'>
+              <div>Größe: {fmtBytes(d.sizeBytes)}</div>
+              <div>Hinzugefügt: {fmtDate(d.addedAt)}</div>
+              {d.path && <div className='muted'>{d.path}</div>}
+            </div>
+            <div>
+              <h3>Abrufe ({d.playCount} insgesamt, {d.viewers} Zuschauer)</h3>
+              {d.plays.length === 0 ? (
+                <div className='muted small'>Noch nie gesehen</div>
+              ) : (
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Nutzer</th>
+                      <th>Abrufe</th>
+                      <th>Zuletzt</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {d.plays.map((p: any) => (
+                      <tr key={p.user}>
+                        <td>{p.user}</td>
+                        <td>{p.plays}</td>
+                        <td>{fmtDate(p.lastPlayed)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
