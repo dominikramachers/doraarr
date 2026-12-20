@@ -10,6 +10,7 @@ import { authRoutes } from './routes/auth.js';
 import { adminRoutes } from './routes/admin.js';
 import { systemRoutes } from './routes/system.js';
 import { mediaRoutes } from './routes/media.js';
+import { dashboardRoutes } from './routes/dashboard.js';
 import { startSyncScheduler } from './sync.js';
 import { startUpdateScheduler } from './update.js';
 
@@ -50,6 +51,7 @@ async function main(): Promise<void> {
   await app.register(adminRoutes);
   await app.register(systemRoutes);
   await app.register(mediaRoutes);
+  await app.register(dashboardRoutes);
 
   if (existsSync(config.webDir)) {
     await app.register(fastifyStatic, { root: config.webDir });

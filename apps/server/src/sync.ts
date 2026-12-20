@@ -76,6 +76,18 @@ async function fetchPlays(): Promise<PlayMap> {
   return out;
 }
 
+/** Gesamtgröße je Serie aus den Folgendateien in Jellyfin (für Serien, die Sonarr nicht verwaltet). */
+async function fetchSeriesSizes(): Promise<Map<string, number>> {
+  const out = new Map<string, number>();
+  const eps = await jellyfinItems({ IncludeItemTypes: 'Episode', Fields: 'MediaSources' });
+  for (const e of eps) {
+    const sid: string | undefined = e.SeriesId;
+    const size = num(e.MediaSources?.[0]?.Size);
+    if (sid && size) out.set(sid, (out.get(sid) ?? 0) + size);
+  }
+  return out;
+}
+
 function playsOf(map: PlayMap, jfId: string | null): { plays: number; viewers: number; last: string | null } {
   const per = jfId ? map.get(jfId) : undefined;
   if (!per) return { plays: 0, viewers: 0, last: null };
@@ -292,7 +304,15 @@ export async function runSync(): Promise<SyncState> {
       isReady('seerr') ? seerrAllMedia() : Promise.resolve([]),
     ]);
     const plays: PlayMap = isReady('jellyfin') ? await fetchPlays() : new Map();
+    // Ein Fehler hier darf den Abgleich nicht abbrechen: Serien ohne Sonarr-Größe bleiben dann ohne Größe.
+    const seriesSizes = isReady('jellyfin') ? await fetchSeriesSizes().catch(() => new Map<string, number>()) : new Map<string, number>();
     const rows = buildRows(jf, movies, series, seerr, plays);
+    for (const r of rows) {
+      if (r.kind === 'series' && r.jf && !(r.size && r.size > 0)) {
+        const sz = seriesSizes.get(r.jf);
+        if (sz) r.size = sz;
+      }
+    }
     const at = nowIso();
 
     tx(() => {

@@ -11,13 +11,15 @@ const ROUTES: Array<[string, string]> = [
   ['einstellungen', 'Einstellungen'],
 ];
 
-function currentRoute(): string {
-  return location.hash.replace(/^#\/?/, '') || 'dashboard';
+/** Der Teil nach dem Fragezeichen trägt Filter (z. B. #/katalog?played=never) und gehört nicht zur Seite. */
+function routeOf(hash: string): string {
+  return hash.replace(/^#\/?/, '').split('?')[0] || 'dashboard';
 }
 
 export default function App() {
   const [me, setMe] = useState<Me | null | undefined>(undefined);
-  const [route, setRoute] = useState(currentRoute());
+  const [hash, setHash] = useState(location.hash);
+  const route = routeOf(hash);
 
   const load = useCallback(() => {
     api<{ user: Me | null }>('/auth/me')
@@ -28,7 +30,7 @@ export default function App() {
   useEffect(() => {
     load();
     const onUnauth = () => setMe(null);
-    const onHash = () => setRoute(currentRoute());
+    const onHash = () => setHash(location.hash);
     window.addEventListener('doraarr:unauth', onUnauth);
     window.addEventListener('hashchange', onHash);
     return () => {
@@ -64,7 +66,7 @@ export default function App() {
         </button>
       </header>
       <main>
-        {route === 'katalog' ? <Catalog /> : route === 'einstellungen' ? <Settings me={me} /> : <Dashboard me={me} />}
+        {route === 'katalog' ? <Catalog key={hash} /> : route === 'einstellungen' ? <Settings me={me} /> : <Dashboard me={me} />}
       </main>
     </>
   );
