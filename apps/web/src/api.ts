@@ -14,10 +14,12 @@ export class ApiError extends Error {
 }
 
 export async function api<T = any>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
+  const headers: Record<string, string> = { 'X-Doraarr': '1' };
+  if (init.body !== undefined) headers['Content-Type'] = 'application/json';
   const res = await fetch('/api/v1' + path, {
     method: init.method ?? 'GET',
     credentials: 'same-origin',
-    headers: { 'Content-Type': 'application/json', 'X-Doraarr': '1' },
+    headers,
     body: init.body !== undefined ? JSON.stringify(init.body) : undefined,
   });
   const text = await res.text();
