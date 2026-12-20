@@ -32,7 +32,7 @@
 
 ## 🎯 Wozu
 
-Mit Seerr, Radarr, Sonarr und Jellyfin hat jedes System seinen eigenen Stand. Löscht man eine Datei nur auf der Platte, bleibt der Titel in Seerr „Verfügbar“, und Radarr lädt ihn wommöglich neu. DORAarr führt alles in einer Oberfläche und einer API zusammen und löscht in der richtigen Reihenfolge in allen Systemen, mit anschließender Prüfung.
+Mit Seerr, Radarr, Sonarr und Jellyfin hat jedes System seinen eigenen Stand. Löscht man eine Datei nur auf der Platte, bleibt der Titel in Seerr „Verfügbar“, und Radarr lädt ihn gegebenenfalls neu. DORAarr führt alles in einer Oberfläche und einer API zusammen und löscht in der richtigen Reihenfolge in allen Systemen, mit anschließender Prüfung.
 
 ## ✨ Funktionen und Stand
 
@@ -61,7 +61,7 @@ Voraussetzung: Docker mit Compose auf dem Server, auf dem Jellyfin und die *arr-
 
 1. Ordner anlegen und die Dateien [`deploy/compose.example.yml`](deploy/compose.example.yml) (als `compose.yml`) und [`deploy/.env.example`](deploy/.env.example) (als `.env`) hineinkopieren. Beide hängen auch an jedem Release.
 2. In der `.env` eintragen: `UPDATER_TOKEN` (`openssl rand -hex 32`) und `DOCKER_GID` (`getent group docker | cut -d: -f3`). Dann `chmod 600 .env`.
-3. Im Pfad der `compose.yml` den Medienordner anpassen (`/jellyfin/media`).
+3. In der `compose.yml` den Medienordner anpassen.
 4. Starten: `docker compose up -d`
 5. Das erste Admin-Passwort steht einmalig im Protokoll: `docker logs doraarr`. (Oder vorher `ADMIN_USER` und `ADMIN_PASSWORD` in die `.env` schreiben.)
 6. Oberfläche öffnen: `http://127.0.0.1:8420`. Bei Zugriff ohne HTTPS in der `.env` `COOKIE_SECURE=false` setzen. Für den Zugriff von außen einen Reverse Proxy oder Cloudflare Tunnel auf diesen Port richten.
@@ -72,7 +72,7 @@ Der Container läuft im Host-Netz (`network_mode: host`) und hört nur auf `127.
 
 ## 🔄 Selbst-Update
 
-DORAarr prüft stündlich auf neue GitHub-Releases und zeigt sie in der Übersicht. Unter **Einstellungen → System** gibt es drei Modi: *Aus*, *Hinweisen* (Standard) und *Automatisch* (nachts zwischen 3 und 5 Uhr).
+DORAarr prüft alle 30 Minuten auf neue GitHub-Releases und zeigt sie in der Übersicht. Unter **Einstellungen → System** gibt es drei Modi: *Aus*, *Hinweisen* (Standard) und *Automatisch* (nachts zwischen 3 und 5 Uhr).
 
 Installiert wird nicht vom Hauptcontainer selbst, sondern von einem kleinen **Updater-Container** (zweiter Dienst im selben Image). Er sichert zuerst die Datenbank, lädt das neue Image, ersetzt den Container und wartet auf „gesund“. Klappt das nicht, startet er den alten Container wieder. Einzelheiten und Sicherheitsabwägung: [docs/UPDATE.md](docs/UPDATE.md).
 
@@ -96,14 +96,14 @@ Alles Wichtige stellt man in der Oberfläche ein. Umgebungsvariablen (siehe [`de
 | Variable | Standard | Bedeutung |
 |---|---|---|
 | `PORT`, `HOST` | `8420`, `127.0.0.1` | Adresse der Oberfläche und API |
-| `DATA_DIR` | `/data` | Datenbank, Schlüsseldatei, Sicherungen |
+| `DATA_DIR` | `/data` (im Image) | Datenbank, Schlüsseldatei, Sicherungen |
 | `MEDIA_DIR` | `/media` | Medienordner (nur lesend, für den Speicherplatz) |
 | `COOKIE_SECURE` | `true` | Cookie nur über HTTPS |
 | `ADMIN_USER`, `ADMIN_PASSWORD` | `admin`, zufällig | erstes Konto, nur beim ersten Start |
 | `UPDATER_TOKEN` | – | gemeinsames Geheimnis von Hauptcontainer und Updater |
 | `UPDATER_URL`, `UPDATER_PORT` | `http://127.0.0.1:8421` | Adresse des Updaters |
 | `GITHUB_REPO` | `dominikramachers/doraarr` | Quelle für die Update-Prüfung |
-| `SECRET_KEY` | Datei im `DATA_DIR` | 64 Hex-Zeichen, schlüsselt die Konnektor-Schlüssel |
+| `SECRET_KEY` | Datei im `DATA_DIR` | 64 Hex-Zeichen, verschlüsselt die Konnektor-Schlüssel |
 | `<DIENST>_URL`, `<DIENST>_API_KEY` | – | Konnektor beim ersten Start vorbelegen (`RADARR`, `SONARR`, `PROWLARR`, `SABNZBD`, `SEERR`, `JELLYFIN`) |
 
 ## 🔒 Sicherheit
