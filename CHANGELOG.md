@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Release-Skript legt nach jedem Release automatisch wieder einen `Unreleased`-Abschnitt an.
+
 ## 0.0.2
 
 - Oberfläche komplett neu gestaltet: Kino-Look mit Seitenleiste (auf dem Handy untere Leiste), warmem Projektorlicht, Serifenschrift für Titel und Zahlen, Kennzahlen als Eintrittskarten, Aussteuerungs-Balken, Filmkorn und Filmperforation. Neue Anmeldeseite.
