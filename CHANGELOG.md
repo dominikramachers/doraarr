@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.0.7
+
 - **Anmeldung über Jellyfin und Microsoft Entra (Phase 4)**: Beide Wege sind ab Werk aus. Im neuen Reiter **Anmeldung** der Einstellungen führt ein Assistent Schritt für Schritt durch Einrichtung, Test und Einschalten. Einschalten geht erst nach gelungenem Test; ändert sich danach etwas Wesentliches (Zugangsdaten, Adresse), ist die Anmeldung wieder aus, bis erneut getestet wurde. Die Anmeldung mit Benutzername und Passwort bleibt immer als Notzugang bestehen.
   - **Jellyfin**: Es kommen nur freigegebene Jellyfin-Benutzer hinein (Auswahl aus der Jellyfin-Benutzerliste, mit Rolle). Optional werden Jellyfin-Administratoren automatisch als Admin zugelassen. Das Passwort prüft Jellyfin, DORAarr speichert keines. Auf der Anmeldeseite erscheint die Auswahl „DORAarr-Konto / Jellyfin-Konto“.
   - **Microsoft Entra**: Anmeldung mit Authorization-Code-Ablauf, PKCE, Client-Geheimnis und signaturgeprüftem ID-Token (nur ein Mandant). Der Assistent erklärt die App-Registrierung in Entra mit kopierbarer Umleitungs-URI, prüft per Probe-Anmeldung und lässt entweder nur freigegebene Konten (Anmeldeadresse) oder alle Konten des Verzeichnisses zu (neue Konten nie als Admin). Auf der Anmeldeseite erscheint „Mit Microsoft anmelden“.

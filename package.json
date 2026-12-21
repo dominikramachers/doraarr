@@ -1,6 +1,6 @@
 {
   "name": "doraarr",
-  "version": "0.0.6",
+  "version": "0.0.7",
   "private": true,
   "description": "Zentrale Verwaltung für Radarr, Sonarr, Seerr und Jellyfin",
   "license": "MIT",
