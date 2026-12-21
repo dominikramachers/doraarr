@@ -2,11 +2,15 @@
 
 ## Unreleased
 
+- **Anmeldung über Jellyfin und Microsoft Entra (Phase 4)**: Beide Wege sind ab Werk aus. Im neuen Reiter **Anmeldung** der Einstellungen führt ein Assistent Schritt für Schritt durch Einrichtung, Test und Einschalten. Einschalten geht erst nach gelungenem Test; ändert sich danach etwas Wesentliches (Zugangsdaten, Adresse), ist die Anmeldung wieder aus, bis erneut getestet wurde. Die Anmeldung mit Benutzername und Passwort bleibt immer als Notzugang bestehen.
+  - **Jellyfin**: Es kommen nur freigegebene Jellyfin-Benutzer hinein (Auswahl aus der Jellyfin-Benutzerliste, mit Rolle). Optional werden Jellyfin-Administratoren automatisch als Admin zugelassen. Das Passwort prüft Jellyfin, DORAarr speichert keines. Auf der Anmeldeseite erscheint die Auswahl „DORAarr-Konto / Jellyfin-Konto“.
+  - **Microsoft Entra**: Anmeldung mit Authorization-Code-Ablauf, PKCE, Client-Geheimnis und signaturgeprüftem ID-Token (nur ein Mandant). Der Assistent erklärt die App-Registrierung in Entra mit kopierbarer Umleitungs-URI, prüft per Probe-Anmeldung und lässt entweder nur freigegebene Konten (Anmeldeadresse) oder alle Konten des Verzeichnisses zu (neue Konten nie als Admin). Auf der Anmeldeseite erscheint „Mit Microsoft anmelden“.
+  - Details: `docs/PHASE4.md`.
 - **Katalog**: neuer Filter „Seerr „verfügbar“ ohne Datei“ (`scope=stale`). Die Warnung „Seerr-Einträge stehen auf verfügbar, obwohl keine Datei existiert“ und die Zahl unter „Unstimmigkeiten“ führen jetzt mit „anzeigen“ direkt auf diese Liste. Der Filter nutzt dieselbe Bedingung wie die Zählung, Liste und Zahl stimmen also überein. Im Detail eines Titels stehen jetzt TMDB- und Seerr-Nummer (für „Daten löschen“ in Seerr).
 
 ## 0.0.6
 
-- **Abgleich**: Der Jellyfin-Abruf blendet Filme, die in einer Sammlung liegen (z. B. Insidious, Transformers, Jumanji, Hitman, Fall), nicht mehr aus (`collapseBoxSetItems=false`). Diese Filme fehlten bisher im Katalog, in den Abrufzahlen und in „Nie gesehen“, und ihre Seerr-Einträge wurden fälschlich als „verfügbar, obwohl keine Datei existiert“ gemeldet.
+- **Abgleich**: Der Jellyfin-Abruf blendet Filme, die in einer Sammlung liegen (z. B. Insidious, Transformers, Jumanji, Hitman, Fall), nicht mehr aus (`collapseBoxSetItems=false`). Diese Filme fehlten bisher im Katalog, in den Abrufzahlen und in „Nie gesehen“, und ihre Seerr-Einträge wurden fälschlich als „verügbar, obwohl keine Datei existiert“ gemeldet.
 
 ## 0.0.5
 
