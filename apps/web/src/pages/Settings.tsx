@@ -5,10 +5,11 @@ import { Avatar, Icon, PageHero, SERVICES, SERVICE_IDS, ServiceIcon, brandStyle,
 import Account, { JellyfinAddress } from './Account';
 import Anmeldung from './SettingsAuth';
 import Audit from './Audit';
+import Notifications from './Notifications';
 import { Seg } from './ssoui';
 import './settings.css';
 
-type Tab = 'konto' | 'konnektoren' | 'anmeldung' | 'benutzer' | 'tokens' | 'system' | 'protokoll';
+type Tab = 'konto' | 'konnektoren' | 'anmeldung' | 'benutzer' | 'tokens' | 'benachrichtigungen' | 'system' | 'protokoll';
 
 const TAB_INFO: Record<Tab, { label: string; d: string; icon: IconName; lead: string }> = {
   konto: { label: 'Konto', d: 'Passwort und Profil', icon: 'user', lead: 'Dein Zugang zu DORAarr. Hier siehst du, wie du angemeldet bist, und änderst dein Passwort, soweit es in DORAarr liegt.' },
@@ -16,6 +17,7 @@ const TAB_INFO: Record<Tab, { label: string; d: string; icon: IconName; lead: st
   anmeldung: { label: 'Anmeldung', d: 'Jellyfin und Microsoft', icon: 'logout', lead: 'Wie sich Leute bei DORAarr anmelden. Jellyfin und Microsoft richtest du hier Schritt für Schritt ein, testest sie und schaltest sie erst dann ein.' },
   benutzer: { label: 'Benutzer', d: 'Zugang und Rollen', icon: 'users', lead: 'Wer sich anmelden darf und was er dabei sehen und tun kann.' },
   tokens: { label: 'API-Tokens', d: 'Zabbix und Skripte', icon: 'key', lead: 'Zugänge für Maschinen, zum Beispiel für die Überwachung in Zabbix.' },
+  benachrichtigungen: { label: 'Benachrichtigungen', d: 'E-Mail und Webhook', icon: 'inbox', lead: 'Wie DORAarr dich informiert, wenn etwas passiert: neue Anfragen, fehlgeschlagene Downloads, gesperrte Indexer, wenig Speicher. Per E-Mail oder Webhook.' },
   system: { label: 'System', d: 'Updates und Abgleich', icon: 'server', lead: 'Version, Selbst-Update und der Abgleich des Katalogs mit allen Diensten.' },
   protokoll: { label: 'Protokoll', d: 'Wer hat was getan', icon: 'scroll', lead: 'Alle Aktionen in DORAarr mit Person, Ergebnis und Einzelheiten. Durchsuchen, filtern und als CSV sichern.' },
 };
@@ -35,7 +37,7 @@ function initialTab(admin: boolean): Tab {
 export default function Settings({ me }: { me: Me }) {
   const admin = me.role === 'admin';
   const [tab, setTab] = useState<Tab>(() => initialTab(admin));
-  const order: Tab[] = admin ? ['konto', 'konnektoren', 'anmeldung', 'benutzer', 'tokens', 'system', 'protokoll'] : ['konto'];
+  const order: Tab[] = admin ? ['konto', 'konnektoren', 'anmeldung', 'benutzer', 'tokens', 'benachrichtigungen', 'system', 'protokoll'] : ['konto'];
   const info = TAB_INFO[tab];
 
   return (
@@ -79,6 +81,7 @@ export default function Settings({ me }: { me: Me }) {
           )}
           {admin && tab === 'benutzer' && <Users me={me} />}
           {admin && tab === 'tokens' && <Tokens />}
+          {admin && tab === 'benachrichtigungen' && <Notifications />}
           {admin && tab === 'system' && <System />}
           {admin && tab === 'protokoll' && <Audit />}
         </div>
