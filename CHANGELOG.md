@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- **Abgleich**: Der Jellyfin-Abruf blendet Filme, die in einer Sammlung liegen (z. B. Insidious, Transformers, Jumanji, Hitman, Fall), nicht mehr aus (`collapseBoxSetItems=false`). Diese Filme fehlten bisher im Katalog, in den Abrufzahlen und in „Nie gesehen“, und ihre Seerr-Einträge wurden fälschlich als „verfügbar, obwohl keine Datei existiert“ gemeldet.
+- **Abgleich**: Der Jellyfin-Abruf blendet Filme, die in einer Sammlung liegen (z. B. Insidious, Transformers, Jumanji, Hitman, Fall), nicht mehr aus (`collapseBoxSetItems=false`). Diese Filme fehlten bisher im Katalog, in den Abrufzahlen und in „Nie gesehen“, und ihre Seerr-Einträge wurden fälschlich als „verügbar, obwohl keine Datei existiert“ gemeldet.
 
 ## 0.0.5
 
@@ -48,7 +48,6 @@
 - Konnektoren für Radarr, Sonarr, Prowlarr, SABnzbd, Seerr und Jellyfin mit Verbindungstest. Zugangsdaten liegen verschlüsselt (AES-256-GCM) in der Datenbank.
 - Monitoring-API für Zabbix und Prometheus: `/api/v1/monitor/summary`, `/api/v1/monitor/components`, `/metrics`, `/healthz`.
 - Katalog (lesend): Jellyfin, Radarr, Sonarr und Seerr werden zusammengeführt (Suche, Filter, Sortierung, Cover, Abrufe je Nutzer aus den Jellyfin-Nutzerdaten).
-- Konnektoren: Radarr, Sonarr, Prowlarr, SABnzbd, Seerr und Jellyfin.
 - Selbst-Update: Prüfung auf neue GitHub-Releases, Installation über den separaten Updater-Container mit Datenbanksicherung und Zurücksetzen bei Fehlern.
 - Oberfläche (React) mit Übersicht, Katalog und Einstellungen.
 - Release-Workflow (Version eintragen, Docker-Image nach GHCR, GitHub-Release).
