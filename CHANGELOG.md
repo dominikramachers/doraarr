@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Anmeldeseite**: Der Umschalter der Anmeldeart ist nur noch so breit wie seine Einträge. Die Einträge heißen jetzt „Lokal“ und „Jellyfin“.
+- **Konto**: Wer sich über Jellyfin oder Microsoft anmeldet, kann sein Passwort nicht in DORAarr ändern (auch nicht über die API). Statt des Formulars steht ein Hinweis, wo es geht: bei Jellyfin unter Benutzermenü, Profil, Passwort (mit Link), bei Microsoft unter account.microsoft.com. Im Profil steht die Anmeldeart. Die Adresse von Jellyfin für diesen Hinweis stellen Admins im Reiter **Anmeldung** ein (ohne Eintrag gilt die Adresse des Konnektors, sofern sie nicht lokal ist).
+- **Seitenleiste**: Lange Namen werden gekürzt, die Karte ragt nicht mehr aus der Leiste.
+
 ## 0.0.7
 
 - **Anmeldung über Jellyfin und Microsoft Entra (Phase 4)**: Beide Wege sind ab Werk aus. Im neuen Reiter **Anmeldung** der Einstellungen führt ein Assistent Schritt für Schritt durch Einrichtung, Test und Einschalten. Einschalten geht erst nach gelungenem Test; ändert sich danach etwas Wesentliches (Zugangsdaten, Adresse), ist die Anmeldung wieder aus, bis erneut getestet wurde. Die Anmeldung mit Benutzername und Passwort bleibt immer als Notzugang bestehen.
@@ -12,7 +16,7 @@
 
 ## 0.0.6
 
-- **Abgleich**: Der Jellyfin-Abruf blendet Filme, die in einer Sammlung liegen (z. B. Insidious, Transformers, Jumanji, Hitman, Fall), nicht mehr aus (`collapseBoxSetItems=false`). Diese Filme fehlten bisher im Katalog, in den Abrufzahlen und in „Nie gesehen“, und ihre Seerr-Einträge wurden fälschlich als „verfügbar, obwohl keine Datei existiert“ gemeldet.
+- **Abgleich**: Der Jellyfin-Abruf blendet Filme, die in einer Sammlung liegen (z. B. Insidious, Transformers, Jumanji, Hitman, Fall), nicht mehr aus (`collapseBoxSetItems=false`). Diese Filme fehlten bisher im Katalog, in den Abrufzahlen und in „Nie gesehen“, und ihre Seerr-Einträge wurden fälschlich als „verügbar, obwohl keine Datei existiert“ gemeldet.
 
 ## 0.0.5
 
