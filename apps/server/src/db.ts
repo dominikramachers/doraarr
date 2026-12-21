@@ -100,6 +100,14 @@ CREATE TABLE plays (
   PRIMARY KEY (media_id, jf_user)
 );
 `,
+  // Hygiene (Phase 5): Jellyfin-ID, die Seerr zum Eintrag führt, und Ergebnis der Tonspur-Prüfung
+  `
+ALTER TABLE media ADD COLUMN seerr_jf_id TEXT;
+ALTER TABLE media ADD COLUMN audio_de INTEGER;
+ALTER TABLE media ADD COLUMN audio_missing INTEGER;
+ALTER TABLE media ADD COLUMN audio_total INTEGER;
+CREATE INDEX media_seerr_jf ON media(seerr_jf_id);
+`,
 ];
 
 export function migrate(): void {
