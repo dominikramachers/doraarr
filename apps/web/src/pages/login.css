@@ -34,6 +34,9 @@
 .login-card { width: 100%; max-width: 380px; display: grid; gap: 18px; }
 .login-card h2 { font-size: 34px; margin: 0; }
 .login-card .form { max-width: none; }
+/* Umschalter der Anmeldeart: nur so breit wie die Auswahl, nicht über die ganze Karte */
+.login-card .seg { width: fit-content; max-width: 100%; justify-self: start; align-self: start; }
+.login-card .seg button { padding: 8px 18px; font-size: 13.5px; }
 @media (max-width: 820px) {
   .login { grid-template-columns: 1fr; }
   .login-art { min-height: auto; padding-bottom: 28px; border-right: 0; border-bottom: 1px solid var(--line); }

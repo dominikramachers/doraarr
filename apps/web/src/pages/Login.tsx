@@ -88,8 +88,8 @@ export default function Login({ onLogin }: { onLogin: () => void }) {
               <Seg
                 value={via}
                 options={[
-                  ['local', 'DORAarr-Konto'],
-                  ['jellyfin', 'Jellyfin-Konto'],
+                  ['local', 'Lokal'],
+                  ['jellyfin', 'Jellyfin'],
                 ]}
                 onChange={(v) => setVia(v as 'local' | 'jellyfin')}
               />
