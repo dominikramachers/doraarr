@@ -1,5 +1,5 @@
 /* Kennzahlen als Eintrittskarten mit Perforation */
-.kpis { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(205px, 1fr)); }
+.kpis { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(205px, 1fr)); }
 .kpi {
   padding: 0;
   transition: transform 0.2s;
@@ -20,6 +20,9 @@
 .kpi .sub { margin-top: 8px; font-size: 13px; color: var(--muted); min-height: 19px; }
 
 .cols { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(390px, 100%), 1fr)); }
+/* Haupt- und Nebenspalte: links die Hauptsache, rechts das Begleitende */
+.split { display: grid; gap: 16px; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); align-items: start; }
+@media (max-width: 1000px) { .split { grid-template-columns: minmax(0, 1fr); } }
 
 /* Systemstatus im Seitenkopf */
 .sysrow { display: flex; gap: 10px; flex-wrap: wrap; }
@@ -28,6 +31,13 @@
 .sys .led.ok { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
 .sys .led.warning { background: var(--warn); box-shadow: 0 0 8px var(--warn); }
 .sys .led.error { background: var(--err); box-shadow: 0 0 8px var(--err); animation: pulse 1.6s ease-in-out infinite; }
+
+/* Schnellverweise im Seitenkopf */
+.chips { display: flex; gap: 8px; flex-wrap: wrap; }
+a.chip { text-decoration: none; padding: 5px 12px; transition: border-color 0.15s, color 0.15s; }
+a.chip:hover { border-color: #ffb54788; color: var(--amber); }
+.more { display: inline-block; margin-top: 10px; font-size: 13px; text-decoration: none; }
+.more:hover { text-decoration: underline; }
 
 /* Handlungsbedarf */
 .todo { display: flex; gap: 14px; padding: 11px 14px; margin: 8px 0 0; border-radius: 6px; background: #ffffff05; border-left: 3px solid var(--dim); align-items: baseline; font-size: 14px; }
@@ -75,7 +85,6 @@ details.grp .sub > div { padding: 3px 0; }
 /* Komponenten */
 .comps { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); }
 .comp { --brand: #8b93b8; overflow: hidden; }
-.comp::before { }
 .comp .glow { position: absolute; inset: 0 0 auto 0; height: 90px; background: radial-gradient(220px 90px at 14% 0, color-mix(in srgb, var(--brand) 26%, transparent), transparent 72%); pointer-events: none; }
 .comp-head { position: relative; display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
 .comp-name { flex: 1; min-width: 0; display: flex; flex-direction: column; }
