@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.0.5
+
 - **Anfragen**: neue Seite in der Seitenleiste. Seerr-Anfragen nach Status filtern (offen, genehmigt, in Bearbeitung, abgeschlossen, fehlgeschlagen, abgelehnt, alle) mit Cover, Anfragendem und Staffeln. **Genehmigen** und **Ablehnen** einzeln oder per Mehrfachauswahl, abgelehnte Anfragen lassen sich nachträglich genehmigen, fehlgeschlagene erneut senden.
 - **Downloads mit Einzelheiten**: Serien sind jetzt in Serie, Staffel und Download gegliedert (ein Staffelpaket ist ein Download mit allen Folgen). Je Download: Release, Status, Indexer, Downloader, Qualität, Sprache, Punkte, Größe, Zeiten und Meldungen von Radarr/Sonarr. Aus den Downloads nehmen geht für Serie, Staffel, Paket und Folge.
 - **Übernehmen**: Titel, die nur in Jellyfin liegen, lassen sich in Radarr oder Sonarr anlegen (einzeln im Detail oder per Mehrfachauswahl im Katalog). Der Eintrag zeigt auf den bestehenden Ordner, Dateien werden nicht verschoben, umbenannt oder neu geladen. Filme prüft DORAarr auf erkannte Datei und macht sonst alles rückgängig. Danach lässt sich der Titel korrekt läschen.
