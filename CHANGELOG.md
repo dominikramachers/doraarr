@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Anmeldung über Jellyfin und Microsoft Entra (Phase 4)**: Beide Wege sind ab Werk aus. Im neuen Reiter **Anmeldung** der Einstellungen führt ein Assistent Schritt für Schritt durch Einrichtung, Test und Einschalten. Einschalten geht erst nach gelungenem Test; ändert sich danach etwas Wesentliches (Zugangsdaten, Adresse), ist die Anmeldung wieder aus, bis erneut getestet wurde. Die Anmeldung mit Benutzername und Passwort bleibt immer als Notzugang bestehen.
+  - **Jellyfin**: Es kommen nur freigegebene Jellyfin-Benutzer hinein (Auswahl aus der Jellyfin-Benutzerliste, mit Rolle). Optional werden Jellyfin-Administratoren automatisch als Admin zugelassen. Das Passwort prüft Jellyfin, DORAarr speichert keines. Auf der Anmeldeseite erscheint die Auswahl „DORAarr-Konto / Jellyfin-Konto“.
+  - **Microsoft Entra**: Anmeldung mit Authorization-Code-Ablauf, PKCE, Client-Geheimnis und signaturgeprüftem ID-Token (nur ein Mandant). Der Assistent erklärt die App-Registrierung in Entra mit kopierbarer Umleitungs-URI, prüft per Probe-Anmeldung und lässt entweder nur freigegebene Konten (Anmeldeadresse) oder alle Konten des Verzeichnisses zu (neue Konten nie als Admin). Auf der Anmeldeseite erscheint „Mit Microsoft anmelden“.
+  - Details: `docs/PHASE4.md`.
 - **Katalog**: neuer Filter „Seerr „verfügbar“ ohne Datei“ (`scope=stale`). Die Warnung „Seerr-Einträge stehen auf verfügbar, obwohl keine Datei existiert“ und die Zahl unter „Unstimmigkeiten“ führen jetzt mit „anzeigen“ direkt auf diese Liste. Der Filter nutzt dieselbe Bedingung wie die Zählung, Liste und Zahl stimmen also überein. Im Detail eines Titels stehen jetzt TMDB- und Seerr-Nummer (für „Daten löschen“ in Seerr).
 
 ## 0.0.6
@@ -12,7 +16,7 @@
 
 - **Anfragen**: neue Seite in der Seitenleiste. Seerr-Anfragen nach Status filtern (offen, genehmigt, in Bearbeitung, abgeschlossen, fehlgeschlagen, abgelehnt, alle) mit Cover, Anfragendem und Staffeln. **Genehmigen** und **Ablehnen** einzeln oder per Mehrfachauswahl, abgelehnte Anfragen lassen sich nachträglich genehmigen, fehlgeschlagene erneut senden.
 - **Downloads mit Einzelheiten**: Serien sind jetzt in Serie, Staffel und Download gegliedert (ein Staffelpaket ist ein Download mit allen Folgen). Je Download: Release, Status, Indexer, Downloader, Qualität, Sprache, Punkte, Größe, Zeiten und Meldungen von Radarr/Sonarr. Aus den Downloads nehmen geht für Serie, Staffel, Paket und Folge.
-- **Übernehmen**: Titel, die nur in Jellyfin liegen, lassen sich in Radarr oder Sonarr anlegen (einzeln im Detail oder per Mehrfachauswahl im Katalog). Der Eintrag zeigt auf den bestehenden Ordner, Dateien werden nicht verschoben, umbenannt oder neu geladen. Filme prüft DORAarr auf erkannte Datei und macht sonst alles rückgängig. Danach lässt sich der Titel korrekt läschen.
+- **Übernehmen**: Titel, die nur in Jellyfin liegen, lassen sich in Radarr oder Sonarr anlegen (einzeln im Detail oder per Mehrfachauswahl im Katalog). Der Eintrag zeigt auf den bestehenden Ordner, Dateien werden nicht verschoben, umbenannt oder neu geladen. Filme prüft DORAarr auf erkannte Datei und macht sonst alles rückgängig. Danach lässt sich der Titel korrekt löschen.
 - **Teilweise löschen** (nur Admin): einzelne Staffeln oder Folgen einer Serie. Ablauf: Downloads entfernen, nicht mehr überwachen, Dateien in Sonarr löschen, Jellyfin bereinigen, Seerr-Eintrag zurücksetzen, Prüfung. Die Serie bleibt bestehen.
 - Neue Pfadzuordnung für Übernehmen: `ADOPT_JELLYFIN_ROOT` (Standard `/jellyfin/media`) und `ADOPT_ARR_ROOT` (Standard `/data`).
 - Handy: Die untere Leiste passt mit sechs Einträgen.

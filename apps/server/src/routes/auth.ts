@@ -4,9 +4,13 @@ import { audit } from '../audit.js';
 import { COOKIE, SESSION_MS, deleteSession, loginLocal, setPassword, userById } from '../auth.js';
 import { get } from '../db.js';
 import { sha256, verifyPassword } from '../crypto.js';
+import { SsoError, jellyfinLogin, providers } from '../sso.js';
+import { ssoRoutes } from './sso.js';
 
 export async function authRoutes(app: FastifyInstance): Promise<void> {
-  app.get('/api/v1/auth/providers', { config: { perm: 'public' } }, async () => ({ local: true, jellyfin: false, microsoft: false }));
+  await app.register(ssoRoutes);
+
+  app.get('/api/v1/auth/providers', { config: { perm: 'public' } }, async () => providers());
 
   app.get('/api/v1/auth/me', { config: { perm: 'public' } }, async (req) => {
     const p = req.principal;
@@ -20,13 +24,24 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
     if (!username || !password || username.length > 100 || password.length > 200) {
       return reply.code(400).send({ error: 'Benutzername und Passwort erforderlich' });
     }
-    const r = await loginLocal(username, password, req.ip, String(req.headers['user-agent'] ?? '').slice(0, 200));
+    const ua = String(req.headers['user-agent'] ?? '').slice(0, 200);
+    let r: Awaited<ReturnType<typeof loginLocal>>;
+    if (b.provider === 'jellyfin') {
+      try {
+        r = await jellyfinLogin(username, password, req.ip, ua);
+      } catch (e) {
+        if (!(e instanceof SsoError)) throw e;
+        r = { error: e.message, status: e.status };
+      }
+    } else {
+      r = await loginLocal(username, password, req.ip, ua);
+    }
     if ('error' in r) {
-      audit(username, 'login', undefined, 'fehler', { ip: req.ip });
+      audit(username, 'login', undefined, 'fehler', { ip: req.ip, anbieter: b.provider === 'jellyfin' ? 'jellyfin' : 'lokal' });
       return reply.code(r.status).send({ error: r.error });
     }
     reply.setCookie(COOKIE, r.token, { httpOnly: true, sameSite: 'strict', secure: config.cookieSecure, path: '/', maxAge: SESSION_MS / 1000 });
-    audit(r.user.username, 'login', undefined, 'ok', { ip: req.ip });
+    if (b.provider !== 'jellyfin') audit(r.user.username, 'login', undefined, 'ok', { ip: req.ip });
     return { user: r.user };
   });
 
