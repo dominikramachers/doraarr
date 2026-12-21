@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { api, type Me } from '../api';
 import { fmtDateTime } from '../util';
-import { Avatar, Icon, PageHero, ROLE_LABEL, SERVICES, SERVICE_IDS, ServiceIcon, brandStyle, isService, type IconName } from '../ui';
+import { Avatar, Icon, PageHero, SERVICES, SERVICE_IDS, ServiceIcon, brandStyle, isService, type IconName } from '../ui';
+import Account, { JellyfinAddress } from './Account';
 import Anmeldung from './SettingsAuth';
 import { Seg } from './ssoui';
 import './settings.css';
@@ -9,7 +10,7 @@ import './settings.css';
 type Tab = 'konto' | 'konnektoren' | 'anmeldung' | 'benutzer' | 'tokens' | 'system' | 'protokoll';
 
 const TAB_INFO: Record<Tab, { label: string; d: string; icon: IconName; lead: string }> = {
-  konto: { label: 'Konto', d: 'Passwort und Profil', icon: 'user', lead: 'Dein Zugang zu DORAarr. Hier änderst du dein Passwort.' },
+  konto: { label: 'Konto', d: 'Passwort und Profil', icon: 'user', lead: 'Dein Zugang zu DORAarr. Hier siehst du, wie du angemeldet bist, und änderst dein Passwort, soweit es in DORAarr liegt.' },
   konnektoren: { label: 'Konnektoren', d: 'Dienste verbinden', icon: 'plug', lead: 'Die Dienste, mit denen DORAarr spricht. Adresse und API-Schlüssel eintragen, speichern und testen.' },
   anmeldung: { label: 'Anmeldung', d: 'Jellyfin und Microsoft', icon: 'logout', lead: 'Wie sich Leute bei DORAarr anmelden. Jellyfin und Microsoft richtest du hier Schritt für Schritt ein, testest sie und schaltest sie erst dann ein.' },
   benutzer: { label: 'Benutzer', d: 'Zugang und Rollen', icon: 'users', lead: 'Wer sich anmelden darf und was er dabei sehen und tun kann.' },
@@ -69,71 +70,16 @@ export default function Settings({ me }: { me: Me }) {
         <div className='setbody'>
           {tab === 'konto' && <Account me={me} />}
           {admin && tab === 'konnektoren' && <Connectors />}
-          {admin && tab === 'anmeldung' && <Anmeldung goto={(t) => setTab(t as Tab)} />}
+          {admin && tab === 'anmeldung' && (
+            <div className='stack'>
+              <Anmeldung goto={(t) => setTab(t as Tab)} />
+              <JellyfinAddress />
+            </div>
+          )}
           {admin && tab === 'benutzer' && <Users me={me} />}
           {admin && tab === 'tokens' && <Tokens />}
           {admin && tab === 'system' && <System />}
           {admin && tab === 'protokoll' && <Audit />}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function Account({ me }: { me: Me }) {
-  const [current, setCurrent] = useState('');
-  const [next, setNext] = useState('');
-  const [msg, setMsg] = useState('');
-  const [bad, setBad] = useState(false);
-  const name = me.displayName || me.username;
-  const submit = () => {
-    api('/auth/password', { method: 'POST', body: { current, next } })
-      .then(() => {
-        setBad(false);
-        setMsg('Passwort geändert. Andere Sitzungen wurden beendet.');
-        setCurrent('');
-        setNext('');
-      })
-      .catch((e) => {
-        setBad(true);
-        setMsg(e.message);
-      });
-  };
-  return (
-    <div className='split'>
-      <form
-        className='card form'
-        style={{ maxWidth: 'none' }}
-        onSubmit={(e) => {
-          e.preventDefault();
-          submit();
-        }}
-      >
-        <h3>Passwort ändern</h3>
-        <label className='f'>
-          Aktuelles Passwort
-          <input type='password' value={current} onChange={(e) => setCurrent(e.target.value)} autoComplete='current-password' />
-        </label>
-        <label className='f'>
-          Neues Passwort
-          <input type='password' value={next} onChange={(e) => setNext(e.target.value)} autoComplete='new-password' />
-          <span className='hint'>Mindestens 12 Zeichen.</span>
-        </label>
-        {msg && <div className={bad ? 'err' : 'ok'}>{msg}</div>}
-        <div>
-          <button disabled={!current || next.length < 12}>Ändern</button>
-        </div>
-      </form>
-      <div className='card' style={{ textAlign: 'center' }}>
-        <div style={{ display: 'grid', placeItems: 'center', margin: '6px 0 14px' }}>
-          <Avatar name={name} role={me.role} size={84} />
-        </div>
-        <div style={{ font: '600 24px var(--serif)' }}>{name}</div>
-        <div className='muted small mono' style={{ marginTop: 4 }}>
-          @{me.username}
-        </div>
-        <div style={{ marginTop: 12 }}>
-          <span className='chip on'>{ROLE_LABEL[me.role] ?? me.role}</span>
         </div>
       </div>
     </div>
