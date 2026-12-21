@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- **Hygiene (Phase 5, Schritt 2)**: neue Seite **Hygiene** in der Seitenleiste. Sie zeigt Unstimmigkeiten zwischen den Systemen:
+  - **Fehlzuordnung in Seerr**: Seerr führt zu einer Jellyfin-Datei einen Eintrag unter anderer TMDB-Nummer als Jellyfin (Rest einer früheren falschen Zuordnung, z. B. Oben 2012 neben Oben 2009).
+  - **Seerr „verügbar“ ohne Datei** und **leere Seerr-Einträge**.
+  - **Leere Hüllen** in Radarr und Sonarr (ohne Datei, nicht überwacht, nicht in Jellyfin), mit Verweis in den Katalog zum Löschen.
+  - **Ohne deutsche Tonspur**: geprüft werden die Dateien in Radarr und Sonarr nach der echten Tonspur, ersatzweise nach dem Release-Namen. Unbestimmte Sprachen („und“) gelten nie als fehlend. Titel nur in Jellyfin lassen sich nicht prüfen.
+- **Seerr-Einträge zurücksetzen** (nur Admin, mit Vorschau und Bestätigung): entfernt nur den Eintrag in Seerr, nie Dateien. Einträge mit Anfragen, offene und laufende werden übersprungen; danach wird nachgeprüft. Details: `docs/HYGIENE.md`.
+- **Abgleich**: merkt sich die Jellyfin-ID, die Seerr zu jedem Eintrag führt, und das Ergebnis der Tonspur-Prüfung (Datenbank-Migration, die neuen Werte stehen nach dem ersten Abgleich nach dem Update).
+- **Protokoll (Phase 5, Schritt 1)**: Der Reiter **Protokoll** in den Einstellungen wurde ausgebaut. Suche in Person, Aktion, Ziel und Einzelheiten, Filter nach Ergebnis und Person, „Mehr laden“ mit Gesamtzahl, lesbare Aktionsnamen, aufklappbare Einzelheiten und CSV-Export (Zellen, die Excel als Formel liest, sind entschärft). Die Aufbewahrung ist wählbar (90 Tage, 180 Tage, 1 Jahr, 2 Jahre, unbegrenzt; Standard 1 Jahr), aufgeräumt wird höchstens einmal am Tag.
+
 ## 0.0.8
 
 - **Anmeldeseite**: Der Umschalter der Anmeldeart ist nur noch so breit wie seine Einträge. Die Einträge heißen jetzt „Lokal“ und „Jellyfin“.
@@ -14,11 +23,11 @@
   - **Jellyfin**: Es kommen nur freigegebene Jellyfin-Benutzer hinein (Auswahl aus der Jellyfin-Benutzerliste, mit Rolle). Optional werden Jellyfin-Administratoren automatisch als Admin zugelassen. Das Passwort prüft Jellyfin, DORAarr speichert keines. Auf der Anmeldeseite erscheint die Auswahl „DORAarr-Konto / Jellyfin-Konto“.
   - **Microsoft Entra**: Anmeldung mit Authorization-Code-Ablauf, PKCE, Client-Geheimnis und signaturgeprüftem ID-Token (nur ein Mandant). Der Assistent erklärt die App-Registrierung in Entra mit kopierbarer Umleitungs-URI, prüft per Probe-Anmeldung und lässt entweder nur freigegebene Konten (Anmeldeadresse) oder alle Konten des Verzeichnisses zu (neue Konten nie als Admin). Auf der Anmeldeseite erscheint „Mit Microsoft anmelden“.
   - Details: `docs/PHASE4.md`.
-- **Katalog**: neuer Filter „Seerr „verfügbar“ ohne Datei“ (`scope=stale`). Die Warnung „Seerr-Einträge stehen auf verfügbar, obwohl keine Datei existiert“ und die Zahl unter „Unstimmigkeiten“ führen jetzt mit „anzeigen“ direkt auf diese Liste. Der Filter nutzt dieselbe Bedingung wie die Zählung, Liste und Zahl stimmen also überein. Im Detail eines Titels stehen jetzt TMDB- und Seerr-Nummer (für „Daten löschen“ in Seerr).
+- **Katalog**: neuer Filter „Seerr „verügbar“ ohne Datei“ (`scope=stale`). Die Warnung „Seerr-Einträge stehen auf verfügbar, obwohl keine Datei existiert“ und die Zahl unter „Unstimmigkeiten“ führen jetzt mit „anzeigen“ direkt auf diese Liste. Der Filter nutzt dieselbe Bedingung wie die Zählung, Liste und Zahl stimmen also überein. Im Detail eines Titels stehen jetzt TMDB- und Seerr-Nummer (für „Daten löschen“ in Seerr).
 
 ## 0.0.6
 
-- **Abgleich**: Der Jellyfin-Abruf blendet Filme, die in einer Sammlung liegen (z. B. Insidious, Transformers, Jumanji, Hitman, Fall), nicht mehr aus (`collapseBoxSetItems=false`). Diese Filme fehlten bisher im Katalog, in den Abrufzahlen und in „Nie gesehen“, und ihre Seerr-Einträge wurden fälschlich als „verfügbar, obwohl keine Datei existiert“ gemeldet.
+- **Abgleich**: Der Jellyfin-Abruf blendet Filme, die in einer Sammlung liegen (z. B. Insidious, Transformers, Jumanji, Hitman, Fall), nicht mehr aus (`collapseBoxSetItems=false`). Diese Filme fehlten bisher im Katalog, in den Abrufzahlen und in „Nie gesehen“, und ihre Seerr-Einträge wurden fälschlich als „verügbar, obwohl keine Datei existiert“ gemeldet.
 
 ## 0.0.5
 
