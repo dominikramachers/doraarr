@@ -12,3 +12,8 @@
 .side .who { min-width: 0; }
 .side .who b { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .side .me .iconbtn { flex: none; }
+
+/* Knöpfe mit Symbol (z. B. „Neu laden“): Symbol und Text stehen auf einer Linie, das Symbol sitzt mittig. */
+button:has(> .ico) { display: inline-flex; align-items: center; justify-content: center; gap: 8px; line-height: 1.2; }
+button > .ico { display: block; margin: 0; }
+.hero-aside button { white-space: nowrap; }

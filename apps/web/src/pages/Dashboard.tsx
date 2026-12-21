@@ -128,7 +128,6 @@ export default function Dashboard({ me }: { me: Me }) {
 
   const hour = new Date().getHours();
   const greeting = hour < 5 ? 'Gute Nacht' : hour < 11 ? 'Guten Morgen' : hour < 18 ? 'Guten Tag' : 'Guten Abend';
-  const name = me.displayName || me.username;
   const today = new Date().toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
   const problems = todos.filter((t) => t.level !== 'info').length;
   const lead =
@@ -142,11 +141,7 @@ export default function Dashboard({ me }: { me: Me }) {
     <div>
       <PageHero
         eyebrow={today}
-        title={
-          <>
-            {greeting}, <em>{name}</em>
-          </>
-        }
+        title={<em>{greeting}</em>}
         lead={lead}
         aside={
           <div className='sysrow'>

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
-import { api } from '../api';
+import { api, type Me } from '../api';
 import { Icon, PageHero } from '../ui';
+import { Modal, toast } from './actions';
 import { titleLink } from './shared';
 import './hygiene.css';
 import './phase5.css';
@@ -15,6 +16,9 @@ interface Entry {
   hasFile: boolean;
   monitored: boolean;
   mediaId: number | null;
+  source: 'library' | 'seerr';
+  tmdbId: number | null;
+  seerrStatus: number | null;
 }
 interface Data {
   from: string;
@@ -36,26 +40,45 @@ function dayName(d: string): string {
   return new Date(d + 'T12:00:00').toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
 }
 
-/** Kalender: Kinostart, Digital- und Disc-Termine der Filme aus Radarr, Sendetermine der Folgen aus Sonarr. */
-export default function Calendar() {
+/** Kalender: Termine aus Radarr und Sonarr, auf Wunsch auch nicht überwachte Titel und kommende Titel aus Seerr (TMDB), die es bei uns noch nicht gibt. */
+export default function Calendar({ me }: { me: Me }) {
   const [days, setDays] = useState(30);
   const [all, setAll] = useState(false);
+  const [soon, setSoon] = useState(false);
   const [data, setData] = useState<Data | null>(null);
   const [err, setErr] = useState('');
+  const [ask, setAsk] = useState<Entry | null>(null);
+  const [busy, setBusy] = useState(false);
+  const admin = me.role === 'admin';
 
   const load = useCallback(() => {
-    api<Data>('/calendar?days=' + days + (all ? '&unmonitored=1' : ''))
+    api<Data>('/calendar?days=' + days + (all ? '&unmonitored=1' : '') + (soon ? '&upcoming=1' : ''))
       .then((d) => {
         setData(d);
         setErr('');
       })
       .catch((e: Error) => setErr(e.message));
-  }, [days, all]);
+  }, [days, all, soon]);
 
   useEffect(() => {
     setData(null);
     load();
   }, [load]);
+
+  const request = async () => {
+    if (!ask || !ask.tmdbId) return;
+    setBusy(true);
+    try {
+      await api('/calendar/request', { method: 'POST', body: { kind: ask.kind, tmdbId: ask.tmdbId } });
+      toast(`„${plain(ask.title)}“ wurde angefragt`);
+      setAsk(null);
+      load();
+    } catch (e) {
+      toast((e as Error).message, true);
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const today = new Date().toLocaleDateString('sv-SE');
   const tomorrow = new Date(Date.now() + 86_400_000).toLocaleDateString('sv-SE');
@@ -93,7 +116,11 @@ export default function Calendar() {
         <label className='hy-sel small muted' style={{ margin: 0 }}>
           <input type='checkbox' checked={all} onChange={(e) => setAll(e.target.checked)} /> auch nicht überwachte Titel
         </label>
+        <label className='hy-sel small muted' style={{ margin: 0 }}>
+          <input type='checkbox' checked={soon} onChange={(e) => setSoon(e.target.checked)} /> kommende Titel aus Seerr (TMDB)
+        </label>
       </div>
+      {soon && <p className='muted small sg-note'>Kommende Titel stammen aus Seerr und sind noch nicht in Radarr, Sonarr oder Jellyfin. Admins können sie direkt anfragen.</p>}
       {err && <div className='err'>{err}</div>}
       {data?.errors.map((e) => (
         <div key={e} className='err small'>
@@ -125,9 +152,13 @@ export default function Calendar() {
                   )}
                 </span>
                 <div className='tx'>
-                  <a href={titleLink(plain(e.title))}>
+                  {e.source === 'seerr' ? (
                     <b>{e.title}</b>
-                  </a>
+                  ) : (
+                    <a href={titleLink(plain(e.title))}>
+                      <b>{e.title}</b>
+                    </a>
+                  )}
                   <span className='muted small'>
                     {e.kind === 'movie' ? 'Film' : 'Serie'} · {e.label}
                     {e.time ? ' · ' + e.time + ' Uhr' : ''}
@@ -135,7 +166,20 @@ export default function Calendar() {
                   </span>
                 </div>
                 <span className='r'>
-                  {e.hasFile ? (
+                  {e.source === 'seerr' ? (
+                    e.seerrStatus === 2 || e.seerrStatus === 3 ? (
+                      <span className='ax-badge run'>angefragt</span>
+                    ) : (
+                      <span style={{ display: 'inline-flex', gap: 10, alignItems: 'center' }}>
+                        <span className='ax-badge r'>nicht bei uns</span>
+                        {admin && (
+                          <button className='ghost' onClick={() => setAsk(e)}>
+                            Anfragen
+                          </button>
+                        )}
+                      </span>
+                    )
+                  ) : e.hasFile ? (
                     <span className='ax-badge ok'>vorhanden</span>
                   ) : e.monitored ? (
                     <span className='ax-badge run'>überwacht</span>
@@ -148,6 +192,27 @@ export default function Calendar() {
           </div>
         </section>
       ))}
+
+      {ask && (
+        <Modal
+          title={`„${plain(ask.title)}“ anfragen`}
+          onClose={() => !busy && setAsk(null)}
+          footer={
+            <>
+              <button className='ghost' onClick={() => setAsk(null)} disabled={busy}>
+                Abbrechen
+              </button>
+              <button onClick={() => void request()} disabled={busy}>
+                {busy ? 'Läuft …' : 'Anfragen'}
+              </button>
+            </>
+          }
+        >
+          <p className='muted' style={{ marginTop: 0 }}>
+            Der Titel wird über Seerr angefragt. Weil du Admin bist, genehmigt Seerr die Anfrage sofort und Radarr bzw. Sonarr beginnen zu suchen, sobald der Titel erscheint.{ask.kind === 'series' ? ' Bei Serien werden alle Staffeln angefragt.' : ''} Die Anfrage erscheint im Protokoll.
+          </p>
+        </Modal>
+      )}
     </div>
   );
 }

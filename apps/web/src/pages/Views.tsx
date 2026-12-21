@@ -37,6 +37,9 @@ export default function Views() {
             <a className='chip' href={catalog('played=never&sort=size&dir=desc')}>
               Nie gesehen nach Größe
             </a>
+            <a className='chip' href='#/hygiene?tab=aufraeumen&t=never'>
+              Als Aufräum-Regel
+            </a>
           </div>
         }
       />

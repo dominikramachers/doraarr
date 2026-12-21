@@ -11,11 +11,19 @@ import { errMsg } from './util.js';
 
 const SEERR_ONLY = 'm.jf_id IS NULL AND m.radarr_id IS NULL AND m.sonarr_id IS NULL AND m.seerr_id IS NOT NULL';
 /** Der Seerr-Eintrag zeigt auf einen Jellyfin-Titel, den der Katalog unter anderer TMDB-Nummer führt */
-const MISMATCH = `${SEERR_ONLY} AND m.seerr_jf_id IS NOT NULL AND EXISTS (SELECT 1 FROM media j WHERE j.jf_id = m.seerr_jf_id AND j.kind = m.kind)`;
-const STALE = `${SEERR_ONLY} AND m.seerr_status IN (4, 5) AND NOT (${MISMATCH.replace(SEERR_ONLY + ' AND ', '')})`;
-const EMPTY = `${SEERR_ONLY} AND (m.seerr_status IS NULL OR m.seerr_status NOT IN (2, 3, 4, 5)) AND NOT (${MISMATCH.replace(SEERR_ONLY + ' AND ', '')})`;
+const MISMATCH_CORE = 'm.seerr_jf_id IS NOT NULL AND EXISTS (SELECT 1 FROM media j WHERE j.jf_id = m.seerr_jf_id AND j.kind = m.kind)';
+const MISMATCH = `${SEERR_ONLY} AND ${MISMATCH_CORE}`;
+const NOT_MISMATCH = `NOT (${MISMATCH_CORE})`;
+const STALE = `${SEERR_ONLY} AND m.seerr_status IN (4, 5) AND ${NOT_MISMATCH}`;
+/**
+ * Altlasten: Seerr führt den Eintrag als „gelöscht“ (7) oder „unbekannt“ (1). Das ist der Normalzustand nach dem Löschen
+ * in Jellyfin und kein Fehler; sie zählen deshalb in keiner Warnung.
+ */
+const LEGACY = `${SEERR_ONLY} AND m.seerr_status IN (1, 7) AND ${NOT_MISMATCH}`;
+const EMPTY = `${SEERR_ONLY} AND (m.seerr_status IS NULL OR m.seerr_status NOT IN (1, 2, 3, 4, 5, 7)) AND ${NOT_MISMATCH}`;
 const SHELLS = 'm.managed = 1 AND m.jf_id IS NULL AND COALESCE(m.has_file, 0) = 0 AND COALESCE(m.monitored, 0) = 0 AND (m.radarr_id IS NOT NULL OR m.sonarr_id IS NOT NULL)';
 const LIMIT = 200;
+const LEGACY_PREVIEW = 30;
 
 const titleCache = new Map<string, string>();
 
@@ -34,7 +42,7 @@ async function seerrInfo(kind: string, tmdb: number | null): Promise<SeerrInfo> 
     const name = String(d?.title ?? d?.name ?? '');
     const year = String(d?.releaseDate ?? d?.firstAirDate ?? '').slice(0, 4);
     const label = name ? (year ? `${name} (${year})` : name) : `TMDB ${tmdb}`;
-    if (titleCache.size > 500) titleCache.clear();
+    if (titleCache.size > 1500) titleCache.clear();
     titleCache.set(key, label);
     const reqs = d?.mediaInfo?.requests;
     return { label, requests: Array.isArray(reqs) ? reqs.length : null, present: !!d?.mediaInfo };
@@ -48,14 +56,39 @@ async function labelOf(kind: string, tmdb: number | null): Promise<string> {
   return hit ?? (await seerrInfo(kind, tmdb)).label;
 }
 
+/** Nur aus dem Zwischenspeicher, ohne Abruf bei Seerr (für lange Listen). */
+const cachedLabel = (kind: string, tmdb: number | null): string => titleCache.get(`${kind}:${tmdb}`) ?? `${kind === 'movie' ? 'Film' : 'Serie'} · TMDB ${tmdb ?? '?'}`;
+
+/** Führt fn für alle Einträge mit höchstens n gleichzeitigen Aufrufen aus; die Reihenfolge der Ergebnisse bleibt erhalten. */
+async function pool<T, R>(items: T[], n: number, fn: (x: T) => Promise<R>): Promise<R[]> {
+  const out: R[] = new Array<R>(items.length);
+  let next = 0;
+  await Promise.all(
+    Array.from({ length: Math.min(n, items.length) }, async () => {
+      while (next < items.length) {
+        const k = next++;
+        out[k] = await fn(items[k] as T);
+      }
+    }),
+  );
+  return out;
+}
+
 const count = (where: string): number => get<{ c: number }>(`SELECT COUNT(*) AS c FROM media m WHERE ${where}`)?.c ?? 0;
 
-async function seerrOnlyItems(where: string) {
+async function seerrOnlyItems(where: string, resolve: boolean, limit = LIMIT) {
   const rows = all<{ id: number; kind: string; tmdb_id: number | null; seerr_id: number; seerr_status: number | null }>(
-    `SELECT m.id, m.kind, m.tmdb_id, m.seerr_id, m.seerr_status FROM media m WHERE ${where} ORDER BY m.tmdb_id LIMIT ${LIMIT}`,
+    `SELECT m.id, m.kind, m.tmdb_id, m.seerr_id, m.seerr_status FROM media m WHERE ${where} ORDER BY m.tmdb_id LIMIT ${limit}`,
   );
   return Promise.all(
-    rows.map(async (r) => ({ id: r.id, kind: r.kind, title: await labelOf(r.kind, r.tmdb_id), tmdb: r.tmdb_id, seerrId: r.seerr_id, seerrStatus: r.seerr_status })),
+    rows.map(async (r) => ({
+      id: r.id,
+      kind: r.kind,
+      title: resolve ? await labelOf(r.kind, r.tmdb_id) : cachedLabel(r.kind, r.tmdb_id),
+      tmdb: r.tmdb_id,
+      seerrId: r.seerr_id,
+      seerrStatus: r.seerr_status,
+    })),
   );
 }
 
@@ -80,8 +113,15 @@ export async function buildHygiene() {
     generatedAt: new Date().toISOString(),
     lastSync: syncState.finishedAt ?? null,
     seerrMismatch: { total: count(MISMATCH), items: mismatch },
-    seerrStale: { total: count(STALE), items: await seerrOnlyItems(STALE) },
-    seerrEmpty: { total: count(EMPTY), items: await seerrOnlyItems(EMPTY) },
+    seerrStale: { total: count(STALE), items: await seerrOnlyItems(STALE, true) },
+    seerrEmpty: { total: count(EMPTY), items: await seerrOnlyItems(EMPTY, true) },
+    seerrLegacy: {
+      total: count(LEGACY),
+      deleted: count(`${LEGACY} AND m.seerr_status = 7`),
+      unknown: count(`${LEGACY} AND m.seerr_status = 1`),
+      ids: all<{ id: number }>(`SELECT m.id FROM media m WHERE ${LEGACY} ORDER BY m.id`).map((r) => r.id),
+      items: await seerrOnlyItems(LEGACY, false, LEGACY_PREVIEW),
+    },
     shells: { total: count(SHELLS), items: shells },
     audio: {
       total: count('m.audio_de = 0'),
@@ -99,47 +139,58 @@ export interface ResetResult {
   detail: string;
 }
 
+interface Checked extends ResetResult {
+  seerrId: number | null;
+  kind: string;
+  tmdb: number | null;
+}
+
+/**
+ * Prüft, ob ein Eintrag zurückgesetzt werden darf. Erlaubt sind nur reine Seerr-Einträge (ohne Jellyfin, Radarr, Sonarr),
+ * die nicht offen oder in Bearbeitung sind und zu denen keine Anfrage existiert.
+ */
+async function checkEntry(id: number): Promise<Checked> {
+  const r = get<{ id: number; kind: string; tmdb_id: number | null; seerr_id: number | null; seerr_status: number | null; jf_id: string | null; radarr_id: number | null; sonarr_id: number | null }>(
+    'SELECT id, kind, tmdb_id, seerr_id, seerr_status, jf_id, radarr_id, sonarr_id FROM media WHERE id = ?',
+    id,
+  );
+  if (!r) return { id, title: `#${id}`, ok: false, detail: 'Nicht mehr im Katalog', seerrId: null, kind: '', tmdb: null };
+  const info = await seerrInfo(r.kind, r.tmdb_id);
+  const base = { id, title: info.label, seerrId: r.seerr_id, kind: r.kind, tmdb: r.tmdb_id };
+  const no = (detail: string): Checked => ({ ...base, ok: false, detail });
+  if (!r.seerr_id) return no('Kein Seerr-Eintrag');
+  if (r.jf_id || r.radarr_id || r.sonarr_id) return no('Der Titel kommt in Jellyfin, Radarr oder Sonarr vor, hier wird nichts zurückgesetzt');
+  if (r.seerr_status === 2 || r.seerr_status === 3) return no('Der Eintrag ist offen oder in Bearbeitung');
+  if (info.requests === null) return no('Anfragen zum Eintrag nicht prüfbar');
+  if (info.requests > 0) return no(`Es gibt ${info.requests} Anfrage(n) dazu, die beim Zurücksetzen verloren gingen`);
+  return { ...base, ok: true, detail: 'Kann zurückgesetzt werden' };
+}
+
 /**
  * Seerr-Einträge zurücksetzen („Daten löschen“ in Seerr: DELETE /media/{id}). Das entfernt nur den Eintrag in Seerr,
- * nie Dateien. Erlaubt sind nur reine Seerr-Einträge (ohne Jellyfin, Radarr, Sonarr), die nicht offen oder in Bearbeitung
- * sind und zu denen keine Anfrage existiert.
+ * nie Dateien. Mit dryRun wird nur geprüft (Vorschau), nichts verändert.
  */
-export async function resetSeerrEntries(ids: number[], actor: string): Promise<ResetResult[]> {
-  const out: ResetResult[] = [];
+export async function resetSeerrEntries(ids: number[], actor: string, dryRun = false): Promise<ResetResult[]> {
   if (!isReady('seerr')) return ids.map((id) => ({ id, title: `#${id}`, ok: false, detail: 'Seerr ist nicht eingerichtet' }));
-  for (const id of ids) {
-    const r = get<{ id: number; kind: string; tmdb_id: number | null; seerr_id: number | null; seerr_status: number | null; jf_id: string | null; radarr_id: number | null; sonarr_id: number | null }>(
-      'SELECT id, kind, tmdb_id, seerr_id, seerr_status, jf_id, radarr_id, sonarr_id FROM media WHERE id = ?',
-      id,
-    );
-    if (!r) {
-      out.push({ id, title: `#${id}`, ok: false, detail: 'Nicht mehr im Katalog' });
-      continue;
+  const out = await pool(ids, dryRun ? 4 : 3, async (id): Promise<ResetResult> => {
+    const c = await checkEntry(id);
+    const plain = (ok: boolean, detail: string): ResetResult => ({ id, title: c.title, ok, detail });
+    if (dryRun || !c.ok) return plain(c.ok, c.detail);
+    try {
+      await api('seerr', `/api/v1/media/${c.seerrId}`, { method: 'DELETE', timeoutMs: 30000 });
+      const after = await seerrInfo(c.kind, c.tmdb);
+      if (after.present) return plain(false, 'Seerr führt den Eintrag nach dem Zurücksetzen noch');
+      run('DELETE FROM media WHERE id = ?', id);
+      return plain(true, 'Eintrag in Seerr zurückgesetzt');
+    } catch (e) {
+      return plain(false, errMsg(e).slice(0, 200));
     }
-    const info = await seerrInfo(r.kind, r.tmdb_id);
-    const fail = (detail: string) => out.push({ id, title: info.label, ok: false, detail });
-    if (!r.seerr_id) fail('Kein Seerr-Eintrag');
-    else if (r.jf_id || r.radarr_id || r.sonarr_id) fail('Der Titel kommt in Jellyfin, Radarr oder Sonarr vor, hier wird nichts zurückgesetzt');
-    else if (r.seerr_status === 2 || r.seerr_status === 3) fail('Der Eintrag ist offen oder in Bearbeitung');
-    else if (info.requests === null) fail('Anfragen zum Eintrag nicht prüfbar');
-    else if (info.requests > 0) fail(`Es gibt ${info.requests} Anfrage(n) dazu, die beim Zurücksetzen verloren gingen`);
-    else {
-      try {
-        await api('seerr', `/api/v1/media/${r.seerr_id}`, { method: 'DELETE', timeoutMs: 30000 });
-        const after = await seerrInfo(r.kind, r.tmdb_id);
-        if (after.present) fail('Seerr führt den Eintrag nach dem Zurücksetzen noch');
-        else {
-          run('DELETE FROM media WHERE id = ?', r.id);
-          out.push({ id, title: info.label, ok: true, detail: 'Eintrag in Seerr zurückgesetzt' });
-        }
-      } catch (e) {
-        fail(errMsg(e).slice(0, 200));
-      }
-    }
-  }
-  audit(actor, 'hygiene.seerr-reset', `${ids.length} Seerr-Einträge`, out.every((x) => x.ok) ? 'ok' : 'fehler', {
-    ok: out.filter((x) => x.ok).map((x) => x.title).slice(0, 20),
-    failed: out.filter((x) => !x.ok).map((x) => `${x.title}: ${x.detail}`).slice(0, 20),
   });
+  if (!dryRun) {
+    audit(actor, 'hygiene.seerr-reset', `${ids.length} Seerr-Einträge`, out.every((x) => x.ok) ? 'ok' : 'fehler', {
+      ok: out.filter((x) => x.ok).map((x) => x.title).slice(0, 20),
+      failed: out.filter((x) => !x.ok).map((x) => `${x.title}: ${x.detail}`).slice(0, 20),
+    });
+  }
   return out;
 }
