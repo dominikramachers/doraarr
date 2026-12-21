@@ -224,6 +224,7 @@ export default function Catalog({ me }: { me: Me }) {
         <select value={f.scope} onChange={(e) => set({ scope: e.target.value })}>
           <option value='library'>Bibliothek</option>
           <option value='orphans'>Nur in Seerr</option>
+          <option value='stale'>Seerr „verfügbar“ ohne Datei</option>
         </select>
         <select value={f.sort} onChange={(e) => set({ sort: e.target.value })}>
           <option value='title'>Titel</option>
@@ -252,6 +253,13 @@ export default function Catalog({ me }: { me: Me }) {
           </button>
         )}
       </div>
+
+      {f.scope === 'stale' && (
+        <div className='muted small' style={{ marginBottom: 12 }}>
+          Seerr führt diese Titel als verfügbar, aber weder Jellyfin noch Radarr/Sonarr haben eine Datei dazu. Meist wurde die Datei gelöscht oder Seerr zeigt auf eine falsche TMDB-Nummer. Ein Klick auf den Titel zeigt TMDB- und
+          Seerr-Nummer. Zurücksetzen: in Seerr den Titel öffnen und „Daten löschen“ wählen.
+        </div>
+      )}
 
       {err && <div className='err'>{err}</div>}
       {data && data.total === 0 && <div className='muted'>Keine Treffer. Falls der Katalog leer ist: unter Einstellungen → System den Abgleich starten.</div>}
@@ -460,6 +468,11 @@ function Detail({ id, me, onClose, onChanged, onDelete }: { id: number; me: Me; 
                 Seerr: {seerrLabel(d.seerrStatus)}
                 {d.monitored !== null && ' · ' + (d.monitored ? 'überwacht' : 'nicht überwacht')}
               </div>
+              {d.ids && (d.ids.tmdb || d.ids.seerr) && (
+                <div className='small muted mono' style={{ marginTop: 4 }}>
+                  TMDB {d.ids.tmdb ?? '–'} · Seerr-Nr. {d.ids.seerr ?? '–'}
+                </div>
+              )}
             </div>
             <div className='small'>
               <div>Größe: {fmtBytes(d.sizeBytes)}</div>
