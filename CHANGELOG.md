@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- **Hygiene (Phase 5, Schritt 2)**: neue Seite **Hygiene** in der Seitenleiste. Sie zeigt Unstimmigkeiten zwischen den Systemen:
+  - **Fehlzuordnung in Seerr**: Seerr führt zu einer Jellyfin-Datei einen Eintrag unter anderer TMDB-Nummer als Jellyfin (Rest einer früheren falschen Zuordnung, z. B. Oben 2012 neben Oben 2009).
+  - **Seerr „verfügbar“ ohne Datei** und **leere Seerr-Einträge**.
+  - **Leere Hüllen** in Radarr und Sonarr (ohne Datei, nicht überwacht, nicht in Jellyfin), mit Verweis in den Katalog zum Löschen.
+  - **Ohne deutsche Tonspur**: geprüft werden die Dateien in Radarr und Sonarr nach der echten Tonspur, ersatzweise nach dem Release-Namen. Unbestimmte Sprachen („und“) gelten nie als fehlend. Titel nur in Jellyfin lassen sich nicht prüfen.
+- **Seerr-Einträge zurücksetzen** (nur Admin, mit Vorschau und Bestätigung): entfernt nur den Eintrag in Seerr, nie Dateien. Einträge mit Anfragen, offene und laufende werden übersprungen; danach wird nachgeprüft. Details: `docs/HYGIENE.md`.
+- **Abgleich**: merkt sich die Jellyfin-ID, die Seerr zu jedem Eintrag führt, und das Ergebnis der Tonspur-Prüfung (Datenbank-Migration, die neuen Werte stehen nach dem ersten Abgleich nach dem Update).
+- **Protokoll (Phase 5, Schritt 1)**: Der Reiter **Protokoll** in den Einstellungen wurde ausgebaut. Suche in Person, Aktion, Ziel und Einzelheiten, Filter nach Ergebnis und Person, „Mehr laden“ mit Gesamtzahl, lesbare Aktionsnamen, aufklappbare Einzelheiten und CSV-Export (Zellen, die Excel als Formel liest, sind entschärft). Die Aufbewahrung ist wählbar (90 Tage, 180 Tage, 1 Jahr, 2 Jahre, unbegrenzt; Standard 1 Jahr), aufgeräumt wird höchstens einmal am Tag.
+
 ## 0.0.8
 
 - **Anmeldeseite**: Der Umschalter der Anmeldeart ist nur noch so breit wie seine Einträge. Die Einträge heißen jetzt „Lokal“ und „Jellyfin“.

@@ -13,6 +13,7 @@ import { mediaRoutes } from './routes/media.js';
 import { dashboardRoutes } from './routes/dashboard.js';
 import { actionRoutes } from './routes/actions.js';
 import { phase3Routes } from './routes/phase3.js';
+import { hygieneRoutes } from './routes/hygiene.js';
 import { startSyncScheduler } from './sync.js';
 import { startUpdateScheduler } from './update.js';
 
@@ -56,6 +57,7 @@ async function main(): Promise<void> {
   await app.register(dashboardRoutes);
   await app.register(actionRoutes);
   await app.register(phase3Routes);
+  await app.register(hygieneRoutes);
 
   if (existsSync(config.webDir)) {
     await app.register(fastifyStatic, { root: config.webDir });
