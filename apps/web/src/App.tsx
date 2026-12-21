@@ -3,6 +3,7 @@ import { api, type Me } from './api';
 import Login from './pages/Login';
 import Dashboard from './pages/Dashboard';
 import Catalog from './pages/Catalog';
+import Requests from './pages/Requests';
 import Downloads from './pages/Downloads';
 import Views from './pages/Views';
 import Settings from './pages/Settings';
@@ -13,6 +14,7 @@ import './shell.css';
 const ROUTES: Array<[string, string, IconName]> = [
   ['dashboard', 'Übersicht', 'grid'],
   ['katalog', 'Katalog', 'film'],
+  ['anfragen', 'Anfragen', 'inbox'],
   ['downloads', 'Downloads', 'download'],
   ['views', 'Views', 'eye'],
   ['einstellungen', 'Einstellungen', 'sliders'],
@@ -65,6 +67,8 @@ export default function App() {
   const page =
     route === 'katalog' ? (
       <Catalog key={hash} me={me} />
+    ) : route === 'anfragen' ? (
+      <Requests me={me} />
     ) : route === 'downloads' ? (
       <Downloads me={me} />
     ) : route === 'views' ? (
