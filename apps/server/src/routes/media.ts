@@ -102,6 +102,8 @@ export async function mediaRoutes(app: FastifyInstance): Promise<void> {
     const scope = q.scope ?? 'library';
     if (scope === 'library') where.push('(jf_id IS NOT NULL OR radarr_id IS NOT NULL OR sonarr_id IS NOT NULL)');
     else if (scope === 'orphans') where.push('(jf_id IS NULL AND radarr_id IS NULL AND sonarr_id IS NULL)');
+    // Dieselbe Bedingung wie die Zählung seerrStale in monitor.ts, damit Liste und Zahl übereinstimmen
+    else if (scope === 'stale') where.push('(seerr_status IN (4, 5) AND jf_id IS NULL AND COALESCE(has_file, 0) = 0)');
 
     if (q.kind === 'movie' || q.kind === 'series') {
       where.push('kind = ?');
