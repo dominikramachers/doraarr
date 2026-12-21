@@ -6,7 +6,9 @@ import Catalog from './pages/Catalog';
 import Requests from './pages/Requests';
 import Downloads from './pages/Downloads';
 import Views from './pages/Views';
+import Calendar from './pages/Calendar';
 import Hygiene from './pages/Hygiene';
+import Suggestions from './pages/Suggestions';
 import Settings from './pages/Settings';
 import { Toasts } from './pages/actions';
 import { Avatar, Icon, ROLE_LABEL, type IconName } from './ui';
@@ -18,7 +20,9 @@ const ROUTES: Array<[string, string, IconName]> = [
   ['anfragen', 'Anfragen', 'inbox'],
   ['downloads', 'Downloads', 'download'],
   ['views', 'Views', 'eye'],
+  ['kalender', 'Kalender', 'list'],
   ['hygiene', 'Hygiene', 'check'],
+  ['aufraeumen', 'Aufräumen', 'drive'],
   ['einstellungen', 'Einstellungen', 'sliders'],
 ];
 
@@ -75,8 +79,12 @@ export default function App() {
       <Downloads me={me} />
     ) : route === 'views' ? (
       <Views />
+    ) : route === 'kalender' ? (
+      <Calendar />
     ) : route === 'hygiene' ? (
       <Hygiene me={me} />
+    ) : route === 'aufraeumen' ? (
+      <Suggestions me={me} />
     ) : route === 'einstellungen' ? (
       <Settings me={me} />
     ) : (

@@ -14,6 +14,9 @@ import { dashboardRoutes } from './routes/dashboard.js';
 import { actionRoutes } from './routes/actions.js';
 import { phase3Routes } from './routes/phase3.js';
 import { hygieneRoutes } from './routes/hygiene.js';
+import { phase5Routes } from './routes/phase5.js';
+import { indexerRoutes, registerIndexerGuard } from './indexers.js';
+import { startNotifier } from './notify.js';
 import { startSyncScheduler } from './sync.js';
 import { startUpdateScheduler } from './update.js';
 
@@ -50,6 +53,8 @@ async function main(): Promise<void> {
   });
 
   registerAuth(app);
+  // Wächter vor den Such-Endpunkten: muss vor den Routen stehen, die er schützt
+  registerIndexerGuard(app);
   await app.register(authRoutes);
   await app.register(adminRoutes);
   await app.register(systemRoutes);
@@ -58,6 +63,8 @@ async function main(): Promise<void> {
   await app.register(actionRoutes);
   await app.register(phase3Routes);
   await app.register(hygieneRoutes);
+  await app.register(phase5Routes);
+  await app.register(indexerRoutes);
 
   if (existsSync(config.webDir)) {
     await app.register(fastifyStatic, { root: config.webDir });
@@ -74,6 +81,7 @@ async function main(): Promise<void> {
 
   startSyncScheduler();
   startUpdateScheduler();
+  startNotifier();
   setInterval(purgeSessions, 3600_000);
   setTimeout(() => backup('taeglich'), 60_000);
   setInterval(() => backup('taeglich'), 24 * 3600_000);

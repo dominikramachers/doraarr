@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Löschvorschläge (Phase 5, Schritt 3)**: neue Seite **Aufräumen**. Sie listet Titel, die nie gesehen wurden und länger als 90 Tage, 180 Tage, 1 oder 2 Jahre im Bestand liegen, die größten zuerst, mit der Summe des Platzes, den sie belegen. Titel mit offener oder laufender Seerr-Anfrage fehlen. DORAarr löscht nie von selbst: Die Auswahl öffnet das bekannte Lösch-Popup (nur Admin).
+- **Indexer-Limit-Wächter (Schritt 4)**: Sind alle Indexer von Radarr oder Sonarr gesperrt (z. B. Abruflimit, HTTP 429), lehnt DORAarr Suchen ab (interaktive Suche, Suche starten, Mehrfachsuche) und nennt die Indexer samt Ende der Sperre. Neu: `GET /api/v1/indexers`. Radarr und Sonarr haben keinen Endpunkt für den Indexer-Status; DORAarr liest die Health-Meldungen und den Status in Prowlarr.
+- **Benachrichtigungen (Schritt 5)**: neuer Reiter in den Einstellungen. Kanäle E-Mail (SMTP mit TLS oder STARTTLS) und Webhook (JSON). Ereignisse einzeln wählbar: neue Anfrage, fehlgeschlagener Download, gesperrter Indexer, Speicher knapp, Dienst nicht erreichbar, Abgleich fehlgeschlagen, neue Version. Mehrere Meldungen kommen gebündelt, nichts wird doppelt gemeldet, auch nicht nach einem Neustart. Mit Testknopf je Kanal. Details: `docs/PHASE5.md`.
+- **Kalender (Schritt 6)**: neue Seite mit Kinostart, Digital- und Disc-Terminen der Filme (Radarr) und den Sendeterminen der Folgen (Sonarr), nach Tagen gegliedert. Zeitraum wählbar, auf Wunsch auch nicht überwachte Titel. Folgen vom selben Tag werden je Serie zusammengefasst.
+- **Handy**: Mit neun Einträgen lässt sich die untere Leiste seitlich wischen.
 - **Hygiene (Phase 5, Schritt 2)**: neue Seite **Hygiene** in der Seitenleiste. Sie zeigt Unstimmigkeiten zwischen den Systemen:
   - **Fehlzuordnung in Seerr**: Seerr führt zu einer Jellyfin-Datei einen Eintrag unter anderer TMDB-Nummer als Jellyfin (Rest einer früheren falschen Zuordnung, z. B. Oben 2012 neben Oben 2009).
   - **Seerr „verfügbar“ ohne Datei** und **leere Seerr-Einträge**.
