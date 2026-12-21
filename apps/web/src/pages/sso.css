@@ -1,0 +1,40 @@
+/* Anmeldung: Anbieter-Karten, Schritte des Assistenten, Login-Zusatz */
+.sso { display: grid; gap: 18px; }
+.prov { border: 1px solid var(--line); border-radius: 12px; background: linear-gradient(180deg, #17151e, #100e15); overflow: hidden; }
+.prov-head { display: flex; align-items: center; gap: 16px; padding: 18px 20px; flex-wrap: wrap; }
+.prov-ic { width: 46px; height: 46px; border-radius: 12px; display: grid; place-items: center; background: var(--panel2); border: 1px solid var(--line); flex: none; }
+.prov-name { flex: 1; min-width: 200px; }
+.prov-name b { display: block; font: 600 20px var(--serif); }
+.prov-name span { color: var(--muted); font-size: 13px; }
+.prov-act { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.prov-body { border-top: 1px solid var(--line); padding: 4px 20px 18px; }
+
+.step { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 16px; padding: 18px 0; border-bottom: 1px dashed var(--line); }
+.step:last-child { border-bottom: 0; padding-bottom: 4px; }
+.step .num { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font: 700 14px var(--mono); border: 1px solid var(--line2); color: var(--muted); }
+.step.done .num { background: var(--ok); color: #06210f; border-color: transparent; }
+.step h4 { margin: 3px 0 8px; font-size: 16px; }
+.step p { color: var(--muted); margin: 0 0 10px; }
+.step ol { color: var(--muted); margin: 0 0 10px; padding-left: 20px; }
+.step li { margin: 5px 0; }
+.step li b, .step p b { color: var(--text); }
+.step .form { max-width: 560px; }
+
+.copyrow { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 6px 0 12px; }
+.copyrow code { flex: 1; min-width: 240px; padding: 9px 11px; background: #0c0b11; border: 1px solid var(--line); border-radius: 6px; font: 13px var(--mono); overflow-wrap: anywhere; }
+.note { padding: 10px 12px; border-radius: 8px; border: 1px solid var(--line2); background: #ffffff06; font-size: 13.5px; color: var(--muted); margin: 8px 0; }
+.note.warn { border-color: #ffd16666; color: var(--warn); }
+.note.good { border-color: #6ee7a866; color: var(--ok); }
+.note.bad { border-color: #ff5d6c66; color: var(--err); }
+.ulist { display: grid; gap: 8px; margin: 8px 0 12px; }
+.urow { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; background: #ffffff04; flex-wrap: wrap; }
+.urow .nm { flex: 1; min-width: 140px; font-weight: 600; }
+.checkrow { display: flex; align-items: center; gap: 10px; margin: 10px 0; }
+.inline { display: flex; gap: 10px; align-items: end; flex-wrap: wrap; }
+.inline .f { flex: 1; min-width: 220px; }
+
+.altlogin { display: grid; gap: 14px; }
+.msbtn { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 11px 16px; border-radius: 6px; border: 1px solid var(--line2); color: var(--text); text-decoration: none; font-weight: 600; background: #ffffff08; transition: border-color 0.15s, color 0.15s; }
+.msbtn:hover { border-color: var(--amber); color: var(--amber); }
+.or { display: flex; align-items: center; gap: 12px; color: var(--dim); font: 500 11px var(--mono); letter-spacing: 0.1em; text-transform: uppercase; }
+.or::before, .or::after { content: ''; flex: 1; height: 1px; background: var(--line); }
