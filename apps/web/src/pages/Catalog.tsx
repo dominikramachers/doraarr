@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { api, type Me } from '../api';
 import { fmtBytes, fmtDate, seerrLabel } from '../util';
 import { Icon, PageHero, SERVICES, ServiceIcon } from '../ui';
-import { AddDialog, ArrPanel, DeleteDialog, Glyph, canWrite, toast, type SelItem } from './actions';
+import { AddDialog, DeleteDialog, Glyph, canWrite, toast, type SelItem } from './actions';
+import { AdoptDialog, ArrPanel3 } from './phase3';
 
 interface Filters {
   q: string;
@@ -85,6 +86,7 @@ export default function Catalog({ me }: { me: Me }) {
   const [tick, setTick] = useState(0);
   const [sel, setSel] = useState<Map<number, SelItem>>(new Map());
   const [delItems, setDelItems] = useState<SelItem[] | null>(null);
+  const [adoptItems, setAdoptItems] = useState<SelItem[] | null>(null);
   const [addOpen, setAddOpen] = useState(false);
   const write = canWrite(me.role);
   const admin = me.role === 'admin';
@@ -143,6 +145,8 @@ export default function Catalog({ me }: { me: Me }) {
       return n;
     });
   const selTotal = [...sel.values()].reduce((a, i) => a + (i.sizeBytes ?? 0), 0);
+  // Nur in Jellyfin: lassen sich in Radarr/Sonarr übernehmen
+  const adoptable = [...sel.values()].filter((i) => !i.managed && i.systems.jellyfin);
 
   const bulk = async (action: 'search' | 'monitor' | 'unmonitor') => {
     const ids = [...sel.keys()];
@@ -362,6 +366,11 @@ export default function Catalog({ me }: { me: Me }) {
           <button className='ghost' onClick={() => void bulk('unmonitor')}>
             Nicht überwachen
           </button>
+          {adoptable.length > 0 && (
+            <button className='ghost' onClick={() => setAdoptItems(adoptable)} title='Nur in Jellyfin: in Radarr/Sonarr anlegen, Dateien bleiben unberührt'>
+              Übernehmen ({adoptable.length})
+            </button>
+          )}
           {admin && (
             <button className='danger' onClick={() => setDelItems([...sel.values()])}>
               <Glyph n='trash' /> Löschen …
@@ -372,6 +381,16 @@ export default function Catalog({ me }: { me: Me }) {
 
       {open !== null && <Detail id={open} me={me} onClose={() => setOpen(null)} onChanged={() => setTick((t) => t + 1)} onDelete={(it) => setDelItems([it])} />}
       {addOpen && <AddDialog onClose={() => setAddOpen(false)} onAdded={() => setTimeout(() => setTick((t) => t + 1), 8000)} />}
+      {adoptItems && (
+        <AdoptDialog
+          items={adoptItems}
+          onClose={() => setAdoptItems(null)}
+          onDone={() => {
+            setSel(new Map());
+            setTick((t) => t + 1);
+          }}
+        />
+      )}
       {delItems && (
         <DeleteDialog
           items={delItems}
@@ -389,11 +408,12 @@ export default function Catalog({ me }: { me: Me }) {
 
 function Detail({ id, me, onClose, onChanged, onDelete }: { id: number; me: Me; onClose: () => void; onChanged: () => void; onDelete: (it: SelItem) => void }) {
   const [d, setD] = useState<any>(null);
+  const [rev, setRev] = useState(0);
   useEffect(() => {
     api('/media/' + id)
       .then(setD)
       .catch(() => setD(null));
-  }, [id]);
+  }, [id, rev]);
 
   return (
     <div className='drawer-bg' onClick={onClose}>
@@ -447,10 +467,13 @@ function Detail({ id, me, onClose, onChanged, onDelete }: { id: number; me: Me; 
               {d.path && <div className='muted mono'>{d.path}</div>}
             </div>
             {(canWrite(me.role) || me.role === 'admin') && (
-              <ArrPanel
+              <ArrPanel3
                 d={d}
                 role={me.role}
-                onChanged={onChanged}
+                onChanged={() => {
+                  onChanged();
+                  setRev((r) => r + 1);
+                }}
                 onDelete={() =>
                   onDelete({
                     id: d.id,

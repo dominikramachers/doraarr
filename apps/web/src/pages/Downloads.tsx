@@ -2,119 +2,11 @@ import { useState } from 'react';
 import type { Me } from '../api';
 import { PageHero, ServiceIcon } from '../ui';
 import { fmtBytes, fmtDateTime } from '../util';
-import { Bar, Kpi, pctOf, usePoll } from './shared';
-import { Glyph, QueueRemoveDialog, canWrite } from './actions';
+import { Kpi, usePoll } from './shared';
+import { QueueRemoveDialog, canWrite } from './actions';
+import QueuePanel, { type QueueTarget } from './QueuePanel';
 
 const fmtSpeed = (kb: number) => (kb >= 1024 ? (kb / 1024).toFixed(1).replace('.', ',') + ' MB/s' : Math.round(kb) + ' KB/s');
-
-interface Target {
-  app: 'radarr' | 'sonarr';
-  ids: number[];
-  label: string;
-}
-
-function RemoveBtn({ onClick, title }: { onClick: () => void; title: string }) {
-  return (
-    <button
-      className='iconbtn dlx'
-      title={title}
-      aria-label={title}
-      onClick={(e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        onClick();
-      }}
-    >
-      <Glyph n='x' size={16} />
-    </button>
-  );
-}
-
-function Queue({ l, onRemove }: { l: any; onRemove: ((t: Target) => void) | null }) {
-  const sab = l.sabnzbd;
-  const rad = l.radarr;
-  const son = l.sonarr;
-  // Downloads, die Radarr/Sonarr kennen, stehen schon dort; hier bleiben nur die, die nur SABnzbd hat
-  const known = new Set<string>();
-  for (const it of rad?.items ?? []) known.add(String(it.release).toLowerCase());
-  for (const g of son?.series ?? []) for (const e of g.episodes) known.add(String(e.release).toLowerCase());
-  const only = (sab?.slots ?? []).filter((x: any) => !known.has(String(x.name).toLowerCase()));
-  const nothing = !rad?.items.length && !son?.series.length && !only.length;
-
-  return (
-    <div className='card'>
-      <h3>Warteschlange</h3>
-      {nothing && <div className='muted small'>Aktuell läuft kein Download.</div>}
-
-      {(rad?.items ?? []).map((it: any) => (
-        <div className='dl' key={'r' + it.id}>
-          <div className='t'>
-            {onRemove && <RemoveBtn title='Aus den Downloads nehmen' onClick={() => onRemove({ app: 'radarr', ids: [it.id], label: it.title })} />}
-            <b>{it.title}</b> <span className='muted small'>Film</span>
-          </div>
-          <Bar pct={pctOf(it.size, it.sizeLeft)} />
-          <div className='small muted'>
-            {pctOf(it.size, it.sizeLeft)} % von {fmtBytes(it.size)}
-            {it.timeLeft ? ' · noch ' + it.timeLeft : ''}
-            {it.state ? ' · ' + it.state : ''}
-            {it.problem && <span className='err'> · {it.message ?? 'Problem'}</span>}
-          </div>
-        </div>
-      ))}
-
-      {(son?.series ?? []).map((g: any) => (
-        <details className='grp' key={'s' + (g.seriesId ?? g.title)}>
-          <summary>
-            <span style={{ flex: 1, minWidth: 0 }}>
-              <b>{g.title}</b> <span className='muted small'>Serie · {g.episodes.length} Folge(n)</span>
-              {g.problems > 0 && <span className='err small'> · {g.problems} Problem(e)</span>}
-              <Bar pct={pctOf(g.size, g.sizeLeft)} />
-            </span>
-            <span className='small muted'>{pctOf(g.size, g.sizeLeft)} %</span>
-            {onRemove && (
-              <RemoveBtn
-                title='Alle Folgen dieser Serie aus den Downloads nehmen'
-                onClick={() => onRemove({ app: 'sonarr', ids: g.episodes.map((e: any) => e.id), label: g.title })}
-              />
-            )}
-          </summary>
-          <div className='sub'>
-            {g.episodes.map((e: any) => (
-              <div key={e.id}>
-                {onRemove && <RemoveBtn title='Diese Folge aus den Downloads nehmen' onClick={() => onRemove({ app: 'sonarr', ids: [e.id], label: g.title + ' ' + e.label })} />}
-                <b>{e.label}</b> {e.title}
-                <span className='muted'>
-                  {' '}
-                  · {pctOf(e.size, e.sizeLeft)} %{e.timeLeft ? ' · noch ' + e.timeLeft : ''}
-                  {e.state ? ' · ' + e.state : ''}
-                </span>
-                {e.problem && <span className='err'> · {e.message ?? 'Problem'}</span>}
-              </div>
-            ))}
-          </div>
-        </details>
-      ))}
-
-      {only.length > 0 && (
-        <>
-          <div className='muted small' style={{ margin: '10px 0 2px' }}>
-            Nur in SABnzbd
-          </div>
-          {only.map((x: any, i: number) => (
-            <div className='dl' key={'o' + i}>
-              <div className='t'>{x.name}</div>
-              <Bar pct={x.percent} />
-              <div className='small muted'>
-                {Math.round(x.percent)} % · {x.status}
-                {x.timeLeft ? ' · noch ' + x.timeLeft : ''}
-              </div>
-            </div>
-          ))}
-        </>
-      )}
-    </div>
-  );
-}
 
 function History({ l }: { l: any }) {
   const hist: any[] = l.sabnzbd?.history ?? [];
@@ -142,7 +34,8 @@ function History({ l }: { l: any }) {
 
 export default function Downloads({ me }: { me: Me }) {
   const live = usePoll<any>('/dashboard/live', 5000);
-  const [rm, setRm] = useState<Target | null>(null);
+  const queue = usePoll<any>('/queue', 5000);
+  const [rm, setRm] = useState<QueueTarget | null>(null);
   const l = live.data;
   if (live.err && !l) return <div className='err'>{live.err}</div>;
   if (!l) return <div className='muted'>Lade …</div>;
@@ -214,7 +107,10 @@ export default function Downloads({ me }: { me: Me }) {
         )}
 
         <div className='split'>
-          <Queue l={l} onRemove={canWrite(me.role) ? setRm : null} />
+          <div>
+            {queue.err && !queue.data && <div className='err small'>{queue.err}</div>}
+            <QueuePanel q={queue.data} sab={sab} onRemove={canWrite(me.role) ? setRm : null} />
+          </div>
           <History l={l} />
         </div>
       </div>
