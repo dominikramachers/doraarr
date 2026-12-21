@@ -1,7 +1,7 @@
 import { all, run } from './db.js';
 import { nowIso } from './util.js';
 
-export function audit(actor: string | undefined, action: string, target: string | undefined, result: 'ok' | 'fehler', detail?: unknown): void {
+export function audit(actor: string | undefined, action: string, target: string | undefined, result: 'ok' | 'fehler' | 'nicht freigegeben', detail?: unknown): void {
   run(
     'INSERT INTO audit(ts, actor, action, target, result, detail) VALUES(?, ?, ?, ?, ?, ?)',
     nowIso(),
