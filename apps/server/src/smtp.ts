@@ -38,7 +38,7 @@ class Session {
 
   private bind(s: net.Socket): void {
     s.setEncoding('utf8');
-    s.on('data', (d: string) => this.feed(d));
+    s.on('data', (d: Buffer | string) => this.feed(d.toString()));
     s.on('error', (e) => this.die(e));
     s.on('close', () => this.die(new Error('Der Server hat die Verbindung beendet')));
   }
@@ -70,7 +70,9 @@ class Session {
     const r = this.replies.shift();
     if (r) return Promise.resolve(r);
     if (this.error) return Promise.reject(this.error);
-    return new Promise<Reply>((ok, fail) => this.waiters.push({ ok, fail }));
+    return new Promise<Reply>((ok, fail) => {
+      this.waiters.push({ ok, fail });
+    });
   }
 
   /** `label` steht in Fehlermeldungen statt des Befehls (Anmeldedaten gehören nie in eine Meldung). */
