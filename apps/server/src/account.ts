@@ -10,7 +10,7 @@ import { get, getSetting, setSetting } from './db.js';
 
 export type AccountKind = 'local' | 'jellyfin' | 'microsoft';
 
-export const MS_ACCOUNT_URL = 'https://account.microsoft.com';
+export const MS_ACCOUNT_URL = 'https://myaccount.microsoft.com';
 
 function cleanUrl(v: string): string | undefined {
   try {

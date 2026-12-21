@@ -35,7 +35,7 @@ function Elsewhere({ acc }: { acc: AccountInfo }) {
         ) : (
           <>
             <p>Du meldest dich mit deinem Microsoft-Konto an. Das Passwort liegt bei Microsoft, DORAarr kennt es nicht.</p>
-            <p>Zum Ändern öffne <b>account.microsoft.com</b> und gehe zu <b>Sicherheit → Kennwort ändern</b>. Bei einem Firmen- oder Schulkonto ändert das ggf. der Administrator deiner Organisation.</p>
+            <p>Zum Ändern öffne <b>myaccount.microsoft.com</b>. Bei einem Firmen- oder Schulkonto können die Vorgaben deiner Organisation gelten oder die Änderung muss durch einen Administrator erfolgen.</p>
           </>
         )}
       </div>
