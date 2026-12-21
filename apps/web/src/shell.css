@@ -4,3 +4,10 @@
   .side .nav a { flex: 1 1 0; min-width: 0; align-items: center; padding: 7px 2px; font-size: 10px; }
   .side .nav a span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
+
+/* Seitenleiste: Lange Namen werden gekürzt. Das Raster darf nicht mit dem Text wachsen (sonst ragt die Karte aus der Leiste). */
+.side .side-foot { grid-template-columns: minmax(0, 1fr); min-width: 0; }
+.side .me { min-width: 0; }
+.side .who { min-width: 0; }
+.side .who b { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.side .me .iconbtn { flex: none; }

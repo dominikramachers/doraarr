@@ -53,10 +53,7 @@ export async function accountRoutes(app: FastifyInstance): Promise<void> {
     return p && p.kind === 'user' ? accountOf(p.id) : { kind: 'local' as const, url: null };
   });
 
-  app.get('/api/v1/auth/sso/jellyfin-url', admin, async () => {
-    const own = getSetting('sso.jf.publicUrl', '');
-    return { url: own, effective: jfPublicUrl().url };
-  });
+  app.get('/api/v1/auth/sso/jellyfin-url', admin, async () => ({ url: getSetting('sso.jf.publicUrl', ''), effective: jfPublicUrl().url }));
 
   app.put('/api/v1/auth/sso/jellyfin-url', admin, async (req, reply) => {
     const b = (req.body ?? {}) as Record<string, unknown>;
@@ -72,6 +69,4 @@ export async function accountRoutes(app: FastifyInstance): Promise<void> {
     audit(req.principal?.name, 'sso.jellyfin.adresse', undefined, 'ok');
     return { url, effective: jfPublicUrl().url };
   });
-
-  void get; // get wird für accountOf gebraucht
 }
