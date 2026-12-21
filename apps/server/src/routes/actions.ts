@@ -176,7 +176,14 @@ export async function actionRoutes(app: FastifyInstance): Promise<void> {
     const kind = b.kind;
     const profile = optInt(b.qualityProfileId);
     if ((kind !== 'movie' && kind !== 'series') || profile === undefined || typeof b.rootFolderPath !== 'string') return reply.code(400).send({ error: 'Ungültige Angaben' });
-    const p = { kind, tmdbId: optInt(b.tmdbId), tvdbId: optInt(b.tvdbId), qualityProfileId: profile, rootFolderPath: b.rootFolderPath, search: b.search === true };
+    const p = {
+      kind: kind as 'movie' | 'series',
+      tmdbId: optInt(b.tmdbId),
+      tvdbId: optInt(b.tvdbId),
+      qualityProfileId: profile,
+      rootFolderPath: b.rootFolderPath,
+      search: b.search === true,
+    };
     const r = await logged(req, 'media.add', `${kind}: ${p.tmdbId ?? p.tvdbId}`, { search: p.search }, () => addMedia(p));
     void runSync(); // neuer Titel soll im Katalog erscheinen
     return { ok: true, ...r };
