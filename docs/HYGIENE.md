@@ -12,7 +12,7 @@ Die Seite **Hygiene** zeigt Unstimmigkeiten zwischen Jellyfin, Radarr, Sonarr un
 ## Gruppen
 
 - **Fehlzuordnung in Seerr**: reiner Seerr-Eintrag, dessen `jellyfinMediaId` auf einen Jellyfin-Titel zeigt, den der Katalog unter anderer TMDB-Nummer führt (Rest einer früheren falschen Zuordnung in Jellyfin).
-- **Seerr „verügbar“ ohne Datei**: reiner Seerr-Eintrag mit Status 4 oder 5 ohne Fehlzuordnung.
+- **Seerr „verfügbar“ ohne Datei**: reiner Seerr-Eintrag mit Status 4 oder 5 ohne Fehlzuordnung.
 - **Leere Seerr-Einträge**: reiner Seerr-Eintrag, weder verfügbar (4, 5) noch offen oder in Bearbeitung (2, 3).
 - **Leere Hüllen**: in Radarr/Sonarr, ohne Datei, nicht überwacht, nicht in Jellyfin. Löschen im Katalog mit dem üblichen Popup.
 - **Ohne deutsche Tonspur**: nur Radarr- und Sonarr-Dateien (siehe unten).
