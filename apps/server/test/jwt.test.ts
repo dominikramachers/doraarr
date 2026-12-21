@@ -43,7 +43,7 @@ describe('Microsoft-ID-Token', () => {
   });
 
   it('lehnt alg none und unbekannte Schlüssel ab', () => {
-    expect(() => verifyIdToken(make({}, { alg: 'none' }), [jwk], ex)).toThrow();
-    expect(() => verifyIdToken(make({}, { kid: 'k2' }), [jwk], ex)).toThrow(/Schlüssel/);
+    expect(() => verifyIdToken(make({}, { alg: 'none' }), [jwk], ex)).toThrow(/Signaturverfahren/);
+    expect(() => verifyIdToken(make({}, { kid: 'k2' }), [jwk], ex)).toThrow(/unbekannt/);
   });
 });
