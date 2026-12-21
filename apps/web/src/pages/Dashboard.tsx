@@ -45,7 +45,7 @@ function buildTodos(s: any, d: any, l: any, upd: any, admin: boolean): Todo[] {
       level: 'warn',
       text: (
         <>
-          {s.issues.seerrStale === 1 ? 'Ein Seerr-Eintrag steht' : `${s.issues.seerrStale} Seerr-Einträge stehen`} auf „verfügbar“, obwohl keine Datei existiert:{' '}
+          {s.issues.seerrStale === 1 ? 'Ein Seerr-Eintrag steht' : `${s.issues.seerrStale} Seerr-Einträge stehen`} auf „verügbar“, obwohl keine Datei existiert:{' '}
           <a href={catalog('scope=stale')}>anzeigen</a>
         </>
       ),
@@ -128,7 +128,6 @@ export default function Dashboard({ me }: { me: Me }) {
 
   const hour = new Date().getHours();
   const greeting = hour < 5 ? 'Gute Nacht' : hour < 11 ? 'Guten Morgen' : hour < 18 ? 'Guten Tag' : 'Guten Abend';
-  const name = me.displayName || me.username;
   const today = new Date().toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
   const problems = todos.filter((t) => t.level !== 'info').length;
   const lead =
@@ -142,11 +141,7 @@ export default function Dashboard({ me }: { me: Me }) {
     <div>
       <PageHero
         eyebrow={today}
-        title={
-          <>
-            {greeting}, <em>{name}</em>
-          </>
-        }
+        title={<em>{greeting}</em>}
         lead={lead}
         aside={
           <div className='sysrow'>
@@ -313,7 +308,7 @@ export default function Dashboard({ me }: { me: Me }) {
                 Nur in Seerr: <a href={catalog('scope=orphans')}>{s.issues.seerrOnly}</a>
               </div>
               <div className='small'>
-                Seerr „verfügbar“ ohne Datei: <a href={catalog('scope=stale')}>{s.issues.seerrStale}</a>
+                Seerr „verügbar“ ohne Datei: <a href={catalog('scope=stale')}>{s.issues.seerrStale}</a>
               </div>
             </>
           ) : (
