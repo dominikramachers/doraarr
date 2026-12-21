@@ -40,7 +40,16 @@ function buildTodos(s: any, d: any, l: any, upd: any, admin: boolean): Todo[] {
         </>
       ),
     });
-  if (s.issues?.seerrStale > 0) t.push({ level: 'warn', text: `${s.issues.seerrStale} Seerr-Einträge stehen auf „verfügbar“, obwohl keine Datei existiert` });
+  if (s.issues?.seerrStale > 0)
+    t.push({
+      level: 'warn',
+      text: (
+        <>
+          {s.issues.seerrStale === 1 ? 'Ein Seerr-Eintrag steht' : `${s.issues.seerrStale} Seerr-Einträge stehen`} auf „verfügbar“, obwohl keine Datei existiert:{' '}
+          <a href={catalog('scope=stale')}>anzeigen</a>
+        </>
+      ),
+    });
   if (upd?.available)
     t.push({
       level: 'info',
@@ -303,7 +312,9 @@ export default function Dashboard({ me }: { me: Me }) {
               <div className='small'>
                 Nur in Seerr: <a href={catalog('scope=orphans')}>{s.issues.seerrOnly}</a>
               </div>
-              <div className='small'>Seerr „verfügbar“ ohne Datei: {s.issues.seerrStale}</div>
+              <div className='small'>
+                Seerr „verfügbar“ ohne Datei: <a href={catalog('scope=stale')}>{s.issues.seerrStale}</a>
+              </div>
             </>
           ) : (
             <div className='muted small'>Noch kein Katalogabgleich</div>

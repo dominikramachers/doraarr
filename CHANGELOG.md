@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Katalog**: neuer Filter „Seerr „verfügbar“ ohne Datei“ (`scope=stale`). Die Warnung „Seerr-Einträge stehen auf verfügbar, obwohl keine Datei existiert“ und die Zahl unter „Unstimmigkeiten“ führen jetzt mit „anzeigen“ direkt auf diese Liste. Der Filter nutzt dieselbe Bedingung wie die Zählung, Liste und Zahl stimmen also überein. Im Detail eines Titels stehen jetzt TMDB- und Seerr-Nummer (für „Daten löschen“ in Seerr).
+
 ## 0.0.6
 
 - **Abgleich**: Der Jellyfin-Abruf blendet Filme, die in einer Sammlung liegen (z. B. Insidious, Transformers, Jumanji, Hitman, Fall), nicht mehr aus (`collapseBoxSetItems=false`). Diese Filme fehlten bisher im Katalog, in den Abrufzahlen und in „Nie gesehen“, und ihre Seerr-Einträge wurden fälschlich als „verfügbar, obwohl keine Datei existiert“ gemeldet.
