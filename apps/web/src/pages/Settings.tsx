@@ -2,13 +2,16 @@ import { useEffect, useState } from 'react';
 import { api, type Me } from '../api';
 import { fmtDateTime } from '../util';
 import { Avatar, Icon, PageHero, ROLE_LABEL, SERVICES, SERVICE_IDS, ServiceIcon, brandStyle, isService, type IconName } from '../ui';
+import Anmeldung from './SettingsAuth';
+import { Seg } from './ssoui';
 import './settings.css';
 
-type Tab = 'konto' | 'konnektoren' | 'benutzer' | 'tokens' | 'system' | 'protokoll';
+type Tab = 'konto' | 'konnektoren' | 'anmeldung' | 'benutzer' | 'tokens' | 'system' | 'protokoll';
 
 const TAB_INFO: Record<Tab, { label: string; d: string; icon: IconName; lead: string }> = {
   konto: { label: 'Konto', d: 'Passwort und Profil', icon: 'user', lead: 'Dein Zugang zu DORAarr. Hier änderst du dein Passwort.' },
   konnektoren: { label: 'Konnektoren', d: 'Dienste verbinden', icon: 'plug', lead: 'Die Dienste, mit denen DORAarr spricht. Adresse und API-Schlüssel eintragen, speichern und testen.' },
+  anmeldung: { label: 'Anmeldung', d: 'Jellyfin und Microsoft', icon: 'logout', lead: 'Wie sich Leute bei DORAarr anmelden. Jellyfin und Microsoft richtest du hier Schritt für Schritt ein, testest sie und schaltest sie erst dann ein.' },
   benutzer: { label: 'Benutzer', d: 'Zugang und Rollen', icon: 'users', lead: 'Wer sich anmelden darf und was er dabei sehen und tun kann.' },
   tokens: { label: 'API-Tokens', d: 'Zabbix und Skripte', icon: 'key', lead: 'Zugänge für Maschinen, zum Beispiel für die Überwachung in Zabbix.' },
   system: { label: 'System', d: 'Updates und Abgleich', icon: 'server', lead: 'Version, Selbst-Update und der Abgleich des Katalogs mit allen Diensten.' },
@@ -21,22 +24,16 @@ const ROLES: Array<[string, string]> = [
   ['viewer', 'Betrachter'],
 ];
 
-function Seg({ value, options, onChange }: { value: string; options: Array<[string, string]>; onChange: (v: string) => void }) {
-  return (
-    <div className='seg' role='group'>
-      {options.map(([v, l]) => (
-        <button type='button' key={v} className={v === value ? 'on' : ''} onClick={() => onChange(v)} aria-pressed={v === value}>
-          {l}
-        </button>
-      ))}
-    </div>
-  );
+/** Der Reiter kann über die Adresse vorgewählt werden (#/einstellungen?tab=anmeldung), etwa nach der Rückkehr von Microsoft. */
+function initialTab(admin: boolean): Tab {
+  const t = new URLSearchParams(location.hash.split('?')[1] ?? '').get('tab');
+  return admin && t && Object.hasOwn(TAB_INFO, t) ? (t as Tab) : 'konto';
 }
 
 export default function Settings({ me }: { me: Me }) {
-  const [tab, setTab] = useState<Tab>('konto');
   const admin = me.role === 'admin';
-  const order: Tab[] = admin ? ['konto', 'konnektoren', 'benutzer', 'tokens', 'system', 'protokoll'] : ['konto'];
+  const [tab, setTab] = useState<Tab>(() => initialTab(admin));
+  const order: Tab[] = admin ? ['konto', 'konnektoren', 'anmeldung', 'benutzer', 'tokens', 'system', 'protokoll'] : ['konto'];
   const info = TAB_INFO[tab];
 
   return (
@@ -72,6 +69,7 @@ export default function Settings({ me }: { me: Me }) {
         <div className='setbody'>
           {tab === 'konto' && <Account me={me} />}
           {admin && tab === 'konnektoren' && <Connectors />}
+          {admin && tab === 'anmeldung' && <Anmeldung goto={(t) => setTab(t as Tab)} />}
           {admin && tab === 'benutzer' && <Users me={me} />}
           {admin && tab === 'tokens' && <Tokens />}
           {admin && tab === 'system' && <System />}
