@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **Anfragen**: neue Seite in der Seitenleiste. Seerr-Anfragen nach Status filtern (offen, genehmigt, in Bearbeitung, abgeschlossen, fehlgeschlagen, abgelehnt, alle) mit Cover, Anfragendem und Staffeln. **Genehmigen** und **Ablehnen** einzeln oder per Mehrfachauswahl, abgelehnte Anfragen lassen sich nachträglich genehmigen, fehlgeschlagene erneut senden.
+- **Downloads mit Einzelheiten**: Serien sind jetzt in Serie, Staffel und Download gegliedert (ein Staffelpaket ist ein Download mit allen Folgen). Je Download: Release, Status, Indexer, Downloader, Qualität, Sprache, Punkte, Größe, Zeiten und Meldungen von Radarr/Sonarr. Aus den Downloads nehmen geht für Serie, Staffel, Paket und Folge.
+- **Übernehmen**: Titel, die nur in Jellyfin liegen, lassen sich in Radarr oder Sonarr anlegen (einzeln im Detail oder per Mehrfachauswahl im Katalog). Der Eintrag zeigt auf den bestehenden Ordner, Dateien werden nicht verschoben, umbenannt oder neu geladen. Filme prüft DORAarr auf erkannte Datei und macht sonst alles rückgängig. Danach lässt sich der Titel korrekt läschen.
+- **Teilweise löschen** (nur Admin): einzelne Staffeln oder Folgen einer Serie. Ablauf: Downloads entfernen, nicht mehr überwachen, Dateien in Sonarr löschen, Jellyfin bereinigen, Seerr-Eintrag zurücksetzen, Prüfung. Die Serie bleibt bestehen.
+- Neue Pfadzuordnung für Übernehmen: `ADOPT_JELLYFIN_ROOT` (Standard `/jellyfin/media`) und `ADOPT_ARR_ROOT` (Standard `/data`).
+- Handy: Die untere Leiste passt mit sechs Einträgen.
+
 ## 0.0.4
 
 - **Löschen** (nur Admin) mit Bestätigungs-Popup und **Mehrfachauswahl** im Katalog (Raster und Liste, „Seite auswählen“, Auswahlleiste). Ablauf je Titel: Downloads aus der Warteschlange und SABnzbd entfernen, Radarr/Sonarr (Dateien und Eintrag, auf Wunsch Ausschlussliste), Seerr (Eintrag, Titel wieder anfragbar), Jellyfin (Bibliothekseintrag), danach **Prüfung** in jedem System. Fortschritt je Titel mit Schritten, Abbrechen und „Erneut versuchen“. Ab fünf Titeln oder bei ganzen Serien muss LÖSCHEN eingetippt werden. Titel, die nur in Jellyfin liegen, werden nur mit ausdrücklicher Option direkt über Jellyfin gelöscht.
