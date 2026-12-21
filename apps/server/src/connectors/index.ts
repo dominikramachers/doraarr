@@ -213,13 +213,20 @@ export async function probe(id: ConnectorId): Promise<ComponentStatus> {
 
 // ---- Häufige Abrufe ----
 
-/** Alle Jellyfin-Einträge einer Abfrage seitenweise holen. */
+/**
+ * Alle Jellyfin-Einträge einer Abfrage seitenweise holen.
+ * collapseBoxSetItems=false: Sonst blendet Jellyfin Filme, die in einer Sammlung liegen, aus
+ * und liefert nur die Sammlung (z. B. "Insidious Filmreihe"). Die Filme fehlten dann im Katalog.
+ */
 export async function jellyfinItems(query: Record<string, string | number | boolean>): Promise<any[]> {
   const out: any[] = [];
   const limit = 300;
   let start = 0;
   for (;;) {
-    const { data } = await api('jellyfin', '/Items', { query: { ...query, Recursive: true, startIndex: start, limit }, timeoutMs: 60000 });
+    const { data } = await api('jellyfin', '/Items', {
+      query: { collapseBoxSetItems: false, ...query, Recursive: true, startIndex: start, limit },
+      timeoutMs: 60000,
+    });
     const items: any[] = data?.Items ?? [];
     out.push(...items);
     start += items.length;
