@@ -20,6 +20,7 @@ export interface CalEntry {
   source: 'library' | 'seerr';
   tmdbId: number | null;
   seerrStatus: number | null;
+  poster: string | null;
 }
 
 const berlinDate = (d: Date): string => d.toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' });
@@ -68,6 +69,7 @@ async function upcoming(kind: 'movie' | 'series', from: string, to: string): Pro
         source: 'seerr',
         tmdbId: tmdb,
         seerrStatus: st,
+        poster: typeof x.posterPath === 'string' && x.posterPath.startsWith('/') ? 'https://image.tmdb.org/t/p/original' + x.posterPath : null,
       });
     }
     if (beyond || rs.length === 0 || page >= Number(d?.totalPages ?? 1)) break;
@@ -103,6 +105,7 @@ export async function buildCalendar(days: number, unmonitored: boolean, withUpco
             source: 'library',
             tmdbId: Number(m.tmdbId) || null,
             seerrStatus: null,
+            poster: null,
           });
         }
       }
@@ -148,6 +151,7 @@ export async function buildCalendar(days: number, unmonitored: boolean, withUpco
           source: 'library',
           tmdbId: null,
           seerrStatus: null,
+          poster: null,
         });
       }
     } catch (e) {

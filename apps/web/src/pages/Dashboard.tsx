@@ -95,7 +95,7 @@ function Requests({ l }: { l: any }) {
             </div>
           ))}
           <div className='muted small' style={{ marginTop: 8 }}>
-            Genehmigen und Ablehnen kommt in Phase 3; bis dahin in Seerr.
+            <a href='#/anfragen'>Zu den Anfragen</a>
           </div>
         </div>
       )}

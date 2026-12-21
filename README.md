@@ -5,8 +5,8 @@
 <h1 align="center">DORAarr</h1>
 
 <p align="center">
-  <b>Eine Oberfläche für Radarr, Sonarr, Seerr und Jellyfin</b><br>
-  Katalog mit Abrufen, korrektes Löschen in allen Systemen, Warteschlange, Anfragen und eine Monitoring-Schnittstelle für Zabbix.
+  <b>Eine Oberfläche für Radarr, Sonarr, Prowlarr, SABnzbd, Seerr und Jellyfin</b><br>
+  Katalog mit Abrufen, sauberes Löschen in allen Systemen, Anfragen, Downloads, Kalender, Hygiene und eine Monitoring-Schnittstelle für Zabbix.
 </p>
 
 <p align="center">
@@ -19,12 +19,12 @@
 </p>
 
 <p align="center">
+  <a href="#-einblicke">Einblicke</a> ·
+  <a href="#-funktionen">Funktionen</a> ·
   <a href="#-schnellstart">Schnellstart</a> ·
-  <a href="#-funktionen-und-stand">Funktionen</a> ·
   <a href="#-selbst-update">Selbst-Update</a> ·
   <a href="#-monitoring-und-zabbix">Monitoring</a> ·
   <a href="#-konfiguration">Konfiguration</a> ·
-  <a href="docs/DELETION.md">Löschkonzept</a> ·
   <a href="CHANGELOG.md">Changelog</a>
 </p>
 
@@ -34,26 +34,46 @@
 
 Mit Seerr, Radarr, Sonarr und Jellyfin hat jedes System seinen eigenen Stand. Löscht man eine Datei nur auf der Platte, bleibt der Titel in Seerr „Verfügbar“, und Radarr lädt ihn gegebenenfalls neu. DORAarr führt alles in einer Oberfläche und einer API zusammen und löscht in der richtigen Reihenfolge in allen Systemen, mit anschließender Prüfung.
 
-## ✨ Funktionen und Stand
+## 📸 Einblicke
 
-Status: ✅ umgesetzt und getestet · 🧪 umgesetzt, aber noch nicht im Betrieb gegen die echten Dienste gelaufen · 🗓️ geplant
+> Alle Bilder zeigen erfundene Titel, Cover und Namen. Sie entstehen automatisch mit [`tools/screenshots/shoot.mjs`](tools/screenshots/shoot.mjs) (Workflow *Screenshots*).
+
+![Übersicht](docs/screenshots/uebersicht.png)
+
+| Katalog | Anfragen |
+|---|---|
+| ![Katalog](docs/screenshots/katalog.png) | ![Anfragen](docs/screenshots/anfragen.png) |
+| **Views** | **Kalender** |
+| ![Views](docs/screenshots/views.png) | ![Kalender](docs/screenshots/kalender.png) |
+| **Hygiene: Befunde** | **Hygiene: Aufräumen** |
+| ![Befunde](docs/screenshots/hygiene.png) | ![Aufräumen](docs/screenshots/aufraeumen.png) |
+
+<p align="center"><img src="docs/screenshots/mobil.png" alt="Ansicht auf dem Handy" width="300"></p>
+
+## ✨ Funktionen
+
+✅ im Betrieb bestätigt · 🧪 umgesetzt, im Betrieb noch nicht vollständig geprüft
 
 | | Funktion | Stand |
 |---|---|---|
-| 🔐 | Lokale Anmeldung, Rollen (Admin, Verwalter, Betrachter), Sperre nach Fehlversuchen, CSRF-Schutz | ✅ |
-| 🔑 | API-Tokens (Bereiche *Monitoring* und *Lesen*) | ✅ |
-| 🔄 | Selbst-Update mit Datenbanksicherung und automatischem Zurücksetzen | ✅ |
-| 🔌 | Konnektoren für Radarr, Sonarr, Prowlarr, SABnzbd, Seerr, Jellyfin mit Verbindungstest | 🧪 |
-| 📊 | Übersicht, Monitoring-API (`/api/v1/monitor/*`, `/metrics`) | 🧪 |
-| 🎬 | Katalog mit Suche, Filtern, Sortierung, Covern, Abrufen je Nutzer | 🧪 |
-| 🗑️ | Löschen (auch mehrere), Bestätigung, Prüfung, kein erneuter Download | 🗓️ Phase 2 |
-| ➕ | Manuell zu Downloads hinzufügen, interaktive Release-Suche | 🗓️ Phase 2 |
-| 📥 | Warteschlange und Statistik, bei Serien je Staffel und Folge | 🗓️ Phase 3 |
-| 🙋 | Seerr-Anfragen verwalten | 🗓️ Phase 3 |
-| 🪪 | Anmeldung mit Jellyfin (nur vorab hinzugefügte Nutzer) und Microsoft Entra | 🗓️ Phase 4 |
-| 🧹 | Hygiene (Unstimmigkeiten, Altbestand „übernehmen“), Löschvorschläge, Kalender | 🗓️ Phase 5 |
+| 📊 | **Übersicht** mit Handlungsbedarf, Speicher, Zuwachs und Zustand aller Dienste | ✅ |
+| 🎬 | **Katalog** mit Suche, Filtern, Sortierung, Covern und Abrufen je Nutzer | ✅ |
+| 🗑️ | **Löschen** (auch mehrere) in allen Systemen, mit Bestätigung, Prüfung und ohne erneuten Download ([Konzept](docs/DELETION.md)) | ✅ |
+| 🔎 | Titel hinzufügen und interaktive Release-Suche | ✅ |
+| 🙋 | Seerr-**Anfragen** genehmigen und ablehnen | ✅ |
+| ✂️ | Einzelne Staffeln oder Folgen löschen, Altbestand aus Jellyfin in Radarr/Sonarr übernehmen | 🧪 |
+| 📥 | **Downloads**: Warteschlange je Film, Staffel und Folge | 🧪 |
+| 👁️ | **Views**: meist gesehen, zuletzt gesehen, nie gesehen | ✅ |
+| 📅 | **Kalender** aus Radarr und Sonarr, auf Wunsch mit kommenden Titeln aus Seerr zum Anfragen | ✅ |
+| 🧹 | **Hygiene**: Befunde und Aufräumen mit Filtern, Vorschau und wöchentlich prüfenden Regeln ([Details](docs/PHASE5.md)) | ✅ |
+| 🚦 | Indexer-Wächter: keine Suche, wenn alle Indexer gesperrt sind | 🧪 |
+| 🔔 | Benachrichtigungen per E-Mail und Webhook | 🧪 |
+| 🔐 | Lokale Anmeldung mit Rollen (Admin, Verwalter, Betrachter), Protokoll mit CSV-Export | ✅ |
+| 🪪 | Anmeldung mit Jellyfin und Microsoft Entra ([Einrichtung](docs/PHASE4.md)) | 🧪 |
+| 🔄 | **Selbst-Update** mit Datenbanksicherung und automatischem Zurücksetzen | ✅ |
+| 📡 | Monitoring-API für Zabbix und Prometheus, API-Tokens | ✅ |
 
-Die Phasen stehen in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Welche API-Aufrufe live gegen unsere Versionen geprüft sind, steht in [docs/API-VERIFICATION.md](docs/API-VERIFICATION.md).
+Architektur: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Welche API-Aufrufe live geprüft sind: [docs/API-VERIFICATION.md](docs/API-VERIFICATION.md).
 
 ## 🚀 Schnellstart
 
@@ -87,7 +107,7 @@ Unter **Einstellungen → API-Tokens** ein Token mit dem Bereich *Monitoring* an
 | `/metrics` | Prometheus-Format (Header `Authorization: Bearer …`) |
 | `/healthz` | einfacher Selbsttest ohne Anmeldung |
 
-Zabbix kann beim Item `web.page.get` keine Header setzen, deshalb gibt es den Token auch als Parameter in der Adresse. Er wird nie ins Protokoll geschrieben. Die Ergebnisse werden 15 Sekunden zwischengespeichert, damit häufiges Abfragen die Dienste nicht belastet.
+Zabbix kann beim Item `web.page.get` keine Header setzen, deshalb gibt es den Token auch als Parameter in der Adresse. Er wird nie ins Protokoll geschrieben. Die Ergebnisse werden 15 Sekunden zwischengespeichert.
 
 ## ⚙️ Konfiguration
 
@@ -108,7 +128,7 @@ Alles Wichtige stellt man in der Oberfläche ein. Umgebungsvariablen (siehe [`de
 
 ## 🔒 Sicherheit
 
-DORAarr hat Administrator-Schlüssel für fast alles und ist damit ein wertvolles Ziel. Siehe [SECURITY.md](SECURITY.md). Kurz: kein `docker.sock` im Hauptcontainer, Medien nur lesend, Schlüssel verschlüsselt (AES-256-GCM), Passwörter mit scrypt, Sitzungs-Cookie HttpOnly und SameSite=Strict, Audit-Log für Änderungen.
+DORAarr hat Administrator-Schlüssel für fast alles und ist damit ein wertvolles Ziel. Siehe [SECURITY.md](SECURITY.md). Kurz: kein `docker.sock` im Hauptcontainer, Medien nur lesend, Schlüssel verschlüsselt (AES-256-GCM), Passwörter mit scrypt, Sitzungs-Cookie HttpOnly und SameSite=Strict, Protokoll für Änderungen.
 
 ## 🧑‍💻 Entwicklung
 
@@ -123,7 +143,7 @@ TypeScript mit Fastify, SQLite (`node:sqlite`, keine native Abhängigkeit) und R
 
 ### Releases
 
-GitHub → Actions → **Release** → Run workflow. Der Workflow trägt die Version ein, baut das Image (amd64 und arm64) nach `ghcr.io/dominikramachers/doraarr`, legt den Versions-Commit auf `main` ab und erstellt den GitHub-Release. Die Einrichtung (Secret `RELEASE_TOKEN`, Workflow-Dateien) steht in [deploy/workflows/README.md](deploy/workflows/README.md).
+GitHub → Actions → **Release** → Run workflow. Der Workflow trägt die Version ein, baut das Image (amd64 und arm64) nach `ghcr.io/dominikramachers/doraarr`, legt den Versions-Commit auf `main` ab und erstellt den GitHub-Release.
 
 ## 📄 Lizenz
 

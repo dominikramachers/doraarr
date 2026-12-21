@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Kalender**: Kommende Titel aus Seerr zeigen jetzt ihr Cover (über den eigenen Server geladen).
+- **Übersicht**: Veralteter Hinweis bei den offenen Anfragen durch einen Verweis auf „Anfragen“ ersetzt.
+- **README** mit Screenshots aus erfundenen Demo-Daten.
+
 ## 0.0.10
 
 - **Hygiene mit zwei Reitern**: **Befunde** (die bisherige Diagnose) und **Aufräumen**. Der Menüpunkt „Aufräumen“ entfällt, alte Links führen in den Reiter. „Nie gesehen“ bleibt als Liste in Views (mit Verweis „Als Aufräum-Regel“).

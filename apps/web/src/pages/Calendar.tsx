@@ -19,6 +19,7 @@ interface Entry {
   source: 'library' | 'seerr';
   tmdbId: number | null;
   seerrStatus: number | null;
+  poster: string | null;
 }
 interface Data {
   from: string;
@@ -140,10 +141,10 @@ export default function Calendar({ me }: { me: Me }) {
             {list.map((e, i) => (
               <div key={date + i} className='sg-row'>
                 <span className='ph'>
-                  {e.mediaId && (
+                  {(e.mediaId || e.poster) && (
                     <img
                       loading='lazy'
-                      src={'/api/v1/media/' + e.mediaId + '/image?w=80'}
+                      src={e.mediaId ? '/api/v1/media/' + e.mediaId + '/image?w=80' : '/api/v1/lookup/image?u=' + encodeURIComponent(e.poster ?? '')}
                       alt=''
                       onError={(ev) => {
                         ev.currentTarget.style.visibility = 'hidden';
