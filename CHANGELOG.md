@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.0.11
+
 - **Kalender**: Kommende Titel aus Seerr zeigen jetzt ihr Cover (über den eigenen Server geladen).
 - **Übersicht**: Veralteter Hinweis bei den offenen Anfragen durch einen Verweis auf „Anfragen“ ersetzt.
 - **README** mit Screenshots aus erfundenen Demo-Daten.
