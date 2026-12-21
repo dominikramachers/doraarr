@@ -3,12 +3,17 @@ import { api, type Me } from './api';
 import Login from './pages/Login';
 import Dashboard from './pages/Dashboard';
 import Catalog from './pages/Catalog';
+import Downloads from './pages/Downloads';
+import Views from './pages/Views';
 import Settings from './pages/Settings';
 import { Avatar, Icon, ROLE_LABEL, type IconName } from './ui';
+import './shell.css';
 
 const ROUTES: Array<[string, string, IconName]> = [
   ['dashboard', 'Übersicht', 'grid'],
   ['katalog', 'Katalog', 'film'],
+  ['downloads', 'Downloads', 'download'],
+  ['views', 'Views', 'eye'],
   ['einstellungen', 'Einstellungen', 'sliders'],
 ];
 
@@ -56,6 +61,19 @@ export default function App() {
   };
   const name = me.displayName || me.username;
 
+  const page =
+    route === 'katalog' ? (
+      <Catalog key={hash} />
+    ) : route === 'downloads' ? (
+      <Downloads />
+    ) : route === 'views' ? (
+      <Views />
+    ) : route === 'einstellungen' ? (
+      <Settings me={me} />
+    ) : (
+      <Dashboard me={me} />
+    );
+
   return (
     <div className='shell'>
       <aside className='side'>
@@ -88,7 +106,7 @@ export default function App() {
           {version && <div className='ver'>Version {version}</div>}
         </div>
       </aside>
-      <main>{route === 'katalog' ? <Catalog key={hash} /> : route === 'einstellungen' ? <Settings me={me} /> : <Dashboard me={me} />}</main>
+      <main>{page}</main>
     </div>
   );
 }

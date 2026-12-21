@@ -1,0 +1,6 @@
+/* Rahmen: Auf dem Handy teilen sich fünf Einträge die untere Leiste. */
+@media (max-width: 880px) {
+  .side .nav { gap: 0; }
+  .side .nav a { flex: 1 1 0; min-width: 0; align-items: center; padding: 7px 2px; font-size: 10.5px; }
+  .side .nav a span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}

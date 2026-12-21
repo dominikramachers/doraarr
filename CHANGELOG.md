@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Neue Seiten in der Seitenleiste: **Downloads** (Kennzahlen, Warteschlange mit Serien je Serie und aufklappbaren Folgen, zuletzt abgeschlossen, gesperrte Indexer; aktualisiert alle 5 Sekunden) und **Views** (Abrufe gesamt, nie gesehen, Nutzer, meist gesehen, zuletzt gesehen, größte nie gesehene Titel, Verweise in den Katalog nach Abrufen sortiert).
+- Übersicht verschlankt: Kachel „Speicher frei“ entfernt (Warnung bei wenig Platz bleibt unter Handlungsbedarf), Downloads und Nutzungslisten ausgelagert. Es bleiben Kennzahlen, Handlungsbedarf neben den offenen Anfragen, Zuwachs, Genres, zuletzt hinzugefügt, überwacht ohne Datei, Komponenten und Unstimmigkeiten. Die Kacheln „Nie gesehen“ und „Downloads“ führen auf die neuen Seiten.
+- Cover: Titel, die nicht in Jellyfin liegen (z. B. „Überwacht, aber noch ohne Datei“), bekommen ihr Bild jetzt von Radarr bzw. Sonarr (`/api/v3/mediacover/<id>/poster-<höhe>.jpg`). Das gilt auch für den Katalog.
+- Handy: Die untere Leiste passt jetzt auch mit fünf Einträgen.
+
 ## 0.0.3
 
 - Release-Skript legt nach jedem Release automatisch wieder einen `Unreleased`-Abschnitt an.
