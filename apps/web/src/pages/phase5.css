@@ -18,6 +18,17 @@
 .nt-ev:last-of-type { border-bottom: 0; }
 .nt-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .nt-res { margin-top: 8px; }
+/* Aufräumen: Reiter, Filter, Regeln */
+.hy-tabs { margin: 0 0 18px; }
+.cl-tpl { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 12px; }
+.cl-tpl button.on { border-color: var(--amber); color: var(--amber); }
+.cl-grid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); margin: 0 0 14px; }
+.cl-save { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin: 0 0 16px; }
+.cl-save input[type='text'] { flex: 1 1 220px; max-width: 320px; }
+.cl-rule { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: #ffffff04; flex-wrap: wrap; }
+.cl-rule .tx { flex: 1 1 260px; min-width: 0; }
+.cl-rule .tx .small { display: block; }
+.cl-rule .acts { display: flex; gap: 8px; align-items: center; }
 @media (max-width: 640px) {
   .sg-row { flex-wrap: wrap; }
   .sg-row .r { text-align: left; flex-basis: 100%; }

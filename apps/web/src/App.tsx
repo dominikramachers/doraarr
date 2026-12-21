@@ -8,7 +8,6 @@ import Downloads from './pages/Downloads';
 import Views from './pages/Views';
 import Calendar from './pages/Calendar';
 import Hygiene from './pages/Hygiene';
-import Suggestions from './pages/Suggestions';
 import Settings from './pages/Settings';
 import { Toasts } from './pages/actions';
 import { Avatar, Icon, ROLE_LABEL, type IconName } from './ui';
@@ -22,7 +21,6 @@ const ROUTES: Array<[string, string, IconName]> = [
   ['views', 'Views', 'eye'],
   ['kalender', 'Kalender', 'list'],
   ['hygiene', 'Hygiene', 'check'],
-  ['aufraeumen', 'Aufräumen', 'drive'],
   ['einstellungen', 'Einstellungen', 'sliders'],
 ];
 
@@ -80,16 +78,18 @@ export default function App() {
     ) : route === 'views' ? (
       <Views />
     ) : route === 'kalender' ? (
-      <Calendar />
+      <Calendar me={me} />
     ) : route === 'hygiene' ? (
-      <Hygiene me={me} />
+      <Hygiene key={hash} me={me} />
     ) : route === 'aufraeumen' ? (
-      <Suggestions me={me} />
+      // alter Link: Aufräumen ist jetzt ein Reiter der Hygiene
+      <Hygiene key={hash} me={me} tab='aufraeumen' />
     ) : route === 'einstellungen' ? (
       <Settings me={me} />
     ) : (
       <Dashboard me={me} />
     );
+  const active = route === 'aufraeumen' ? 'hygiene' : route;
 
   return (
     <div className='shell'>
@@ -103,7 +103,7 @@ export default function App() {
         </div>
         <nav className='nav'>
           {ROUTES.map(([key, label, icon]) => (
-            <a key={key} href={'#/' + key} className={route === key ? 'active' : ''}>
+            <a key={key} href={'#/' + key} className={active === key ? 'active' : ''}>
               <Icon name={icon} size={20} />
               <span>{label}</span>
             </a>
