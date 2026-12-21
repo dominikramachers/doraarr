@@ -1,5 +1,6 @@
 import { db, get, getSetting, run, tx } from './db.js';
 import { api, isReady, jellyfinItems, seerrAllMedia } from './connectors/index.js';
+import { fetchSeriesAudio, movieAudio, type Audio } from './audio.js';
 import { errMsg, nowIso } from './util.js';
 
 export interface SyncState {
@@ -40,6 +41,11 @@ interface Row {
   plays: number;
   viewers: number;
   lastPlayed: string | null;
+  /** Jellyfin-ID, die Seerr zu seinem Eintrag führt (für die Hygiene: Fehlzuordnung erkennen) */
+  seerrJf: string | null;
+  audioDe: number | null;
+  audioMissing: number | null;
+  audioTotal: number | null;
 }
 
 type PlayMap = Map<string, Map<string, { plays: number; last: string | null }>>;
@@ -50,6 +56,7 @@ const num = (v: unknown): number | null => {
   return Number.isFinite(n) ? n : null;
 };
 const bit = (v: unknown): number | null => (v === null || v === undefined ? null : v ? 1 : 0);
+const audioCols = (a: Audio | null | undefined) => ({ audioDe: a?.de ?? null, audioMissing: a ? a.missing : null, audioTotal: a ? a.total : null });
 
 /** Abrufe je Jellyfin-Nutzer: Filme direkt, Folgen auf die Serie hochgerechnet. */
 async function fetchPlays(): Promise<PlayMap> {
@@ -100,7 +107,7 @@ function playsOf(map: PlayMap, jfId: string | null): { plays: number; viewers: n
   return { plays, viewers: per.size, last };
 }
 
-function buildRows(jf: any[], movies: any[], series: any[], seerr: any[], plays: PlayMap): Row[] {
+function buildRows(jf: any[], movies: any[], series: any[], seerr: any[], plays: PlayMap, seriesAudio: Map<number, Audio>): Row[] {
   const rows: Row[] = [];
   const usedRadarr = new Set<number>();
   const usedSonarr = new Set<number>();
@@ -168,6 +175,8 @@ function buildRows(jf: any[], movies: any[], series: any[], seerr: any[], plays:
       plays: p.plays,
       viewers: p.viewers,
       lastPlayed: p.last,
+      seerrJf: q?.jellyfinMediaId ?? null,
+      ...audioCols(isMovie ? movieAudio(r) : s ? seriesAudio.get(s.id) : null),
     });
   }
 
@@ -201,6 +210,8 @@ function buildRows(jf: any[], movies: any[], series: any[], seerr: any[], plays:
       plays: 0,
       viewers: 0,
       lastPlayed: null,
+      seerrJf: q?.jellyfinMediaId ?? null,
+      ...audioCols(movieAudio(m)),
     });
   }
 
@@ -234,6 +245,8 @@ function buildRows(jf: any[], movies: any[], series: any[], seerr: any[], plays:
       plays: 0,
       viewers: 0,
       lastPlayed: null,
+      seerrJf: q?.jellyfinMediaId ?? null,
+      ...audioCols(seriesAudio.get(s.id)),
     });
   }
 
@@ -267,6 +280,10 @@ function buildRows(jf: any[], movies: any[], series: any[], seerr: any[], plays:
       plays: 0,
       viewers: 0,
       lastPlayed: null,
+      seerrJf: q.jellyfinMediaId ?? null,
+      audioDe: null,
+      audioMissing: null,
+      audioTotal: null,
     });
   }
   return rows;
@@ -275,7 +292,7 @@ function buildRows(jf: any[], movies: any[], series: any[], seerr: any[], plays:
 const COLS = [
   'k', 'kind', 'title', 'year', 'overview', 'genres', 'rating', 'runtime_min', 'added_at', 'tmdb_id', 'tvdb_id', 'imdb_id',
   'jf_id', 'radarr_id', 'sonarr_id', 'seerr_id', 'seerr_status', 'path', 'size_bytes', 'managed', 'monitored', 'has_file',
-  'play_count', 'viewers', 'last_played', 'synced_at',
+  'play_count', 'viewers', 'last_played', 'seerr_jf_id', 'audio_de', 'audio_missing', 'audio_total', 'synced_at',
 ];
 
 const UPSERT =
@@ -286,7 +303,7 @@ function params(r: Row, at: string): Array<string | number | null> {
   return [
     r.k, r.kind, r.title, r.year, r.overview, JSON.stringify(r.genres), r.rating, r.runtime, r.added, r.tmdb, r.tvdb, r.imdb,
     r.jf, r.radarr, r.sonarr, r.seerr, r.seerrStatus, r.path, r.size, r.managed, r.monitored, r.hasFile,
-    r.plays, r.viewers, r.lastPlayed, at,
+    r.plays, r.viewers, r.lastPlayed, r.seerrJf, r.audioDe, r.audioMissing, r.audioTotal, at,
   ];
 }
 
@@ -306,7 +323,9 @@ export async function runSync(): Promise<SyncState> {
     const plays: PlayMap = isReady('jellyfin') ? await fetchPlays() : new Map();
     // Ein Fehler hier darf den Abgleich nicht abbrechen: Serien ohne Sonarr-Größe bleiben dann ohne Größe.
     const seriesSizes = isReady('jellyfin') ? await fetchSeriesSizes().catch(() => new Map<string, number>()) : new Map<string, number>();
-    const rows = buildRows(jf, movies, series, seerr, plays);
+    // Tonspur-Prüfung ebenso: schlägt sie fehl, bleiben die Serien ungeprüft
+    const seriesAudio = series.length > 0 ? await fetchSeriesAudio(series).catch(() => new Map<number, Audio>()) : new Map<number, Audio>();
+    const rows = buildRows(jf, movies, series, seerr, plays, seriesAudio);
     for (const r of rows) {
       if (r.kind === 'series' && r.jf && !(r.size && r.size > 0)) {
         const sz = seriesSizes.get(r.jf);
