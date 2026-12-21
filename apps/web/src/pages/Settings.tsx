@@ -4,6 +4,7 @@ import { fmtDateTime } from '../util';
 import { Avatar, Icon, PageHero, SERVICES, SERVICE_IDS, ServiceIcon, brandStyle, isService, type IconName } from '../ui';
 import Account, { JellyfinAddress } from './Account';
 import Anmeldung from './SettingsAuth';
+import Audit from './Audit';
 import { Seg } from './ssoui';
 import './settings.css';
 
@@ -16,7 +17,7 @@ const TAB_INFO: Record<Tab, { label: string; d: string; icon: IconName; lead: st
   benutzer: { label: 'Benutzer', d: 'Zugang und Rollen', icon: 'users', lead: 'Wer sich anmelden darf und was er dabei sehen und tun kann.' },
   tokens: { label: 'API-Tokens', d: 'Zabbix und Skripte', icon: 'key', lead: 'Zugänge für Maschinen, zum Beispiel für die Überwachung in Zabbix.' },
   system: { label: 'System', d: 'Updates und Abgleich', icon: 'server', lead: 'Version, Selbst-Update und der Abgleich des Katalogs mit allen Diensten.' },
-  protokoll: { label: 'Protokoll', d: 'Wer hat was getan', icon: 'scroll', lead: 'Die letzten Aktionen in DORAarr, mit Person und Ergebnis.' },
+  protokoll: { label: 'Protokoll', d: 'Wer hat was getan', icon: 'scroll', lead: 'Alle Aktionen in DORAarr mit Person, Ergebnis und Einzelheiten. Durchsuchen, filtern und als CSV sichern.' },
 };
 
 const ROLES: Array<[string, string]> = [
@@ -562,41 +563,6 @@ function System() {
           </button>
         </div>
       </div>
-    </div>
-  );
-}
-
-function Audit() {
-  const [rows, setRows] = useState<any[]>([]);
-  useEffect(() => {
-    api('/audit?limit=200').then(setRows);
-  }, []);
-  return (
-    <div className='card' style={{ padding: 6, overflowX: 'auto' }}>
-      <table>
-        <thead>
-          <tr>
-            <th>Zeit</th>
-            <th>Wer</th>
-            <th>Aktion</th>
-            <th>Ziel</th>
-            <th>Ergebnis</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r) => (
-            <tr key={r.id}>
-              <td className='mono small'>{fmtDateTime(r.ts)}</td>
-              <td>{r.actor ?? ''}</td>
-              <td>{r.action}</td>
-              <td className='muted'>{r.target ?? ''}</td>
-              <td>
-                <span className={'res ' + (r.result === 'ok' ? 'ok' : 'bad')}>{r.result}</span>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
     </div>
   );
 }
