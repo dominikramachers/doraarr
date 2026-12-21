@@ -83,11 +83,11 @@ function imageSources(r: { jf_id: string | null; radarr_id: number | null; sonar
   }
   // Radarr und Sonarr liefern ihre Cover unter /api/v3/mediacover/<id>/poster-<Höhe>.jpg (mit API-Schlüssel).
   // Der Pfad /MediaCover/... ohne /api leitet nur auf die Anmeldeseite um.
-  const arr = r.radarr_id ? ([\'radarr\', r.radarr_id] as const) : r.sonarr_id ? ([\'sonarr\', r.sonarr_id] as const) : null;
-  const c = arr ? loadConnector(arr[0]) : undefined;
-  if (arr && c?.enabled && c.apiKey) {
+  const arrId = r.radarr_id ?? r.sonarr_id;
+  const c = arrId ? loadConnector(r.radarr_id ? 'radarr' : 'sonarr') : undefined;
+  if (arrId && c?.enabled && c.apiKey) {
     for (const h of w > 250 ? [500, 250] : [250]) {
-      out.push({ url: `${stripSlash(c.baseUrl)}/api/v3/mediacover/${arr[1]}/poster-${h}.jpg`, headers: { 'X-Api-Key': c.apiKey } });
+      out.push({ url: `${stripSlash(c.baseUrl)}/api/v3/mediacover/${arrId}/poster-${h}.jpg`, headers: { 'X-Api-Key': c.apiKey } });
     }
   }
   return out;
