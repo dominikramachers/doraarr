@@ -37,9 +37,10 @@ export interface Job {
   cancelled: boolean;
 }
 
-const jobs = new Map<string, Job>();
-const busy = new Set<number>();
-const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+/** Vorgangsliste und Sperre je Titel; das Teil-Löschen (partial.ts) nutzt dieselben. */
+export const jobs = new Map<string, Job>();
+export const busy = new Set<number>();
+export const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 export function getJob(id: string): Job | undefined {
   return jobs.get(id);
