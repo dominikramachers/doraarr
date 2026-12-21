@@ -1,0 +1,12 @@
+.audit-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 14px 16px; }
+.audit-bar .audit-q { flex: 1 1 240px; min-width: 0; }
+.audit-bar select { flex: 0 0 auto; }
+.audit-row { cursor: pointer; }
+.audit-row:hover { background: linear-gradient(90deg, #ffb54714, transparent); }
+.audit-row:focus-visible { outline: 2px solid var(--amber); outline-offset: -2px; }
+.audit-row .tg { width: 24px; color: var(--muted); text-align: center; }
+.audit-detail td { background: var(--panel2); padding: 10px 16px 14px; }
+.audit-detail pre { margin: 8px 0 0; max-height: 260px; overflow: auto; font: 12px/1.5 var(--mono); white-space: pre-wrap; word-break: break-word; }
+.audit-foot { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+.audit-foot label { display: flex; gap: 8px; align-items: center; }
+.audit-empty { padding: 28px 16px; text-align: center; }

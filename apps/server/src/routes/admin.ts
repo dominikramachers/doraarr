@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify';
-import { audit, recentAudit } from '../audit.js';
+import { audit, auditActors, queryAudit, retentionDays, setRetentionDays } from '../audit.js';
 import { createUser, setPassword } from '../auth.js';
 import { all, get, run } from '../db.js';
 import { randomToken, sha256 } from '../crypto.js';
@@ -137,9 +137,25 @@ export async function adminRoutes(app: FastifyInstance): Promise<void> {
     return { ok: true };
   });
 
-  // ---- Audit-Log ----
+  // ---- Audit-Log: Suche, Blättern, Aufbewahrung ----
   app.get('/api/v1/audit', { config: { perm: 'admin' } }, async (req) => {
-    const limit = Math.min(Math.max(Number((req.query as { limit?: string }).limit) || 100, 1), 500);
-    return recentAudit(limit);
+    const q = req.query as Record<string, string | undefined>;
+    const limit = Math.min(Math.max(Number(q.limit) || 100, 1), 500);
+    const before = q.before !== undefined && /^[0-9]+$/.test(q.before) ? Number(q.before) : undefined;
+    const res = queryAudit({
+      limit,
+      before,
+      q: str(q.q, 100)?.trim() || undefined,
+      result: str(q.result, 30),
+      actor: str(q.actor, 100),
+    });
+    return { ...res, actors: auditActors(), retentionDays: retentionDays() };
+  });
+
+  app.put('/api/v1/audit/retention', { config: { perm: 'admin' } }, async (req, reply) => {
+    const days = Number(((req.body ?? {}) as { days?: unknown }).days);
+    if (!setRetentionDays(days)) return reply.code(400).send({ error: 'Ungültige Frist' });
+    audit(req.principal?.name, 'protokoll.frist', days === 0 ? 'unbegrenzt' : `${days} Tage`, 'ok');
+    return { ok: true, retentionDays: days };
   });
 }
