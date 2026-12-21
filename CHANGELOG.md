@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.0.4
+
 - **Löschen** (nur Admin) mit Bestätigungs-Popup und **Mehrfachauswahl** im Katalog (Raster und Liste, „Seite auswählen“, Auswahlleiste). Ablauf je Titel: Downloads aus der Warteschlange und SABnzbd entfernen, Radarr/Sonarr (Dateien und Eintrag, auf Wunsch Ausschlussliste), Seerr (Eintrag, Titel wieder anfragbar), Jellyfin (Bibliothekseintrag), danach **Prüfung** in jedem System. Fortschritt je Titel mit Schritten, Abbrechen und „Erneut versuchen“. Ab fünf Titeln oder bei ganzen Serien muss LÖSCHEN eingetippt werden. Titel, die nur in Jellyfin liegen, werden nur mit ausdrücklicher Option direkt über Jellyfin gelöscht.
 - **Titel hinzufügen**: Suche nach Filmen (Radarr) und Serien (Sonarr) mit Cover, Qualitätsprofil und Medienordner wählbar, auf Wunsch sofort suchen.
 - **Suche starten** für Film, ganze Serie, Staffel oder einzelne Folge; im Katalog auch für mehrere Titel (bis 25).
