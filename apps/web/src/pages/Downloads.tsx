@@ -1,10 +1,36 @@
+import { useState } from 'react';
+import type { Me } from '../api';
 import { PageHero, ServiceIcon } from '../ui';
 import { fmtBytes, fmtDateTime } from '../util';
 import { Bar, Kpi, pctOf, usePoll } from './shared';
+import { Glyph, QueueRemoveDialog, canWrite } from './actions';
 
 const fmtSpeed = (kb: number) => (kb >= 1024 ? (kb / 1024).toFixed(1).replace('.', ',') + ' MB/s' : Math.round(kb) + ' KB/s');
 
-function Queue({ l }: { l: any }) {
+interface Target {
+  app: 'radarr' | 'sonarr';
+  ids: number[];
+  label: string;
+}
+
+function RemoveBtn({ onClick, title }: { onClick: () => void; title: string }) {
+  return (
+    <button
+      className='iconbtn dlx'
+      title={title}
+      aria-label={title}
+      onClick={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        onClick();
+      }}
+    >
+      <Glyph n='x' size={16} />
+    </button>
+  );
+}
+
+function Queue({ l, onRemove }: { l: any; onRemove: ((t: Target) => void) | null }) {
   const sab = l.sabnzbd;
   const rad = l.radarr;
   const son = l.sonarr;
@@ -23,6 +49,7 @@ function Queue({ l }: { l: any }) {
       {(rad?.items ?? []).map((it: any) => (
         <div className='dl' key={'r' + it.id}>
           <div className='t'>
+            {onRemove && <RemoveBtn title='Aus den Downloads nehmen' onClick={() => onRemove({ app: 'radarr', ids: [it.id], label: it.title })} />}
             <b>{it.title}</b> <span className='muted small'>Film</span>
           </div>
           <Bar pct={pctOf(it.size, it.sizeLeft)} />
@@ -44,10 +71,17 @@ function Queue({ l }: { l: any }) {
               <Bar pct={pctOf(g.size, g.sizeLeft)} />
             </span>
             <span className='small muted'>{pctOf(g.size, g.sizeLeft)} %</span>
+            {onRemove && (
+              <RemoveBtn
+                title='Alle Folgen dieser Serie aus den Downloads nehmen'
+                onClick={() => onRemove({ app: 'sonarr', ids: g.episodes.map((e: any) => e.id), label: g.title })}
+              />
+            )}
           </summary>
           <div className='sub'>
             {g.episodes.map((e: any) => (
               <div key={e.id}>
+                {onRemove && <RemoveBtn title='Diese Folge aus den Downloads nehmen' onClick={() => onRemove({ app: 'sonarr', ids: [e.id], label: g.title + ' ' + e.label })} />}
                 <b>{e.label}</b> {e.title}
                 <span className='muted'>
                   {' '}
@@ -106,8 +140,9 @@ function History({ l }: { l: any }) {
   );
 }
 
-export default function Downloads() {
+export default function Downloads({ me }: { me: Me }) {
   const live = usePoll<any>('/dashboard/live', 5000);
+  const [rm, setRm] = useState<Target | null>(null);
   const l = live.data;
   if (live.err && !l) return <div className='err'>{live.err}</div>;
   if (!l) return <div className='muted'>Lade …</div>;
@@ -179,10 +214,12 @@ export default function Downloads() {
         )}
 
         <div className='split'>
-          <Queue l={l} />
+          <Queue l={l} onRemove={canWrite(me.role) ? setRm : null} />
           <History l={l} />
         </div>
       </div>
+
+      {rm && <QueueRemoveDialog app={rm.app} ids={rm.ids} label={rm.label} onClose={() => setRm(null)} onDone={() => undefined} />}
     </div>
   );
 }

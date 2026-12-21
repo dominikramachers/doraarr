@@ -6,6 +6,7 @@ import Catalog from './pages/Catalog';
 import Downloads from './pages/Downloads';
 import Views from './pages/Views';
 import Settings from './pages/Settings';
+import { Toasts } from './pages/actions';
 import { Avatar, Icon, ROLE_LABEL, type IconName } from './ui';
 import './shell.css';
 
@@ -63,9 +64,9 @@ export default function App() {
 
   const page =
     route === 'katalog' ? (
-      <Catalog key={hash} />
+      <Catalog key={hash} me={me} />
     ) : route === 'downloads' ? (
-      <Downloads />
+      <Downloads me={me} />
     ) : route === 'views' ? (
       <Views />
     ) : route === 'einstellungen' ? (
@@ -107,6 +108,7 @@ export default function App() {
         </div>
       </aside>
       <main>{page}</main>
+      <Toasts />
     </div>
   );
 }

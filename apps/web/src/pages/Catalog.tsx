@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { api } from '../api';
+import { api, type Me } from '../api';
 import { fmtBytes, fmtDate, seerrLabel } from '../util';
 import { Icon, PageHero, SERVICES, ServiceIcon } from '../ui';
+import { AddDialog, ArrPanel, DeleteDialog, Glyph, canWrite, toast, type SelItem } from './actions';
 
 interface Filters {
   q: string;
@@ -62,13 +63,31 @@ function Systems({ systems }: { systems: any }) {
   );
 }
 
-export default function Catalog() {
+const toSel = (it: any): SelItem => ({
+  id: it.id,
+  title: it.title,
+  kind: it.kind,
+  year: it.year ?? null,
+  sizeBytes: it.sizeBytes ?? null,
+  playCount: it.playCount ?? 0,
+  viewers: it.viewers ?? 0,
+  managed: !!it.managed,
+  systems: it.systems ?? {},
+});
+
+export default function Catalog({ me }: { me: Me }) {
   const [f, setF] = useState<Filters>(initialFilters);
   const [view, setViewState] = useState<View>(loadView);
   const [data, setData] = useState<{ items: any[]; total: number; pageSize: number } | null>(null);
   const [genres, setGenres] = useState<any[]>([]);
   const [open, setOpen] = useState<number | null>(null);
   const [err, setErr] = useState('');
+  const [tick, setTick] = useState(0);
+  const [sel, setSel] = useState<Map<number, SelItem>>(new Map());
+  const [delItems, setDelItems] = useState<SelItem[] | null>(null);
+  const [addOpen, setAddOpen] = useState(false);
+  const write = canWrite(me.role);
+  const admin = me.role === 'admin';
 
   const setView = (v: View) => {
     setViewState(v);
@@ -83,7 +102,7 @@ export default function Catalog() {
     api('/genres')
       .then(setGenres)
       .catch(() => {});
-  }, []);
+  }, [tick]);
 
   useEffect(() => {
     const p = new URLSearchParams();
@@ -101,10 +120,52 @@ export default function Catalog() {
       f.q ? 250 : 0,
     );
     return () => clearTimeout(t);
-  }, [f]);
+  }, [f, tick]);
 
   const set = (patch: Partial<Filters>) => setF((cur) => ({ ...cur, page: 1, ...patch }));
   const pages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1;
+
+  const toggle = (it: any) =>
+    setSel((m) => {
+      const n = new Map(m);
+      if (n.has(it.id)) n.delete(it.id);
+      else n.set(it.id, toSel(it));
+      return n;
+    });
+  const pageAll = !!data && data.items.length > 0 && data.items.every((it) => sel.has(it.id));
+  const togglePage = () =>
+    setSel((m) => {
+      const n = new Map(m);
+      for (const it of data?.items ?? []) {
+        if (pageAll) n.delete(it.id);
+        else n.set(it.id, toSel(it));
+      }
+      return n;
+    });
+  const selTotal = [...sel.values()].reduce((a, i) => a + (i.sizeBytes ?? 0), 0);
+
+  const bulk = async (action: 'search' | 'monitor' | 'unmonitor') => {
+    const ids = [...sel.keys()];
+    if (action === 'search') {
+      if (ids.length > 25) return toast('Die Suche ist auf 25 Titel auf einmal begrenzt.', true);
+      if (!window.confirm('Suche für ' + ids.length + ' Titel starten? Jede Suche fragt alle Indexer ab und zählt gegen deren Tageslimits.')) return;
+    }
+    try {
+      const r = await api<{ results: Array<{ title: string; ok: boolean; error?: string }> }>('/media/bulk', { method: 'POST', body: { action, ids } });
+      const bad = r.results.filter((x) => !x.ok);
+      toast(
+        `${r.results.length - bad.length} von ${r.results.length} erledigt` + (bad.length > 0 ? '. Fehler: ' + bad.slice(0, 2).map((b) => `${b.title}: ${b.error ?? ''}`).join('; ') : ''),
+        bad.length > 0,
+      );
+      setTick((t) => t + 1);
+    } catch (e) {
+      toast((e as Error).message, true);
+    }
+  };
+
+  const Check = ({ it }: { it: any }) => (
+    <input type='checkbox' checked={sel.has(it.id)} onChange={() => toggle(it)} aria-label={it.title + ' auswählen'} />
+  );
 
   return (
     <div>
@@ -116,6 +177,13 @@ export default function Catalog() {
           </>
         }
         lead={data ? data.total.toLocaleString('de-DE') + ' Titel passen zu den Filtern.' : 'Lade …'}
+        aside={
+          write ? (
+            <button onClick={() => setAddOpen(true)}>
+              <Glyph n='plus' /> Titel hinzufügen
+            </button>
+          ) : undefined
+        }
       />
       <div className='filters'>
         <input placeholder='Suchen …' value={f.q} onChange={(e) => set({ q: e.target.value })} />
@@ -174,17 +242,27 @@ export default function Catalog() {
             <Icon name='list' size={16} /> Liste
           </button>
         </span>
+        {write && data && data.items.length > 0 && (
+          <button className='ghost' onClick={togglePage}>
+            {pageAll ? 'Seite abwählen' : 'Seite auswählen'}
+          </button>
+        )}
       </div>
 
       {err && <div className='err'>{err}</div>}
       {data && data.total === 0 && <div className='muted'>Keine Treffer. Falls der Katalog leer ist: unter Einstellungen → System den Abgleich starten.</div>}
 
       {view === 'grid' ? (
-        <div className='posters'>
+        <div className={'posters' + (sel.size > 0 ? ' picking' : '')}>
           {data?.items.map((it) => (
-            <div className='poster' key={it.id} onClick={() => setOpen(it.id)}>
+            <div className={'poster' + (sel.has(it.id) ? ' picked' : '')} key={it.id} onClick={() => setOpen(it.id)}>
               <div className='img'>
                 <span className='kind'>{it.kind === 'movie' ? 'Film' : 'Serie'}</span>
+                {write && (
+                  <label className='selbox' onClick={(e) => e.stopPropagation()}>
+                    <Check it={it} />
+                  </label>
+                )}
                 {it.poster ? <img loading='lazy' src={'/api/v1/media/' + it.id + '/image?w=300'} alt='' /> : <span>Kein Bild</span>}
               </div>
               <div className='meta'>
@@ -206,6 +284,11 @@ export default function Catalog() {
             <table className='list'>
               <thead>
                 <tr>
+                  {write && (
+                    <th className='sel'>
+                      <input type='checkbox' checked={pageAll} onChange={togglePage} aria-label='Seite auswählen' />
+                    </th>
+                  )}
                   <th className='thumb' />
                   <th>Titel</th>
                   <th>Art</th>
@@ -220,7 +303,12 @@ export default function Catalog() {
               </thead>
               <tbody>
                 {data.items.map((it) => (
-                  <tr key={it.id} onClick={() => setOpen(it.id)}>
+                  <tr key={it.id} className={sel.has(it.id) ? 'picked' : ''} onClick={() => setOpen(it.id)}>
+                    {write && (
+                      <td className='sel' onClick={(e) => e.stopPropagation()}>
+                        <Check it={it} />
+                      </td>
+                    )}
                     <td className='thumb'>
                       <div className='ph'>{it.poster && <img loading='lazy' src={'/api/v1/media/' + it.id + '/image?w=80'} alt='' />}</div>
                     </td>
@@ -257,12 +345,49 @@ export default function Catalog() {
         </div>
       )}
 
-      {open !== null && <Detail id={open} onClose={() => setOpen(null)} />}
+      {write && sel.size > 0 && open === null && (
+        <div className='selbar'>
+          <b>{sel.size} ausgewählt</b>
+          <span className='muted small'>{fmtBytes(selTotal)}</span>
+          <button className='ghost' onClick={() => setSel(new Map())}>
+            Aufheben
+          </button>
+          <span className='sp' />
+          <button className='ghost' onClick={() => void bulk('search')}>
+            Suche starten
+          </button>
+          <button className='ghost' onClick={() => void bulk('monitor')}>
+            Überwachen
+          </button>
+          <button className='ghost' onClick={() => void bulk('unmonitor')}>
+            Nicht überwachen
+          </button>
+          {admin && (
+            <button className='danger' onClick={() => setDelItems([...sel.values()])}>
+              <Glyph n='trash' /> Löschen …
+            </button>
+          )}
+        </div>
+      )}
+
+      {open !== null && <Detail id={open} me={me} onClose={() => setOpen(null)} onChanged={() => setTick((t) => t + 1)} onDelete={(it) => setDelItems([it])} />}
+      {addOpen && <AddDialog onClose={() => setAddOpen(false)} onAdded={() => setTimeout(() => setTick((t) => t + 1), 8000)} />}
+      {delItems && (
+        <DeleteDialog
+          items={delItems}
+          onClose={() => setDelItems(null)}
+          onDone={() => {
+            setSel(new Map());
+            setOpen(null);
+            setTick((t) => t + 1);
+          }}
+        />
+      )}
     </div>
   );
 }
 
-function Detail({ id, onClose }: { id: number; onClose: () => void }) {
+function Detail({ id, me, onClose, onChanged, onDelete }: { id: number; me: Me; onClose: () => void; onChanged: () => void; onDelete: (it: SelItem) => void }) {
   const [d, setD] = useState<any>(null);
   useEffect(() => {
     api('/media/' + id)
@@ -321,6 +446,26 @@ function Detail({ id, onClose }: { id: number; onClose: () => void }) {
               <div>Hinzugefügt: {fmtDate(d.addedAt)}</div>
               {d.path && <div className='muted mono'>{d.path}</div>}
             </div>
+            {(canWrite(me.role) || me.role === 'admin') && (
+              <ArrPanel
+                d={d}
+                role={me.role}
+                onChanged={onChanged}
+                onDelete={() =>
+                  onDelete({
+                    id: d.id,
+                    title: d.title,
+                    kind: d.kind,
+                    year: d.year ?? null,
+                    sizeBytes: d.sizeBytes ?? null,
+                    playCount: d.playCount ?? 0,
+                    viewers: d.viewers ?? 0,
+                    managed: !!d.managed,
+                    systems: d.systems ?? {},
+                  })
+                }
+              />
+            )}
             <div>
               <h3>
                 Abrufe ({d.playCount} insgesamt, {d.viewers} Zuschauer)

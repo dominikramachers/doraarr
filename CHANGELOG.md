@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **Löschen** (nur Admin) mit Bestätigungs-Popup und **Mehrfachauswahl** im Katalog (Raster und Liste, „Seite auswählen“, Auswahlleiste). Ablauf je Titel: Downloads aus der Warteschlange und SABnzbd entfernen, Radarr/Sonarr (Dateien und Eintrag, auf Wunsch Ausschlussliste), Seerr (Eintrag, Titel wieder anfragbar), Jellyfin (Bibliothekseintrag), danach **Prüfung** in jedem System. Fortschritt je Titel mit Schritten, Abbrechen und „Erneut versuchen“. Ab fünf Titeln oder bei ganzen Serien muss LÖSCHEN eingetippt werden. Titel, die nur in Jellyfin liegen, werden nur mit ausdrücklicher Option direkt über Jellyfin gelöscht.
+- **Titel hinzufügen**: Suche nach Filmen (Radarr) und Serien (Sonarr) mit Cover, Qualitätsprofil und Medienordner wählbar, auf Wunsch sofort suchen.
+- **Suche starten** für Film, ganze Serie, Staffel oder einzelne Folge; im Katalog auch für mehrere Titel (bis 25).
+- **Interaktive Suche** im Popup: Releases der Indexer mit Qualität, Sprache, Größe, Alter, Punkten und Ablehnungsgründen, sortier- und filterbar; ein Klick übergibt das Release an den Downloader (abgelehnte nur nach Rückfrage).
+- **Überwachung** umschaltbar für Film, Serie, Staffel und Folge, auch für mehrere Titel. Beim Ausschalten werden passende Downloads aus der Warteschlange genommen.
+- **Downloads**: jeder Eintrag lässt sich aus den Downloads nehmen (nicht mehr überwachen, nur entfernen oder Release sperren und neu suchen). Bei Serien für die ganze Serie oder je Folge.
+- Im Detail eines Titels: Aktionen mit Staffeln und Folgen (Status, Überwachung, Suche).
 - Neue Seiten in der Seitenleiste: **Downloads** (Kennzahlen, Warteschlange mit Serien je Serie und aufklappbaren Folgen, zuletzt abgeschlossen, gesperrte Indexer; aktualisiert alle 5 Sekunden) und **Views** (Abrufe gesamt, nie gesehen, Nutzer, meist gesehen, zuletzt gesehen, größte nie gesehene Titel, Verweise in den Katalog nach Abrufen sortiert).
 - Übersicht verschlankt: Kachel „Speicher frei“ entfernt (Warnung bei wenig Platz bleibt unter Handlungsbedarf), Downloads und Nutzungslisten ausgelagert. Es bleiben Kennzahlen, Handlungsbedarf neben den offenen Anfragen, Zuwachs, Genres, zuletzt hinzugefügt, überwacht ohne Datei, Komponenten und Unstimmigkeiten. Die Kacheln „Nie gesehen“ und „Downloads“ führen auf die neuen Seiten.
 - Cover: Titel, die nicht in Jellyfin liegen (z. B. „Überwacht, aber noch ohne Datei“), bekommen ihr Bild jetzt von Radarr bzw. Sonarr (`/api/v3/mediacover/<id>/poster-<höhe>.jpg`). Das gilt auch für den Katalog.
