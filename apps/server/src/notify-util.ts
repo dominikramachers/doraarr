@@ -8,6 +8,7 @@ export const EVENTS = {
   'component.down': 'Dienst nicht erreichbar',
   'sync.failed': 'Katalogabgleich fehlgeschlagen',
   'update.available': 'Neue Version verfügbar',
+  'cleanup.found': 'Aufräum-Regel hat neue Treffer',
 } as const;
 
 export type EventId = keyof typeof EVENTS;
