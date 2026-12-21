@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Abgleich**: Der Jellyfin-Abruf blendet Filme, die in einer Sammlung liegen (z. B. Insidious, Transformers, Jumanji, Hitman, Fall), nicht mehr aus (`collapseBoxSetItems=false`). Diese Filme fehlten bisher im Katalog, in den Abrufzahlen und in „Nie gesehen“, und ihre Seerr-Einträge wurden fälschlich als „verfügbar, obwohl keine Datei existiert“ gemeldet.
+
 ## 0.0.5
 
 - **Anfragen**: neue Seite in der Seitenleiste. Seerr-Anfragen nach Status filtern (offen, genehmigt, in Bearbeitung, abgeschlossen, fehlgeschlagen, abgelehnt, alle) mit Cover, Anfragendem und Staffeln. **Genehmigen** und **Ablehnen** einzeln oder per Mehrfachauswahl, abgelehnte Anfragen lassen sich nachträglich genehmigen, fehlgeschlagene erneut senden.
