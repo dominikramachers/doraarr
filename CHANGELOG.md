@@ -9,13 +9,10 @@
 ## 0.0.7
 
 - **Anmeldung über Jellyfin und Microsoft Entra (Phase 4)**: Beide Wege sind ab Werk aus. Im neuen Reiter **Anmeldung** der Einstellungen führt ein Assistent Schritt für Schritt durch Einrichtung, Test und Einschalten. Einschalten geht erst nach gelungenem Test; ändert sich danach etwas Wesentliches (Zugangsdaten, Adresse), ist die Anmeldung wieder aus, bis erneut getestet wurde. Die Anmeldung mit Benutzername und Passwort bleibt immer als Notzugang bestehen.
-- **Jellyfin-Anmeldung**: Benutzer melden sich mit ihren vorhandenen Jellyfin-Daten an. Admins wählen Jellyfin-Benutzer in einer Liste aus und vergeben die Rolle. Jellyfin-Administratoren können wahlweise automatisch DORAarr-Admin werden. Passwörter und Jellyfin-Tokens werden nicht gespeichert.
-- **Microsoft Entra**: Der Assistent liefert die Redirect-URI zum Kopieren, beschreibt App-Registrierung, Geheimnis und Token-Ansprüche und führt eine echte Probe-Anmeldung durch. Es gibt zwei Freigabemodelle: einzelne E-Mail-Adressen oder das ganze Verzeichnis mit Standardrolle. Das Client-Geheimnis wird verschlüsselt gespeichert und nie wieder ausgegeben.
-- **Anmeldeseite**: Zeigt nur aktivierte Wege. Lokal und Jellyfin sind als Umschalter im Formular, Microsoft ist ein eigener Knopf. Fehler des Microsoft-Rücksprungs werden auf der Seite angezeigt.
-- **Benutzerverwaltung**: Freigegebene Jellyfin- und Microsoft-Konten stehen zusammen mit den lokalen Benutzern in einer Liste. Rolle ändern und Freigabe entfernen sind möglich; der letzte aktive Admin ist geschützt.
-- **Sicherheit**: Zustände und Nonces für OIDC sind kurzlebig und einmalig, ID-Tokens werden gegen Microsofts Signaturschlüssel und Pflicht-Claims geprüft, Fehlversuche werden begrenzt, Cookies bleiben HttpOnly/SameSite=Lax/Secure. SSO-Änderungen stehen im Audit-Log.
-- **Dokumentation**: Einrichtung und Prüfplan stehen in `docs/AUTH.md`.
-- **Katalog**: „anzeigen“ in der Warnung „Seerr verfügbar ohne Datei“ und in „Unstimmigkeiten“ öffnet jetzt direkt die gefilterte Übersicht der betroffenen Titel. Im Detail stehen TMDB- und Seerr-Nummer.
+  - **Jellyfin**: Es kommen nur freigegebene Jellyfin-Benutzer hinein (Auswahl aus der Jellyfin-Benutzerliste, mit Rolle). Optional werden Jellyfin-Administratoren automatisch als Admin zugelassen. Das Passwort prüft Jellyfin, DORAarr speichert keines. Auf der Anmeldeseite erscheint die Auswahl „DORAarr-Konto / Jellyfin-Konto“.
+  - **Microsoft Entra**: Anmeldung mit Authorization-Code-Ablauf, PKCE, Client-Geheimnis und signaturgeprüftem ID-Token (nur ein Mandant). Der Assistent erklärt die App-Registrierung in Entra mit kopierbarer Umleitungs-URI, prüft per Probe-Anmeldung und lässt entweder nur freigegebene Konten (Anmeldeadresse) oder alle Konten des Verzeichnisses zu (neue Konten nie als Admin). Auf der Anmeldeseite erscheint „Mit Microsoft anmelden“.
+  - Details: `docs/PHASE4.md`.
+- **Katalog**: neuer Filter „Seerr „verfügbar“ ohne Datei“ (`scope=stale`). Die Warnung „Seerr-Einträge stehen auf verfügbar, obwohl keine Datei existiert“ und die Zahl unter „Unstimmigkeiten“ führen jetzt mit „anzeigen“ direkt auf diese Liste. Der Filter nutzt dieselbe Bedingung wie die Zählung, Liste und Zahl stimmen also überein. Im Detail eines Titels stehen jetzt TMDB- und Seerr-Nummer (für „Daten löschen“ in Seerr).
 
 ## 0.0.6
 
@@ -23,33 +20,48 @@
 
 ## 0.0.5
 
-- **Phase 3 – Anfragen**: Eigene Seite mit Filtern für offen, genehmigt, in Bearbeitung, abgeschlossen, fehlgeschlagen und abgelehnt. Genehmigen und Ablehnen einzeln oder gesammelt; abgelehnte Anfragen lassen sich später genehmigen, fehlgeschlagene erneut senden.
-- **Phase 3 – Queue**: Serien-Downloads werden in Serie, Staffel, Staffelpaket und Folge gegliedert. Ein Aufklapper zeigt Release, Status, Indexer, Downloader, Qualität, Sprache, Größe, Punkte, Zeiten und Meldungen. Entfernen ist je Serie, Staffel, Paket oder Folge möglich.
-- **Phase 3 – Übernehmen**: Titel, die nur in Jellyfin liegen, lassen sich in Radarr oder Sonarr übernehmen. DORAarr zeigt dabei auf den bestehenden Ordner; Dateien werden weder verschoben noch neu geladen. Standard ist „nicht überwachen“.
-- **Phase 3 – Teil-Löschen**: Admins können einzelne Staffeln oder Folgen auswählen. DORAarr entfernt dazugehörige Downloads, setzt sie auf nicht überwacht, löscht die gewählten Dateien in Sonarr, bereinigt Jellyfin und prüft das Ergebnis. Die Serie bleibt bestehen.
-- **Dokumentation**: Geprüfte Endpunkte, Testfälle und Einschränkungen stehen in `docs/PHASE3.md`.
+- **Anfragen**: neue Seite in der Seitenleiste. Seerr-Anfragen nach Status filtern (offen, genehmigt, in Bearbeitung, abgeschlossen, fehlgeschlagen, abgelehnt, alle) mit Cover, Anfragendem und Staffeln. **Genehmigen** und **Ablehnen** einzeln oder per Mehrfachauswahl, abgelehnte Anfragen lassen sich nachträglich genehmigen, fehlgeschlagene erneut senden.
+- **Downloads mit Einzelheiten**: Serien sind jetzt in Serie, Staffel und Download gegliedert (ein Staffelpaket ist ein Download mit allen Folgen). Je Download: Release, Status, Indexer, Downloader, Qualität, Sprache, Punkte, Größe, Zeiten und Meldungen von Radarr/Sonarr. Aus den Downloads nehmen geht für Serie, Staffel, Paket und Folge.
+- **Übernehmen**: Titel, die nur in Jellyfin liegen, lassen sich in Radarr oder Sonarr anlegen (einzeln im Detail oder per Mehrfachauswahl im Katalog). Der Eintrag zeigt auf den bestehenden Ordner, Dateien werden nicht verschoben, umbenannt oder neu geladen. Filme prüft DORAarr auf erkannte Datei und macht sonst alles rückgängig. Danach lässt sich der Titel korrekt löschen.
+- **Teilweise löschen** (nur Admin): einzelne Staffeln oder Folgen einer Serie. Ablauf: Downloads entfernen, nicht mehr überwachen, Dateien in Sonarr löschen, Jellyfin bereinigen, Seerr-Eintrag zurücksetzen, Prüfung. Die Serie bleibt bestehen.
+- Neue Pfadzuordnung für Übernehmen: `ADOPT_JELLYFIN_ROOT` (Standard `/jellyfin/media`) und `ADOPT_ARR_ROOT` (Standard `/data`).
+- Handy: Die untere Leiste passt mit sechs Einträgen.
 
 ## 0.0.4
 
-- **Oberfläche**: Eigene Seiten für Downloads und Abrufe. Die Startseite ist kompakter; Abruf- und Speicherdetails wurden von dort entfernt.
-- **Katalog**: Fehlende Jellyfin-Cover werden über Radarr oder Sonarr nachgeladen.
-- **Aktionen**: Titel löschen (nur Admin), hinzufügen, neu suchen, interaktive Suche, Überwachung einzeln oder gesammelt sowie Queue-Einträge mit drei Modi entfernen.
-- **Dokumentation**: Geprüfte Endpunkte und Einschränkungen stehen in `docs/ACTIONS.md`.
+- **Löschen** (nur Admin) mit Bestätigungs-Popup und **Mehrfachauswahl** im Katalog (Raster und Liste, „Seite auswählen“, Auswahlleiste). Ablauf je Titel: Downloads aus der Warteschlange und SABnzbd entfernen, Radarr/Sonarr (Dateien und Eintrag, auf Wunsch Ausschlussliste), Seerr (Eintrag, Titel wieder anfragbar), Jellyfin (Bibliothekseintrag), danach **Prüfung** in jedem System. Fortschritt je Titel mit Schritten, Abbrechen und „Erneut versuchen“. Ab fünf Titeln oder bei ganzen Serien muss LÖSCHEN eingetippt werden. Titel, die nur in Jellyfin liegen, werden nur mit ausdrücklicher Option direkt über Jellyfin gelöscht.
+- **Titel hinzufügen**: Suche nach Filmen (Radarr) und Serien (Sonarr) mit Cover, Qualitätsprofil und Medienordner wählbar, auf Wunsch sofort suchen.
+- **Suche starten** für Film, ganze Serie, Staffel oder einzelne Folge; im Katalog auch für mehrere Titel (bis 25).
+- **Interaktive Suche** im Popup: Releases der Indexer mit Qualität, Sprache, Größe, Alter, Punkten und Ablehnungsgründen, sortier- und filterbar; ein Klick übergibt das Release an den Downloader (abgelehnte nur nach Rückfrage).
+- **Überwachung** umschaltbar für Film, Serie, Staffel und Folge, auch für mehrere Titel. Beim Ausschalten werden passende Downloads aus der Warteschlange genommen.
+- **Downloads**: jeder Eintrag lässt sich aus den Downloads nehmen (nicht mehr überwachen, nur entfernen oder Release sperren und neu suchen). Bei Serien für die ganze Serie oder je Folge.
+- Im Detail eines Titels: Aktionen mit Staffeln und Folgen (Status, Überwachung, Suche).
+- Neue Seiten in der Seitenleiste: **Downloads** (Kennzahlen, Warteschlange mit Serien je Serie und aufklappbaren Folgen, zuletzt abgeschlossen, gesperrte Indexer; aktualisiert alle 5 Sekunden) und **Views** (Abrufe gesamt, nie gesehen, Nutzer, meist gesehen, zuletzt gesehen, größte nie gesehene Titel, Verweise in den Katalog nach Abrufen sortiert).
+- Übersicht verschlankt: Kachel „Speicher frei“ entfernt (Warnung bei wenig Platz bleibt unter Handlungsbedarf), Downloads und Nutzungslisten ausgelagert. Es bleiben Kennzahlen, Handlungsbedarf neben den offenen Anfragen, Zuwachs, Genres, zuletzt hinzugefügt, überwacht ohne Datei, Komponenten und Unstimmigkeiten. Die Kacheln „Nie gesehen“ und „Downloads“ führen auf die neuen Seiten.
+- Cover: Titel, die nicht in Jellyfin liegen (z. B. „Überwacht, aber noch ohne Datei“), bekommen ihr Bild jetzt von Radarr bzw. Sonarr (`/api/v3/mediacover/<id>/poster-<höhe>.jpg`). Das gilt auch für den Katalog.
+- Handy: Die untere Leiste passt jetzt auch mit fünf Einträgen.
 
 ## 0.0.3
 
-- **API**: Schreibende JSON-Endpunkte akzeptieren jetzt auch Anfragen ohne Body.
-- **Release**: Das Release-Skript legt den Abschnitt `Unreleased` nach einem Release automatisch neu an.
+- Release-Skript legt nach jedem Release automatisch wieder einen `Unreleased`-Abschnitt an.
 
 ## 0.0.2
 
-- **Oberfläche**: Der Katalog nutzt einen Zwischenspeicher mit Detailansicht, Filterung, Sortierung, Mehrfachauswahl und fehlertoleranten Covern.
-- **Abgleich**: Radarr, Sonarr, Seerr und Jellyfin werden alle 60 Minuten zusammengeführt; Zuordnung über TMDB- und TVDB-IDs.
-- **Speicher und Nutzer**: Belegung der Medienpfade, Abrufe und „Nie gesehen“ stammen aus Jellyfin-Nutzerdaten und dem Playback-Reporting-Plugin.
-- **Monitor-API**: Token mit dem Bereich `monitor` liefern `/api/v1/monitor/summary`, Detailinformationen und den Prometheus-Endpunkt `/metrics`; die API deckt Dienste, Queue, Indexer, Speicher, Abgleich, Katalog und Update ab.
-- **Selbst-Update**: Lädt das neueste GHCR-Abbild, legt eine Sicherung an, startet neu und führt bei Fehlern automatisch ein Rollback aus. Der Updater ist ein eigener Container und hat als einziger den Docker-Socket.
-- **Sicherheit**: Setup, Sitzungen, Rollen, Audit-Log und verschlüsselte Konnektor-Schlüssel.
+- Oberfläche komplett neu gestaltet: Kino-Look mit Seitenleiste (auf dem Handy untere Leiste), warmem Projektorlicht, Serifenschrift für Titel und Zahlen, Kennzahlen als Eintrittskarten, Aussteuerungs-Balken, Filmkorn und Filmperforation. Neue Anmeldeseite.
+- Einstellungen neu aufgebaut: Seitenwahl mit Symbolen, Konnektoren als Karten mit Dienst-Logo, Statuslicht, Version und Antwortzeit, Schalter statt Häkchen, Benutzer mit Avataren und Rollenwahl, Tokens mit Kopierfunktion, System mit großer Versionsanzeige und Wahl des Update-Modus als Karten.
+- Logos von Radarr, Sonarr, Prowlarr, SABnzbd, Seerr und Jellyfin bei den Konnektoren, in der Übersicht (Status im Seitenkopf, Komponenten) und im Katalog (beteiligte Systeme).
+- Übersicht neu: Kennzahlen (Filme, Serien, nie gesehen, freier Speicher, Downloads, offene Anfragen), Handlungsbedarf (Komponenten, gesperrte Indexer, Downloads mit Problem, Speicher, Abgleich, Update), laufende Downloads aus Radarr, Sonarr und SABnzbd (bei Serien je Serie mit aufklappbaren Folgen), offene Seerr-Anfragen, Zuwachs je Monat, Genres, Nutzerstatistik sowie Listen „Größte nie gesehene Titel“, „Meist gesehen“, „Zuletzt gesehen“, „Zuletzt hinzugefügt“ und „Überwacht, aber noch ohne Datei“. Die Kacheln verweisen mit passenden Filtern in den Katalog.
+- Katalog: Filter lassen sich über die Adresse vorgeben (z. B. `#/katalog?played=never&sort=size&dir=desc`).
+- Abgleich: Serien, die Sonarr nicht verwaltet, bekommen ihre Größe aus den Folgendateien in Jellyfin.
+- Katalog: Umschalter zwischen Raster und Liste (die Auswahl wird im Browser gemerkt). Die Liste zeigt Cover, Art, Jahr, Genres, Größe, Abrufe, Seerr-Status und die beteiligten Systeme.
+- Oberfläche: Pfeil in den Auswahlfeldern sitzt jetzt mit Abstand zum Rand.
 
 ## 0.0.1
 
-- Erste Version: Fastify-API, React-Oberfläche, Docker-Abbild und Release-Workflow.
+- Erstes Gerüst (Phase 0 und Beginn Phase 1): Fastify-Server mit SQLite, lokale Anmeldung (Rollen Admin, Verwalter, Betrachter), API-Tokens, Audit-Log.
+- Konnektoren für Radarr, Sonarr, Prowlarr, SABnzbd, Seerr und Jellyfin mit Verbindungstest. Zugangsdaten liegen verschlüsselt (AES-256-GCM) in der Datenbank.
+- Monitoring-API für Zabbix und Prometheus: `/api/v1/monitor/summary`, `/api/v1/monitor/components`, `/metrics`, `/healthz`.
+- Katalog (lesend): Jellyfin, Radarr, Sonarr und Seerr werden zusammengeführt (Suche, Filter, Sortierung, Cover, Abrufe je Nutzer aus den Jellyfin-Nutzerdaten).
+- Selbst-Update: Prüfung auf neue GitHub-Releases, Installation über den separaten Updater-Container mit Datenbanksicherung und Zurücksetzen bei Fehlern.
+- Oberfläche (React) mit Übersicht, Katalog und Einstellungen.
+- Release-Workflow (Version eintragen, Docker-Image nach GHCR, GitHub-Release).
