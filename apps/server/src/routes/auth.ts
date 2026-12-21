@@ -1,4 +1,5 @@
 import type { FastifyInstance } from 'fastify';
+import { accountOf, accountRoutes } from '../account.js';
 import { config } from '../config.js';
 import { audit } from '../audit.js';
 import { COOKIE, SESSION_MS, deleteSession, loginLocal, setPassword, userById } from '../auth.js';
@@ -9,6 +10,7 @@ import { ssoRoutes } from './sso.js';
 
 export async function authRoutes(app: FastifyInstance): Promise<void> {
   await app.register(ssoRoutes);
+  await app.register(accountRoutes);
 
   app.get('/api/v1/auth/providers', { config: { perm: 'public' } }, async () => providers());
 
@@ -55,6 +57,10 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
   app.post('/api/v1/auth/password', { config: { perm: 'read' } }, async (req, reply) => {
     const p = req.principal;
     if (!p || p.kind !== 'user') return reply.code(400).send({ error: 'Nur für angemeldete Benutzer' });
+    const kind = accountOf(p.id).kind;
+    if (kind !== 'local') {
+      return reply.code(400).send({ error: kind === 'jellyfin' ? 'Das Passwort dieses Kontos verwaltet Jellyfin. Bitte dort ändern.' : 'Das Passwort dieses Kontos verwaltet Microsoft. Bitte dort ändern.' });
+    }
     const b = (req.body ?? {}) as Record<string, unknown>;
     const current = typeof b.current === 'string' ? b.current : '';
     const next = typeof b.next === 'string' ? b.next : '';
