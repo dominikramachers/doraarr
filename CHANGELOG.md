@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.0.6
+
 - **Abgleich**: Der Jellyfin-Abruf blendet Filme, die in einer Sammlung liegen (z. B. Insidious, Transformers, Jumanji, Hitman, Fall), nicht mehr aus (`collapseBoxSetItems=false`). Diese Filme fehlten bisher im Katalog, in den Abrufzahlen und in „Nie gesehen“, und ihre Seerr-Einträge wurden fälschlich als „verfügbar, obwohl keine Datei existiert“ gemeldet.
 
 ## 0.0.5
