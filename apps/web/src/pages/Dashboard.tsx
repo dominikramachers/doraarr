@@ -45,7 +45,7 @@ function buildTodos(s: any, d: any, l: any, upd: any, admin: boolean): Todo[] {
       level: 'warn',
       text: (
         <>
-          {s.issues.seerrStale === 1 ? 'Ein Seerr-Eintrag steht' : `${s.issues.seerrStale} Seerr-Einträge stehen`} auf „verügbar“, obwohl keine Datei existiert:{' '}
+          {s.issues.seerrStale === 1 ? 'Ein Seerr-Eintrag steht' : `${s.issues.seerrStale} Seerr-Einträge stehen`} auf „verfügbar“, obwohl keine Datei existiert:{' '}
           <a href={catalog('scope=stale')}>anzeigen</a>
         </>
       ),
@@ -308,7 +308,7 @@ export default function Dashboard({ me }: { me: Me }) {
                 Nur in Seerr: <a href={catalog('scope=orphans')}>{s.issues.seerrOnly}</a>
               </div>
               <div className='small'>
-                Seerr „verügbar“ ohne Datei: <a href={catalog('scope=stale')}>{s.issues.seerrStale}</a>
+                Seerr „verfügbar“ ohne Datei: <a href={catalog('scope=stale')}>{s.issues.seerrStale}</a>
               </div>
             </>
           ) : (

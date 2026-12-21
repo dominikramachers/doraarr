@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **Hygiene mit zwei Reitern**: **Befunde** (die bisherige Diagnose) und **Aufräumen**. Der Menüpunkt „Aufräumen“ entfällt, alte Links führen in den Reiter. „Nie gesehen“ bleibt als Liste in Views (mit Verweis „Als Aufräum-Regel“).
+- **Seerr-Altlasten (Befunde)**: Die 935 „leeren Seerr-Einträge“ waren Titel, die Seerr als „gelöscht“ (Status 7) oder „unbekannt“ (Status 1) führt, also der Normalzustand nach dem Löschen in Jellyfin. Sie stehen jetzt in einer eigenen ruhigen Karte „Seerr-Altlasten“ und in keiner Warnung. Zurücksetzen ist optional: **Vorschau prüfen** (prüft jeden Eintrag, ändert nichts), Bestätigung, dann in kleinen Schritten mit Fortschritt. Titel mit Anfragen werden übersprungen. Der Status „gelöscht“ hieß in der Anzeige fälschlich „6“; Seerr führt ihn als 7 (6 = blockiert).
+- **Aufräumen mit Filtern, Vorschau und Regeln**: Filter nach Art, Tagen im Bestand, Größe, Bewertung (höchstens), Abrufen (höchstens, 0 = nie gesehen), „nicht gesehen seit“, verwaltet und überwacht. Die Vorschau zeigt Treffer, Summe in GB und die Liste; einzelne Titel lassen sich abwählen. Vorlagen: Nie gesehen und alt, Schlecht bewertet und nie gesehen, Speicherfresser, Serien lange nicht gesehen, eigener Filter. Gelöscht wird nie von selbst, nur über das bekannte Lösch-Popup (Admin). Filter lassen sich als **Regel** speichern; eine Regel kann **wöchentlich** prüfen und meldet über die Benachrichtigungen nur Titel, die seit der letzten Prüfung neu dazukamen (neues Ereignis „Aufräum-Regel hat neue Treffer“). Neu: `GET /api/v1/cleanup/preview`, `GET/POST /api/v1/cleanup/rules`, `DELETE /api/v1/cleanup/rules/:id`.
+- **Kalender**: Neuer Schalter „kommende Titel aus Seerr (TMDB)“ zeigt kommende Filme und Serien, die es bei uns noch nicht gibt (`discover/movies|tv/upcoming`), markiert als „nicht bei uns“ oder „angefragt“. Admins können sie mit **Anfragen** und Bestätigung über Seerr anfragen (Seerr genehmigt für Admins sofort). Neu: `POST /api/v1/calendar/request`. Cover gibt es für diese Titel nicht, weil die Oberfläche keine fremden Bilder lädt.
+- **Übersicht**: Die Begrüßung lautet nur noch „Guten Abend“ (bzw. Morgen, Tag, Nacht), ohne Namen.
+- **Knopf „Neu laden“**: Das Symbol sitzt jetzt auf einer Linie mit dem Text und mittig. Das gilt für alle Knöpfe mit Symbol.
+
 ## 0.0.9
 
 - **Löschvorschläge (Phase 5, Schritt 3)**: neue Seite **Aufräumen**. Sie listet Titel, die nie gesehen wurden und länger als 90 Tage, 180 Tage, 1 oder 2 Jahre im Bestand liegen, die größten zuerst, mit der Summe des Platzes, den sie belegen. Titel mit offener oder laufender Seerr-Anfrage fehlen. DORAarr löscht nie von selbst: Die Auswahl öffnet das bekannte Lösch-Popup (nur Admin).
