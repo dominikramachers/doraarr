@@ -49,7 +49,8 @@ function toItem(r: MediaRow) {
     playCount: r.play_count,
     viewers: r.viewers,
     lastPlayed: r.last_played,
-    poster: !!r.jf_id,
+    // Cover gibt es über Jellyfin oder, wenn der Titel dort fehlt, über Radarr bzw. Sonarr
+    poster: !!(r.jf_id || r.radarr_id || r.sonarr_id),
     systems: { jellyfin: !!r.jf_id, radarr: !!r.radarr_id, sonarr: !!r.sonarr_id, seerr: !!r.seerr_id },
   };
 }
@@ -64,6 +65,33 @@ const SORTS: Record<string, string> = {
   last: 'last_played',
   viewers: 'viewers',
 };
+
+interface ImageSource {
+  url: string;
+  headers: Record<string, string>;
+}
+
+/** Mögliche Cover-Quellen eines Titels in der Reihenfolge, in der sie versucht werden. */
+function imageSources(r: { jf_id: string | null; radarr_id: number | null; sonarr_id: number | null }, w: number): ImageSource[] {
+  const out: ImageSource[] = [];
+  const jf = loadConnector('jellyfin');
+  if (r.jf_id && jf?.enabled && jf.apiKey) {
+    out.push({
+      url: `${stripSlash(jf.baseUrl)}/Items/${encodeURIComponent(r.jf_id)}/Images/Primary?maxWidth=${w}&quality=80`,
+      headers: { Authorization: `MediaBrowser Token="${jf.apiKey}"` },
+    });
+  }
+  // Radarr und Sonarr liefern ihre Cover unter /api/v3/mediacover/<id>/poster-<Höhe>.jpg (mit API-Schlüssel).
+  // Der Pfad /MediaCover/... ohne /api leitet nur auf die Anmeldeseite um.
+  const arr = r.radarr_id ? ([\'radarr\', r.radarr_id] as const) : r.sonarr_id ? ([\'sonarr\', r.sonarr_id] as const) : null;
+  const c = arr ? loadConnector(arr[0]) : undefined;
+  if (arr && c?.enabled && c.apiKey) {
+    for (const h of w > 250 ? [500, 250] : [250]) {
+      out.push({ url: `${stripSlash(c.baseUrl)}/api/v3/mediacover/${arr[1]}/poster-${h}.jpg`, headers: { 'X-Api-Key': c.apiKey } });
+    }
+  }
+  return out;
+}
 
 export async function mediaRoutes(app: FastifyInstance): Promise<void> {
   app.get('/api/v1/media', { config: { perm: 'read' } }, async (req) => {
@@ -129,22 +157,24 @@ export async function mediaRoutes(app: FastifyInstance): Promise<void> {
     };
   });
 
-  /** Cover über Jellyfin, damit der Browser keine fremden Adressen aufruft. */
+  /** Cover über unseren Server, damit der Browser keine fremden Adressen aufruft. Jellyfin zuerst, dann Radarr/Sonarr. */
   app.get('/api/v1/media/:id/image', { config: { perm: 'read' } }, async (req, reply) => {
     const id = Number((req.params as { id: string }).id);
     const w = Math.min(Math.max(Number((req.query as { w?: string }).w) || 300, 50), 1000);
-    const r = get<{ jf_id: string | null }>('SELECT jf_id FROM media WHERE id = ?', id);
-    const c = loadConnector('jellyfin');
-    if (!r?.jf_id || !c || !c.enabled || !c.apiKey) return reply.code(404).send({ error: 'Kein Bild' });
-    const url = `${stripSlash(c.baseUrl)}/Items/${encodeURIComponent(r.jf_id)}/Images/Primary?maxWidth=${w}&quality=80`;
-    try {
-      const res = await fetch(url, { headers: { Authorization: `MediaBrowser Token="${c.apiKey}"` }, signal: AbortSignal.timeout(15_000) });
-      if (!res.ok) return reply.code(404).send({ error: 'Kein Bild' });
-      reply.header('Content-Type', res.headers.get('content-type') ?? 'image/jpeg');
-      reply.header('Cache-Control', 'private, max-age=86400');
-      return reply.send(Buffer.from(await res.arrayBuffer()));
-    } catch {
-      return reply.code(502).send({ error: 'Jellyfin nicht erreichbar' });
+    const r = get<{ jf_id: string | null; radarr_id: number | null; sonarr_id: number | null }>('SELECT jf_id, radarr_id, sonarr_id FROM media WHERE id = ?', id);
+    if (!r) return reply.code(404).send({ error: 'Kein Bild' });
+    let unreachable = false;
+    for (const src of imageSources(r, w)) {
+      try {
+        const res = await fetch(src.url, { headers: src.headers, signal: AbortSignal.timeout(15_000) });
+        if (!res.ok) continue;
+        reply.header('Content-Type', res.headers.get('content-type') ?? 'image/jpeg');
+        reply.header('Cache-Control', 'private, max-age=86400');
+        return reply.send(Buffer.from(await res.arrayBuffer()));
+      } catch {
+        unreachable = true;
+      }
     }
+    return unreachable ? reply.code(502).send({ error: 'Dienst nicht erreichbar' }) : reply.code(404).send({ error: 'Kein Bild' });
   });
 }
