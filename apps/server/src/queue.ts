@@ -1,4 +1,5 @@
 import { api, isReady } from './connectors/index.js';
+import { applyLive } from './sabstate.js';
 
 /**
  * Warteschlange von Radarr und Sonarr mit allen Einzelheiten.
@@ -52,7 +53,7 @@ function download(r: any) {
 }
 
 async function radarr() {
-  const recs = ((await api('radarr', '/api/v3/queue', { query: { page: 1, pageSize: 200, includeMovie: true }, timeoutMs: 30000 })).data?.records ?? []) as any[];
+  const recs = await applyLive('radarr', ((await api('radarr', '/api/v3/queue', { query: { page: 1, pageSize: 200, includeMovie: true }, timeoutMs: 30000 })).data?.records ?? []) as any[]);
   return {
     total: recs.length,
     problems: recs.filter(isProblem).length,
@@ -70,7 +71,7 @@ type Dl = ReturnType<typeof download> & {
 };
 
 async function sonarr() {
-  const recs = ((await api('sonarr', '/api/v3/queue', { query: { page: 1, pageSize: 500, includeSeries: true, includeEpisode: true }, timeoutMs: 30000 })).data?.records ?? []) as any[];
+  const recs = await applyLive('sonarr', ((await api('sonarr', '/api/v3/queue', { query: { page: 1, pageSize: 500, includeSeries: true, includeEpisode: true }, timeoutMs: 30000 })).data?.records ?? []) as any[]);
   const groups = new Map<string, { seriesId: number | null; title: string; seasons: Map<number, Map<string, Dl>> }>();
   for (const r of recs) {
     const key = String(r.seriesId ?? r.series?.id ?? r.title ?? r.id);

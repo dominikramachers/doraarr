@@ -17,6 +17,8 @@ import { hygieneRoutes } from './routes/hygiene.js';
 import { phase5Routes } from './routes/phase5.js';
 import { indexerRoutes, registerIndexerGuard } from './indexers.js';
 import { startNotifier } from './notify.js';
+import { downloadRoutes } from './routes/downloads.js';
+import { startDownloadWatch } from './downloads.js';
 import { startSyncScheduler } from './sync.js';
 import { startUpdateScheduler } from './update.js';
 
@@ -67,6 +69,7 @@ async function main(): Promise<void> {
   await app.register(hygieneRoutes);
   await app.register(phase5Routes);
   await app.register(indexerRoutes);
+  await app.register(downloadRoutes);
 
   if (existsSync(config.webDir)) {
     await app.register(fastifyStatic, { root: config.webDir });
@@ -91,6 +94,7 @@ async function main(): Promise<void> {
   startSyncScheduler();
   startUpdateScheduler();
   startNotifier();
+  startDownloadWatch();
   setInterval(purgeSessions, 3600_000);
   setTimeout(() => backup('taeglich'), 60_000);
   setInterval(() => backup('taeglich'), 24 * 3600_000);

@@ -1,0 +1,18 @@
+# Downloads
+
+## Live-Stand
+Fortschritt und Restzeit kommen direkt aus SABnzbd (`nzo_id` = `downloadId`). Ein Eintrag, den SABnzbd weder in der Warteschlange noch im Verlauf kennt, gilt als abgebrochen und wird ausgeblendet.
+
+## Grenze von 3 Versuchen
+- DORAarr schaltet in Radarr/Sonarr „Redownload Failed“ aus und sucht selbst neu.
+- Gezählt werden Fehlschläge seit dem letzten Import. Nach 3 Versuchen wird der Titel (bei Serien die Folge) nicht mehr überwacht und als Fall gelistet. Titel mit vorhandener Datei bleiben unberührt.
+- Ein Fall schließt sich bei erfolgreichem Import, wenn der Titel gelöscht wird, mit „Verwerfen“ oder wenn während eines neuen Versuchs die Überwachung ausgeschaltet wird.
+- Wird der Titel wieder überwacht, zählt die Grenze von vorn.
+
+## Monitoring
+`alerts.stopped` in `/api/v1/monitor/summary`: `id`, `app`, `title`, `state`, `attempts`, `message`.
+
+## Dienst-Updates
+Radarr, Sonarr, Prowlarr und SABnzbd (Images von LinuxServer) aktualisiert der Container `doraarr-updater`, nach einer Sicherung über den Dienst selbst. Der Updater aktualisiert sich nicht selbst:
+
+    cd /opt/doraarr && docker compose pull doraarr-updater && docker compose up -d doraarr-updater
