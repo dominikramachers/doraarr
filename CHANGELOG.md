@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Aufräumen**: „Nicht gesehen seit“ (auch in „Beendete Serien“ und „Serien, lange nicht gesehen“) zeigt nie abgespielte Titel erst, wenn sie mindestens so lange im Bestand sind.
+
 ## 0.0.13
 
 - **MFA** (Authenticator-App) je Benutzer, auch für Jellyfin- und Microsoft-Konten, mit QR-Code und 10 Wiederherstellungscodes. Admins können MFA zurücksetzen und für Admins zur Pflicht machen. Notfall: `apps/server/dist/mfa-reset.js`.
