@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.0.17
+
 - **Downloads**: Fortschritt live aus SABnzbd, abgebrochene Downloads verschwinden. „Zuletzt abgeschlossen“ bleibt erhalten, ein Eintrag je Titel mit Zahl der Versuche.
 - **Grenze von 3 Versuchen**: DORAarr sucht selbst neu (in Radarr/Sonarr wird „Redownload Failed“ abgeschaltet), gibt danach auf und listet den Fall unter „Fehlgeschlagene Downloads“. Neu in der Monitoring-API: `alerts.stopped`.
 - **Updates**: neue Versionen auf der Startseite; Radarr, Sonarr, Prowlarr und SABnzbd lassen sich dort installieren (Updater-Container einmal neu erstellen, siehe `docs/DOWNLOADS.md`).
