@@ -21,5 +21,3 @@ patch('apps/server/src/index.ts', "    app.setNotFoundHandler(async (req, reply)
 """)
 
 patch('CHANGELOG.md', '## Unreleased\n', '## Unreleased\n\n- **App-Symbol iPhone**: Das Manifest enthält nur noch PNG-Symbole, weitere von iOS abgefragte Adressen liefern das Bild statt der Startseite.\n')
-
-pathlib.Path(__file__).unlink()
