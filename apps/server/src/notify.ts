@@ -1,3 +1,4 @@
+import { failedDownloads, pendingRequests } from './alerts.js';
 import { audit } from './audit.js';
 import { config } from './config.js';
 import { decrypt, encrypt } from './crypto.js';
@@ -240,28 +241,6 @@ export async function sendTest(channel: Channel): Promise<SendResult> {
 // ---- Zustände sammeln ----
 
 const downStreak = new Map<string, number>();
-const titles = new Map<string, string>();
-
-async function seerrTitle(type: string, tmdb: unknown): Promise<string> {
-  const id = Number(tmdb);
-  if (!id) return 'Unbekannt';
-  const key = `${type}:${id}`;
-  const hit = titles.get(key);
-  if (hit) return hit;
-  try {
-    const d = (await api('seerr', `/api/v1/${type === 'tv' ? 'tv' : 'movie'}/${id}`, { timeoutMs: 8000 })).data;
-    const name = String(d?.title ?? d?.name ?? '');
-    if (!name) return `TMDB ${id}`;
-    const year = String(d?.releaseDate ?? d?.firstAirDate ?? '').slice(0, 4);
-    const label = year ? `${name} (${year})` : name;
-    if (titles.size > 300) titles.clear();
-    titles.set(key, label);
-    return label;
-  } catch {
-    return `TMDB ${id}`;
-  }
-}
-
 async function collectSummary(prev: ReadonlySet<string>, cfg: Stored): Promise<Cond[]> {
   const s = await buildSummary();
   const out: Cond[] = [];
@@ -311,34 +290,11 @@ async function collectIndexers(): Promise<Cond[]> {
 }
 
 async function collectRequests(): Promise<Cond[]> {
-  if (!isReady('seerr')) return [];
-  const d = (await api('seerr', '/api/v1/request', { query: { take: 20, skip: 0, filter: 'pending', sort: 'added' } })).data;
-  const rs = (d?.results ?? []) as any[];
-  return Promise.all(
-    rs.map(async (r) => ({
-      key: `req:${r.id}`,
-      event: 'request.pending' as const,
-      title: `Neue Anfrage: ${await seerrTitle(String(r.type), r.media?.tmdbId)}`,
-      message: `von ${String(r.requestedBy?.displayName ?? r.requestedBy?.username ?? r.requestedBy?.email ?? '?')}`,
-    })),
-  );
+  return (await pendingRequests()).map((r) => ({ key: `req:${r.id}`, event: 'request.pending' as const, title: `Neue Anfrage: ${r.title}`, message: `von ${r.by}` }));
 }
 
 async function collectDownloads(): Promise<Cond[]> {
-  const out: Cond[] = [];
-  for (const app of ['radarr', 'sonarr'] as const) {
-    if (!isReady(app)) continue;
-    const recs = ((await api(app, '/api/v3/queue', { query: { page: 1, pageSize: 200 } })).data?.records ?? []) as any[];
-    for (const r of recs.filter((x) => x.trackedDownloadStatus === 'error' || x.status === 'failed')) {
-      out.push({
-        key: `dl:${app}:${r.id}`,
-        event: 'download.failed',
-        title: `Download fehlgeschlagen: ${String(r.title ?? '?').slice(0, 120)}`,
-        message: String(r.errorMessage ?? r.statusMessages?.[0]?.messages?.[0] ?? r.statusMessages?.[0]?.title ?? '').slice(0, 300),
-      });
-    }
-  }
-  return out;
+  return (await failedDownloads()).map((d) => ({ key: `dl:${d.id}`, event: 'download.failed' as const, title: `Download fehlgeschlagen: ${d.title}`, message: d.message }));
 }
 
 interface Collector {

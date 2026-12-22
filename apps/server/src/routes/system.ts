@@ -1,4 +1,6 @@
 import type { FastifyInstance } from 'fastify';
+import { buildAlerts } from '../alerts.js';
+import { listRules } from '../cleanup.js';
 import { config } from '../config.js';
 import { audit } from '../audit.js';
 import { get, getSetting, setSetting } from '../db.js';
@@ -18,7 +20,15 @@ export async function systemRoutes(app: FastifyInstance): Promise<void> {
   });
 
   // ---- Monitoring (Token-Bereich "monitor") ----
-  app.get('/api/v1/monitor/summary', { config: { perm: 'monitor' } }, async () => buildSummary());
+  app.get('/api/v1/monitor/summary', { config: { perm: 'monitor' } }, async () => ({
+    ...(await buildSummary()),
+    alerts: {
+      ...(await buildAlerts()),
+      cleanup: listRules()
+        .filter((r) => r.weekly)
+        .map((r) => ({ id: r.id, name: r.name, newHits: r.lastNew, total: r.lastTotal, bytes: r.lastBytes })),
+    },
+  }));
 
   app.get('/api/v1/monitor/components', { config: { perm: 'monitor' } }, async () => {
     const s = await buildSummary();
