@@ -11,7 +11,7 @@ export interface CleanupFilter {
   /** Titel ohne Bewertung treffen diesen Filter nie */
   maxRating: number | null;
   maxPlays: number | null;
-  /** seit mindestens so vielen Tagen nicht gesehen (oder nie) */
+  /** seit mindestens so vielen Tagen nicht gesehen; nie Gesehene müssen mindestens so lange im Bestand sein */
   notPlayedDays: number | null;
   managed: '' | 'yes' | 'no';
   monitored: '' | 'yes' | 'no';
@@ -78,8 +78,10 @@ export function buildWhere(f: CleanupFilter, now = Date.now()): { sql: string; p
     p.push(f.maxPlays);
   }
   if (f.notPlayedDays !== null) {
-    w.push('(last_played IS NULL OR last_played < ?)');
-    p.push(new Date(now - f.notPlayedDays * DAY_MS).toISOString());
+    // Ein gerade erst hinzugefügter Titel ist noch nicht „lange nicht gesehen“
+    w.push('(last_played < ? OR (last_played IS NULL AND added_at IS NOT NULL AND added_at < ?))');
+    const before = new Date(now - f.notPlayedDays * DAY_MS).toISOString();
+    p.push(before, before);
   }
   if (f.managed) w.push(f.managed === 'yes' ? 'managed = 1' : 'managed = 0');
   if (f.monitored) w.push(f.monitored === 'yes' ? 'monitored = 1' : 'COALESCE(monitored, 0) = 0');
