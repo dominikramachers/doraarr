@@ -124,8 +124,8 @@ Fehler kommen als `{ "error": "Text" }`, u. a. mit `400` (Angaben), `401` (nicht
 | `POST /api/v1/auth/logout` | read | abmelden |
 | `POST /api/v1/auth/password` | read | `{ current, next }`, nur lokale Konten |
 | `GET /api/v1/auth/account` | read | Anmeldeart des Kontos |
-| `GET /api/v1/auth/mfa` | read | MFA-Stand |
-| `POST /api/v1/auth/mfa/setup`, `/confirm`, `/disable` | read | MFA einrichten, bestätigen, abschalten |
+| `GET /api/v1/auth/mfa` | read | MFA-Stand, nur Benutzer (kein Token) |
+| `POST /api/v1/auth/mfa/setup`, `/confirm`, `/disable` | read | MFA einrichten, bestätigen, abschalten, nur Benutzer (kein Token) |
 | `PUT /api/v1/auth/mfa/policy` | admin | `{ requireAdmins }` |
 | `GET /api/v1/auth/microsoft/start`, `/callback` | offen | Weiterleitungen der Microsoft-Anmeldung |
 

@@ -26,7 +26,11 @@ export async function mfaRoutes(app: FastifyInstance): Promise<void> {
     return { user: r.user };
   });
 
-  app.get('/api/v1/auth/mfa', read, async (req) => ({ ...status(req.principal!.id), requireAdmins: requireAdmins() }));
+  app.get('/api/v1/auth/mfa', read, async (req, reply) => {
+    const p = req.principal!;
+    if (p.kind !== 'user') return reply.code(400).send({ error: 'Nur für angemeldete Benutzer' });
+    return { ...status(p.id), requireAdmins: requireAdmins() };
+  });
 
   app.post('/api/v1/auth/mfa/setup', read, async (req, reply) => {
     const p = req.principal!;
@@ -37,6 +41,7 @@ export async function mfaRoutes(app: FastifyInstance): Promise<void> {
 
   app.post('/api/v1/auth/mfa/confirm', read, async (req, reply) => {
     const p = req.principal!;
+    if (p.kind !== 'user') return reply.code(400).send({ error: 'Nur für angemeldete Benutzer' });
     const codes = confirmSetup(p.id, codeOf(req.body));
     if (!codes) return reply.code(400).send({ error: 'Der Code stimmt nicht. Prüfe die Uhrzeit am Handy und versuche den nächsten Code.' });
     const t = req.cookies?.[COOKIE];
