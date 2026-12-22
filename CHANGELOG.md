@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.0.16
+
 - **Handy**: Untere Leiste mit vier Zielen und „Mehr“; Abmelden unter Einstellungen → Konto. Filter öffnen sich als Popup, Vorgaben lassen sich seitlich wischen. Flachere Kennzahlen, keine Seite ragt mehr über den Bildschirm, Eingabefelder zoomen nicht mehr.
 
 ## 0.0.15
