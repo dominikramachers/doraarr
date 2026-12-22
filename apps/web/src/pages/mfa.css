@@ -1,0 +1,11 @@
+.mfa-qr { width: 200px; height: 200px; border-radius: 8px; }
+.mfa-secret code { overflow-wrap: anywhere; }
+.mfa-codes { columns: 2; max-width: 320px; }
+.mfa-policy { display: flex; gap: 16px; align-items: center; justify-content: space-between; }
+.mfa-policy h3, .mfa-policy p { margin: 0 0 4px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 6px 8px; border: 1px solid var(--line2); border-radius: 8px; cursor: text; }
+.chips:focus-within { border-color: var(--accent, #e8b45a); }
+.chips .mail { display: inline-flex; align-items: center; gap: 6px; padding: 3px 4px 3px 10px; border: 1px solid var(--line2); border-radius: 6px; background: #ffffff0d; font-size: 13px; overflow-wrap: anywhere; }
+.chips .mail.bad { border-color: var(--err); color: var(--err); }
+.chips .mail button { background: none; border: 0; box-shadow: none; color: inherit; padding: 0 6px; min-height: 0; cursor: pointer; }
+.chips input { flex: 1; min-width: 160px; border: 0; background: none; box-shadow: none; outline: none; padding: 4px; }
