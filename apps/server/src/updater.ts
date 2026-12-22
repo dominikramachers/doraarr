@@ -17,6 +17,16 @@ const SERVICES: Record<string, string> = {
   sonarr: 'lscr.io/linuxserver/sonarr',
   prowlarr: 'lscr.io/linuxserver/prowlarr',
   sabnzbd: 'lscr.io/linuxserver/sabnzbd',
+  seerr: 'ghcr.io/seerr-team/seerr',
+};
+
+/** Dienste ohne eigene Sicherungsfunktion: Datenbank und Einstellungen bei gestopptem Container wegpacken. */
+const DATA_BACKUP: Record<string, { dir: string; save: string; restore: string }> = {
+  seerr: {
+    dir: '/app/config',
+    save: 'set -e; mkdir -p backups; [ ! -f backups/pre-update.tar.gz ] || mv -f backups/pre-update.tar.gz backups/pre-update.prev.tar.gz; tar czf backups/pre-update.tar.gz db settings.json',
+    restore: 'set -e; tar tzf backups/pre-update.tar.gz >/dev/null; rm -rf db; tar xzf backups/pre-update.tar.gz',
+  },
 };
 
 type Phase = 'idle' | 'running' | 'ok' | 'failed' | 'rolled_back';
@@ -126,6 +136,31 @@ async function waitHealthy(name: string): Promise<void> {
   throw new Error('Neuer Container wurde nicht rechtzeitig gesund');
 }
 
+/** Ein Befehl in einem Wegwerf-Container aus dem alten Image, mit denselben Datenordnern und ohne Netz. */
+async function runOnData(name: string, info: any, dir: string, script: string): Promise<void> {
+  const tmp = `${name}-backup`;
+  await docker('DELETE', `/containers/${tmp}?force=true`);
+  const cr = await docker('POST', `/containers/create?name=${tmp}`, {
+    Image: info.Image,
+    User: info.Config.User,
+    WorkingDir: dir,
+    Entrypoint: ['sh', '-c'],
+    Cmd: [script],
+    Healthcheck: { Test: ['NONE'] },
+    HostConfig: { VolumesFrom: [info.Id], NetworkMode: 'none', CapDrop: ['ALL'] },
+  });
+  if (cr.status !== 201) throw new Error(`Hilfscontainer: HTTP ${cr.status} ${cr.text.slice(0, 200)}`);
+  try {
+    const st = await docker('POST', `/containers/${tmp}/start`);
+    if (st.status >= 300) throw new Error(`Hilfscontainer: Start HTTP ${st.status}`);
+    const w = await docker('POST', `/containers/${tmp}/wait`, undefined, 300_000);
+    const code = w.status === 200 ? JSON.parse(w.text).StatusCode : null;
+    if (code !== 0) throw new Error(`Hilfscontainer endete mit ${code}`);
+  } finally {
+    await docker('DELETE', `/containers/${tmp}?force=true`);
+  }
+}
+
 async function runUpdate(reqTag?: string, NAME: string = SELF_NAME, ALLOWED_IMAGE: string = SELF_IMAGE): Promise<void> {
   state.target = NAME;
   state.phase = 'running';
@@ -135,6 +170,8 @@ async function runUpdate(reqTag?: string, NAME: string = SELF_NAME, ALLOWED_IMAG
   state.log = [];
   let oldRenamed = false;
   let newCreated = false;
+  // gesetzt, sobald eine Sicherung zum Zurückspielen vorliegt
+  let restore: (() => Promise<void>) | null = null;
   try {
     const ins = await docker('GET', `/containers/${NAME}/json`);
     if (ins.status !== 200) throw new Error(`Container ${NAME} nicht gefunden (HTTP ${ins.status})`);
@@ -181,6 +218,13 @@ async function runUpdate(reqTag?: string, NAME: string = SELF_NAME, ALLOWED_IMAG
     if (ren.status >= 300) throw new Error(`Umbenennen fehlgeschlagen: HTTP ${ren.status}`);
     oldRenamed = true;
 
+    const data = DATA_BACKUP[NAME];
+    if (data) {
+      log('Sichere Datenbank und Einstellungen');
+      await runOnData(NAME, info, data.dir, data.save);
+      restore = () => runOnData(NAME, info, data.dir, data.restore);
+    }
+
     log('Lege den neuen Container an');
     const cr = await docker('POST', `/containers/create?name=${encodeURIComponent(NAME)}`, body);
     if (cr.status !== 201) throw new Error(`Anlegen fehlgeschlagen: HTTP ${cr.status} ${cr.text.slice(0, 300)}`);
@@ -200,10 +244,21 @@ async function runUpdate(reqTag?: string, NAME: string = SELF_NAME, ALLOWED_IMAG
     if (oldRenamed) {
       try {
         if (newCreated) await docker('DELETE', `/containers/${NAME}?force=true`);
+        let note = '';
+        // Die neue Version kann die Datenbank schon umgebaut haben
+        if (newCreated && restore) {
+          try {
+            await restore();
+            log('Sicherung zurückgespielt');
+          } catch (e3) {
+            note = ' (Sicherung in backups/pre-update.tar.gz nicht zurückgespielt)';
+            log(`Zurückspielen fehlgeschlagen: ${e3 instanceof Error ? e3.message : String(e3)}`);
+          }
+        }
         await docker('POST', `/containers/${NAME}-old/rename?name=${NAME}`);
         await docker('POST', `/containers/${NAME}/start`);
         state.phase = 'rolled_back';
-        state.message = `Zurückgesetzt: ${msg}`;
+        state.message = `Zurückgesetzt: ${msg}${note}`;
         log('Alter Container wieder gestartet');
       } catch (e2) {
         state.phase = 'failed';

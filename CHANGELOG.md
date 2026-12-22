@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Updates**: Auch Seerr im Docker-Container lässt sich über „Jetzt aktualisieren“ installieren. Vorher werden Datenbank und Einstellungen gesichert, bei einem Fehlschlag zurückgespielt. Voraussetzungen: Image-Tag `latest` (kein fester Versions-Tag) und der Updater-Container einmal neu erstellt.
+
 ## 0.0.17
 
 - **Downloads**: Fortschritt live aus SABnzbd, abgebrochene Downloads verschwinden. „Zuletzt abgeschlossen“ bleibt erhalten, ein Eintrag je Titel mit Zahl der Versuche.
