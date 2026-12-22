@@ -5,6 +5,8 @@ sys.dont_write_bytecode = True
 import patch_server, patch_data, patch_web  # noqa: E402,F401
 from patch_server import rep
 
+rep('apps/server/src/mfa.ts', 'export const mustSetup = (userId: number, role: Role): boolean', 'export const mustSetup = (userId: number, role: Role | undefined): boolean')
+
 # QR-Bibliothek als einzelne Datei übernehmen (MIT), ohne neue Abhängigkeit
 with tempfile.TemporaryDirectory() as d:
     subprocess.run(['npm', 'pack', 'qrcode-generator@2.0.4'], cwd=d, check=True)
