@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Monitoring-API**: `alerts` liefert offene Anfragen, fehlgeschlagene Downloads und wöchentliche Aufräum-Regeln mit Namen, damit Zabbix je Eintrag eine eigene Meldung erzeugen kann.
+
 ## 0.0.12
 
 - **Updates der Dienste**: Die Monitoring-API meldet je Dienst, ob es eine neuere Version gibt (`components[].update`). Der Update-Hinweis von Radarr, Sonarr und Prowlarr zählt nicht mehr als Warnung.
