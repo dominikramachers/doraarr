@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **App-Symbol**: „Zum Home-Bildschirm“ auf dem iPhone zeigt jetzt das DORAarr-Symbol (PNG-Symbole, auch für Android und ältere Browser).
 - **Umschalter** (z. B. „Befunde / Aufräumen“): Der aktive rechte Knopf hat jetzt auch links den gelben Rahmen.
 - **Aufräumen**: „Nicht gesehen seit“ (auch in „Beendete Serien“ und „Serien, lange nicht gesehen“) zeigt nie abgespielte Titel erst, wenn sie mindestens so lange im Bestand sind.
 
