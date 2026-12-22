@@ -68,6 +68,7 @@
 .pinfo .chip { font-family: var(--sans); font-weight: 400; }
 .pinfo span { font: 500 11px var(--mono); color: var(--dim); letter-spacing: 0.04em; }
 .pact { margin-left: auto; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+.person .pact button { padding: 7px 11px; font-size: 12.5px; }
 .person.dis { opacity: 0.55; }
 .keyic { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; color: var(--amber); background: #ffb5470f; border: 1px solid #ffb54733; }
 .tickbox { margin-top: 4px; padding: 14px; border: 1px dashed var(--amber); border-radius: 8px; background: #ffb54710; }
