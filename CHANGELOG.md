@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Umschalter** (z. B. „Befunde / Aufräumen“): Der aktive rechte Knopf hat jetzt auch links den gelben Rahmen.
 - **Aufräumen**: „Nicht gesehen seit“ (auch in „Beendete Serien“ und „Serien, lange nicht gesehen“) zeigt nie abgespielte Titel erst, wenn sie mindestens so lange im Bestand sind.
 
 ## 0.0.13
