@@ -92,6 +92,16 @@ async function seerrOnlyItems(where: string, resolve: boolean, limit = LIMIT) {
   );
 }
 
+/** Nur die Anzahlen, ohne Abrufe bei Seerr (für Zabbix) */
+export const hygieneCounts = () => ({
+  seerrMismatch: count(MISMATCH),
+  seerrStale: count(STALE),
+  seerrEmpty: count(EMPTY),
+  seerrLegacy: count(LEGACY),
+  shells: count(SHELLS),
+  audioMissing: count('m.audio_de = 0'),
+});
+
 export async function buildHygiene() {
   const mismatchRows = all<any>(
     `SELECT m.id, m.kind, m.tmdb_id AS tmdb, m.seerr_id AS seerrId, m.seerr_status AS seerrStatus,

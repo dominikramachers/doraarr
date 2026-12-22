@@ -7,16 +7,20 @@ import { get } from '../db.js';
 import { sha256, verifyPassword } from '../crypto.js';
 import { SsoError, jellyfinLogin, providers } from '../sso.js';
 import { ssoRoutes } from './sso.js';
+import { mfaRoutes } from './mfa.js';
+import { CHALLENGE_SEC, MFA_COOKIE, mustSetup } from '../mfa.js';
 
 export async function authRoutes(app: FastifyInstance): Promise<void> {
   await app.register(ssoRoutes);
   await app.register(accountRoutes);
+  await app.register(mfaRoutes);
 
   app.get('/api/v1/auth/providers', { config: { perm: 'public' } }, async () => providers());
 
   app.get('/api/v1/auth/me', { config: { perm: 'public' } }, async (req) => {
     const p = req.principal;
-    return { user: p && p.kind === 'user' ? (userById(p.id) ?? null) : null };
+    const u = p && p.kind === 'user' ? userById(p.id) : undefined;
+    return { user: u ? { ...u, mustSetupMfa: mustSetup(u.id, u.role) } : null };
   });
 
   app.post('/api/v1/auth/login', { config: { perm: 'public' } }, async (req, reply) => {
@@ -41,6 +45,10 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
     if ('error' in r) {
       audit(username, 'login', undefined, 'fehler', { ip: req.ip, anbieter: b.provider === 'jellyfin' ? 'jellyfin' : 'lokal' });
       return reply.code(r.status).send({ error: r.error });
+    }
+    if (r.challenge !== undefined) {
+      reply.setCookie(MFA_COOKIE, r.challenge, { httpOnly: true, sameSite: 'strict', secure: config.cookieSecure, path: '/api/v1/auth', maxAge: CHALLENGE_SEC });
+      return { mfa: true };
     }
     reply.setCookie(COOKIE, r.token, { httpOnly: true, sameSite: 'strict', secure: config.cookieSecure, path: '/', maxAge: SESSION_MS / 1000 });
     if (b.provider !== 'jellyfin') audit(r.user.username, 'login', undefined, 'ok', { ip: req.ip });

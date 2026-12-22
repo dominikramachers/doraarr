@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **MFA** (Authenticator-App) je Benutzer, auch für Jellyfin- und Microsoft-Konten, mit QR-Code und 10 Wiederherstellungscodes. Admins können MFA zurücksetzen und für Admins zur Pflicht machen. Notfall: `apps/server/dist/mfa-reset.js`.
+- **Sicherheit**: Die Client-IP lässt sich nicht mehr über `X-Forwarded-For` fälschen (`TRUST_PROXY`, Standard `loopback`). Die Anmeldesperre gilt zusätzlich je Konto und übersteht Neustarts. Sitzungen enden spätestens nach 30 Tagen. HSTS-Header.
+- **E-Mail-Empfänger** als Blöcke im Eingabefeld.
+- **Aufräumen**: Vorlagen „Duplikate“, „Niedrige Qualität“ (mit Suche) und „Beendete Serien“. Sie greifen nach dem ersten Katalogabgleich.
+- **Monitoring-API**: `hygiene` mit den Anzahlen der Befunde.
+- **Protokoll** mit lesbaren Texten; die interaktive Suche nennt einzelne gesperrte Indexer.
 - **Monitoring-API**: `alerts` liefert offene Anfragen, fehlgeschlagene Downloads und wöchentliche Aufräum-Regeln mit Namen, damit Zabbix je Eintrag eine eigene Meldung erzeugen kann.
 
 ## 0.0.12

@@ -381,6 +381,15 @@ export function ReleasesDialog({
   const [onlyOk, setOnlyOk] = useState(false);
   const [q, setQ] = useState('');
   const [state, setState] = useState<Record<string, 'busy' | 'done'>>({});
+  const [blockedNames, setBlockedNames] = useState<string[]>([]);
+  // Staffel oder Folge gibt es nur bei Serien
+  const arr = seasonNumber !== undefined || episodeId ? 'sonarr' : 'radarr';
+
+  useEffect(() => {
+    api<Record<string, { indexers?: Array<{ name: string; blocked: boolean }> } | null>>('/indexers')
+      .then((r) => setBlockedNames((r[arr]?.indexers ?? []).filter((i) => i.blocked).map((i) => i.name)))
+      .catch(() => undefined);
+  }, [arr]);
 
   useEffect(() => {
     const p = new URLSearchParams();
@@ -434,6 +443,7 @@ export function ReleasesDialog({
           Die Indexer werden abgefragt. Das kann bis zu einer Minute dauern und zählt gegen die Tageslimits der Indexer …
         </div>
       )}
+      {blockedNames.length > 0 && <div className='ax-warn'>Gerade gesperrt: {blockedNames.join(', ')}. Die Ergebnisse können unvollständig sein.</div>}
       {err && <div className='err'>{err}</div>}
       {items && (
         <>

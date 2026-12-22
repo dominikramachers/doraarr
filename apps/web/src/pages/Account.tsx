@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { api, type Me } from '../api';
 import { Avatar, ROLE_LABEL, ServiceIcon } from '../ui';
 import { MsLogo } from './ssoui';
+import MfaCard from './Mfa';
 import './account.css';
 
 type Kind = 'local' | 'jellyfin' | 'microsoft';
@@ -105,7 +106,10 @@ export default function Account({ me }: { me: Me }) {
   }, []);
   return (
     <div className='split'>
-      {!acc ? <div className='muted'>Lade …</div> : acc.kind === 'local' ? <LocalPassword /> : <Elsewhere acc={acc} />}
+      <div className='stack'>
+        {!acc ? <div className='muted'>Lade …</div> : acc.kind === 'local' ? <LocalPassword /> : <Elsewhere acc={acc} />}
+        <MfaCard me={me} />
+      </div>
       <div className='card' style={{ textAlign: 'center' }}>
         <div style={{ display: 'grid', placeItems: 'center', margin: '6px 0 14px' }}>
           <Avatar name={name} role={me.role} size={84} />

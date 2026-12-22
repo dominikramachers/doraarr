@@ -9,6 +9,7 @@ import Views from './pages/Views';
 import Calendar from './pages/Calendar';
 import Hygiene from './pages/Hygiene';
 import Settings from './pages/Settings';
+import MfaCard from './pages/Mfa';
 import { Toasts } from './pages/actions';
 import { Avatar, Icon, ROLE_LABEL, type IconName } from './ui';
 import './shell.css';
@@ -67,6 +68,20 @@ export default function App() {
     api('/auth/logout', { method: 'POST' }).finally(() => setMe(null));
   };
   const name = me.displayName || me.username;
+  if (me.mustSetupMfa) {
+    return (
+      <div className='center'>
+        <div style={{ width: 'min(460px, 100%)', display: 'grid', gap: 12 }}>
+          <p className='muted'>Für Admins ist ein zweiter Faktor Pflicht. Richte ihn ein, um weiterzuarbeiten.</p>
+          <MfaCard me={me} onDone={load} />
+          <button className='ghost' onClick={logout}>
+            Abmelden
+          </button>
+        </div>
+        <Toasts />
+      </div>
+    );
+  }
 
   const page =
     route === 'katalog' ? (

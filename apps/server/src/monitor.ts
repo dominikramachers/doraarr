@@ -4,6 +4,7 @@ import { get } from './db.js';
 import { IDS, probe, type ComponentStatus } from './connectors/index.js';
 import { mediaCount, syncState } from './sync.js';
 import { getUpdateInfo } from './update.js';
+import { hygieneCounts } from './hygiene.js';
 import { serviceUpdate } from './service-updates.js';
 
 const startedAt = Date.now();
@@ -72,6 +73,7 @@ export async function buildSummary(force = false): Promise<any> {
             /** Seerr meldet verfügbar, aber weder Jellyfin noch Radarr/Sonarr haben eine Datei */
             seerrStale: count('SELECT COUNT(*) AS c FROM media WHERE seerr_status IN (4, 5) AND jf_id IS NULL AND COALESCE(has_file, 0) = 0'),
           },
+    hygiene: mediaCount() === 0 ? null : hygieneCounts(),
     problems: {
       warnings: components.reduce((n, c) => n + c.warnings, 0),
       errors: components.reduce((n, c) => n + c.errors + (c.configured && c.enabled && !c.ok ? 1 : 0), 0),

@@ -26,7 +26,8 @@ async function main(): Promise<void> {
   await ensureBootstrapAdmin();
 
   const app = Fastify({
-    trustProxy: true,
+    // Nur dem Tunnel bzw. Reverse Proxy auf diesem Rechner glauben, sonst ist die Client-IP fälschbar
+    trustProxy: process.env.TRUST_PROXY || 'loopback',
     bodyLimit: 1024 * 1024,
     logger: {
       level: process.env.LOG_LEVEL ?? 'info',
@@ -44,6 +45,7 @@ async function main(): Promise<void> {
   app.addHook('onSend', async (_req, reply, payload) => {
     reply.header('X-Content-Type-Options', 'nosniff');
     reply.header('X-Frame-Options', 'DENY');
+    if (config.cookieSecure) reply.header('Strict-Transport-Security', 'max-age=31536000');
     reply.header('Referrer-Policy', 'same-origin');
     reply.header(
       'Content-Security-Policy',

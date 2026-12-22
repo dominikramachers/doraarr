@@ -1,5 +1,7 @@
 import { audit } from './audit.js';
-import { createSession, publicUser } from './auth.js';
+import { publicUser } from './auth.js';
+import { blocked, clearFails, noteFail } from './lockout.js';
+import { issueLogin } from './mfa.js';
 import { config } from './config.js';
 import { decrypt, sha256 } from './crypto.js';
 import { all, get, getSetting, run, setSetting, tx } from './db.js';
@@ -120,17 +122,6 @@ export function providers() {
   return { local: true, jellyfin: jfState().enabled, microsoft: msState().enabled };
 }
 
-// ---- Fehlversuche ----
-
-const fails = new Map<string, { n: number; until: number }>();
-export const blocked = (key: string): boolean => (fails.get(key)?.until ?? 0) > Date.now();
-export function noteFail(key: string): void {
-  if (fails.size > 5000) fails.clear();
-  const n = (fails.get(key)?.n ?? 0) + 1;
-  fails.set(key, { n, until: n >= 5 ? Date.now() + 15 * 60_000 : 0 });
-}
-export const clearFails = (key: string): void => void fails.delete(key);
-
 // ---- Benutzer ----
 
 function uniqueUsername(base: string, suffix: string): string {
@@ -162,7 +153,7 @@ export function startSession(userId: number, ip: string, ua: string) {
   );
   if (!u || u.disabled) throw new SsoError('Dieses Konto ist gesperrt', 403);
   run('UPDATE users SET last_login = ? WHERE id = ?', nowIso(), u.id);
-  return { token: createSession(u.id, ip, ua), user: publicUser(u) };
+  return issueLogin(publicUser(u), ip, ua);
 }
 
 function activeAdmins(exceptId: number): number {
@@ -238,12 +229,16 @@ function identityUser(provider: string, subject: string): { id: number; role: Ro
 export async function jellyfinLogin(username: string, password: string, ip: string, ua: string) {
   if (!jfState().enabled) throw new SsoError('Die Anmeldung über Jellyfin ist nicht aktiviert', 403);
   const key = `jf|${ip}|${username.toLowerCase()}`;
-  if (blocked(key)) throw new SsoError('Zu viele Fehlversuche, bitte später erneut versuchen', 429);
+  const account = `jfacc|${username.toLowerCase()}`;
+  if (blocked(key) || blocked(account)) throw new SsoError('Zu viele Fehlversuche, bitte später erneut versuchen', 429);
   let a: JfUser;
   try {
     a = await jfAuthenticate(username, password);
   } catch (e) {
-    if (e instanceof SsoError && e.status === 401) noteFail(key);
+    if (e instanceof SsoError && e.status === 401) {
+      noteFail(key);
+      noteFail(account, 20);
+    }
     throw e;
   }
   let id = identityUser('jellyfin', a.id)?.id;
@@ -253,6 +248,7 @@ export async function jellyfinLogin(username: string, password: string, ip: stri
     throw new SsoError('Dein Jellyfin-Konto ist für DORAarr nicht freigegeben. Bitte einen Admin um die Freigabe.', 403);
   }
   clearFails(key);
+  clearFails(account);
   const s = startSession(id, ip, ua);
   audit(s.user.username, 'login.jellyfin', undefined, 'ok', { ip });
   return s;

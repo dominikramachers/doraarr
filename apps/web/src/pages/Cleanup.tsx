@@ -12,6 +12,8 @@ interface Item extends SelItem {
   rating: number | null;
   lastPlayed: string | null;
   monitored: boolean | null;
+  versions: number | null;
+  resolution: number | null;
 }
 interface Preview {
   summary: string;
@@ -33,9 +35,9 @@ interface Rule {
   lastNew: number;
 }
 
-const KEYS = ['kind', 'minAgeDays', 'minSizeGb', 'maxRating', 'maxPlays', 'notPlayedDays', 'managed', 'monitored'] as const;
+const KEYS = ['kind', 'minAgeDays', 'minSizeGb', 'maxRating', 'maxPlays', 'notPlayedDays', 'managed', 'monitored', 'maxRes', 'duplicates', 'ended'] as const;
 type F = Record<(typeof KEYS)[number], string>;
-const BLANK: F = { kind: '', minAgeDays: '', minSizeGb: '', maxRating: '', maxPlays: '', notPlayedDays: '', managed: '', monitored: '' };
+const BLANK: F = { kind: '', minAgeDays: '', minSizeGb: '', maxRating: '', maxPlays: '', notPlayedDays: '', managed: '', monitored: '', maxRes: '', duplicates: '', ended: '' };
 
 /** Vorlagen: Sie füllen nur den Filter, der danach frei verändert werden kann. */
 const TEMPLATES: Array<{ id: string; name: string; text: string; f: Partial<F> }> = [
@@ -43,6 +45,9 @@ const TEMPLATES: Array<{ id: string; name: string; text: string; f: Partial<F> }
   { id: 'lowrated', name: 'Schlecht bewertet, nie gesehen', text: 'Bewertung höchstens 4,0, nie abgespielt, länger als 180 Tage im Bestand. Titel ohne Bewertung treffen nicht.', f: { minAgeDays: '180', maxRating: '4', maxPlays: '0' } },
   { id: 'big', name: 'Speicherfresser', text: 'Ab 20 GB und höchstens einmal abgespielt.', f: { minSizeGb: '20', maxPlays: '1' } },
   { id: 'idle', name: 'Serien, lange nicht gesehen', text: 'Serien, die nicht überwacht werden und seit einem Jahr niemand gesehen hat.', f: { kind: 'series', monitored: 'no', notPlayedDays: '365' } },
+  { id: 'dupes', name: 'Duplikate', text: 'Filme, die mehrfach vorhanden sind. Nur zum Prüfen: Löschen würde den ganzen Film entfernen, überzählige Versionen bitte in Jellyfin entfernen.', f: { kind: 'movie', duplicates: 'yes' } },
+  { id: 'lowq', name: 'Niedrige Qualität', text: 'Höchstens 720p und in Radarr/Sonarr verwaltet. Statt zu löschen kannst du eine Suche nach Besserem starten.', f: { maxRes: '720', managed: 'yes' } },
+  { id: 'ended', name: 'Beendete Serien', text: 'Beendet und seit einem Jahr nicht gesehen.', f: { kind: 'series', ended: 'yes', notPlayedDays: '365' } },
   { id: 'custom', name: 'Eigener Filter', text: 'Alle Felder frei wählen.', f: {} },
 ];
 
@@ -139,6 +144,18 @@ export default function Cleanup({ me, initialTemplate, nonce }: { me: Me; initia
   };
 
   const current = TEMPLATES.find((t) => t.id === tpl);
+  const dupes = f.duplicates === 'yes';
+  const search = async () => {
+    const ids = chosen.map((i) => i.id);
+    if (!window.confirm(`Für ${ids.length} Titel eine Suche starten? Das zählt gegen die Limits der Indexer.`)) return;
+    try {
+      await api('/media/bulk', { method: 'POST', body: { action: 'search', ids } });
+      toast('Suche gestartet');
+      setSel(new Map());
+    } catch (e) {
+      toast((e as Error).message, true);
+    }
+  };
 
   return (
     <div>
@@ -193,6 +210,30 @@ export default function Cleanup({ me, initialTemplate, nonce }: { me: Me; initia
           </select>
         </label>
         <label className='f'>
+          Auflösung (höchstens)
+          <select value={f.maxRes} onChange={(e) => set('maxRes', e.target.value)}>
+            <option value=''>egal</option>
+            <option value='480'>SD</option>
+            <option value='720'>720p</option>
+            <option value='1080'>1080p</option>
+          </select>
+        </label>
+        <label className='f'>
+          Mehrfach vorhanden
+          <select value={f.duplicates} onChange={(e) => set('duplicates', e.target.value)}>
+            <option value=''>egal</option>
+            <option value='yes'>nur Duplikate</option>
+          </select>
+        </label>
+        <label className='f'>
+          Serienstatus
+          <select value={f.ended} onChange={(e) => set('ended', e.target.value)}>
+            <option value=''>egal</option>
+            <option value='yes'>beendet</option>
+            <option value='no'>läuft noch</option>
+          </select>
+        </label>
+        <label className='f'>
           Überwacht
           <select value={f.monitored} onChange={(e) => set('monitored', e.target.value)}>
             <option value=''>egal</option>
@@ -222,7 +263,7 @@ export default function Cleanup({ me, initialTemplate, nonce }: { me: Me; initia
         <p className='muted small'>{data?.summary ?? ''}</p>
         {err && <div className='err'>{err}</div>}
         {data && data.total === 0 && !busy && <div className='muted'>Keine Treffer.</div>}
-        {admin && items.length > 0 && (
+        {admin && !dupes && items.length > 0 && (
           <label className='hy-sel small muted'>
             <input type='checkbox' checked={every} onChange={() => setSel(every ? new Map() : new Map(items.map((i) => [i.id, i])))} /> Alle gezeigten auswählen
           </label>
@@ -230,7 +271,7 @@ export default function Cleanup({ me, initialTemplate, nonce }: { me: Me; initia
         <div className='sg-list' style={{ opacity: busy ? 0.6 : 1 }}>
           {items.map((i) => (
             <div key={i.id} className='sg-row'>
-              {admin && <input type='checkbox' checked={sel.has(i.id)} onChange={() => toggle(i)} aria-label={i.title + ' auswählen'} />}
+              {admin && !dupes && <input type='checkbox' checked={sel.has(i.id)} onChange={() => toggle(i)} aria-label={i.title + ' auswählen'} />}
               <span className='ph'>
                 <img
                   loading='lazy'
@@ -250,6 +291,8 @@ export default function Cleanup({ me, initialTemplate, nonce }: { me: Me; initia
                   {i.year ? ' · ' + i.year : ''} · hinzugefügt {fmtDate(i.addedAt)} ({since(i.ageDays)})
                   {i.rating !== null ? ' · ★ ' + de(i.rating) : ''} · {i.playCount} Abruf{i.playCount === 1 ? '' : 'e'}
                   {i.monitored ? ' · überwacht' : ''}
+                  {i.resolution ? ' · ' + (i.resolution === 480 ? 'SD' : i.resolution + 'p') : ''}
+                  {i.versions && i.versions > 1 ? ` · ${i.versions} Versionen` : ''}
                 </span>
               </div>
               <span className='r'>
@@ -308,7 +351,7 @@ export default function Cleanup({ me, initialTemplate, nonce }: { me: Me; initia
         </div>
       </section>
 
-      {admin && chosen.length > 0 && !dlg && (
+      {admin && !dupes && chosen.length > 0 && !dlg && (
         <div className='hy-bar'>
           <span>
             <b>{chosen.length}</b> Titel ausgewählt · {fmtBytes(chosenBytes)} würden frei
@@ -317,6 +360,9 @@ export default function Cleanup({ me, initialTemplate, nonce }: { me: Me; initia
             <button className='ghost' onClick={() => setSel(new Map())}>
               Auswahl aufheben
             </button>
+            {f.maxRes !== '' && (
+              <button onClick={() => void search()}>Suche nach Besserem</button>
+            )}
             <button className='danger solid' onClick={() => setDlg(true)}>
               <Glyph n='trash' /> Löschen …
             </button>

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { api } from '../api';
 import { Switch, toast } from './actions';
 import { Seg } from './ssoui';
+import MailChips, { mailsValid } from './Chips';
 import './phase5.css';
 
 interface Cfg {
@@ -160,13 +161,13 @@ export default function Notifications() {
             Absender
             <input value={cfg.email.from} onChange={(e) => mail({ from: e.target.value })} placeholder='DORAarr <doraarr@example.org>' autoComplete='off' />
           </label>
-          <label className='f'>
+          <div className='f'>
             Empfänger
-            <input value={cfg.email.to} onChange={(e) => mail({ to: e.target.value })} placeholder='du@example.org (mehrere mit Komma)' autoComplete='off' />
-          </label>
+            <MailChips value={cfg.email.to} onChange={(to) => mail({ to })} />
+          </div>
         </div>
         <div className='row'>
-          <button className='ghost' disabled={busy !== ''} onClick={() => void test('email')}>
+          <button className='ghost' disabled={busy !== '' || !mailsValid(cfg.email.to)} onClick={() => void test('email')}>
             {busy === 'email' ? 'Sendet …' : 'Speichern und Testmail senden'}
           </button>
         </div>
@@ -200,7 +201,7 @@ export default function Notifications() {
       </div>
 
       <div>
-        <button disabled={busy !== ''} onClick={() => void saveClick()}>
+        <button disabled={busy !== '' || !mailsValid(cfg.email.to)} onClick={() => void saveClick()}>
           {busy === 'save' ? 'Speichert …' : 'Speichern'}
         </button>
       </div>

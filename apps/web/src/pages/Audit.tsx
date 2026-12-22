@@ -53,6 +53,19 @@ const LABELS: Record<string, string> = {
   'request.decline': 'Anfrage abgelehnt',
   'request.bulk.approve': 'Anfragen genehmigt',
   'request.bulk.decline': 'Anfragen abgelehnt',
+  'notify.send': 'Benachrichtigung gesendet',
+  'notify.test': 'Benachrichtigung getestet',
+  'notify.settings': 'Benachrichtigungen eingestellt',
+  'cleanup.rule.save': 'Aufräum-Regel gespeichert',
+  'cleanup.rule.delete': 'Aufräum-Regel gelöscht',
+  'cleanup.rule.check': 'Aufräum-Regel geprüft',
+  'calendar.request': 'Titel aus dem Kalender angefragt',
+  'hygiene.seerr-reset': 'Seerr-Einträge zurückgesetzt',
+  'mfa.anmeldung': 'Zweiter Faktor geprüft',
+  'mfa.ein': 'MFA eingeschaltet',
+  'mfa.aus': 'MFA abgeschaltet',
+  'mfa.zuruecksetzen': 'MFA zurückgesetzt',
+  'mfa.pflicht': 'MFA-Pflicht für Admins geändert',
 };
 
 const RESULT_LABEL: Record<string, string> = { ok: 'OK', fehler: 'Fehler', 'nicht freigegeben': 'Nicht freigegeben' };

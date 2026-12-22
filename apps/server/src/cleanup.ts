@@ -32,13 +32,15 @@ interface Row {
   radarr_id: number | null;
   sonarr_id: number | null;
   seerr_id: number | null;
+  versions: number | null;
+  resolution: number | null;
 }
 
 export function queryCleanup(f: CleanupFilter) {
   const { sql, params } = buildWhere(f);
   const sum = get<{ c: number; b: number }>(`SELECT COUNT(*) AS c, COALESCE(SUM(size_bytes), 0) AS b FROM media WHERE ${sql}`, ...params);
   const rows = all<Row>(
-    `SELECT id, kind, title, year, size_bytes, added_at, rating, play_count, viewers, last_played, managed, monitored, jf_id, radarr_id, sonarr_id, seerr_id
+    `SELECT id, kind, title, year, size_bytes, added_at, rating, play_count, viewers, last_played, managed, monitored, jf_id, radarr_id, sonarr_id, seerr_id, versions, resolution
      FROM media WHERE ${sql} ORDER BY size_bytes DESC LIMIT ${LIMIT}`,
     ...params,
   );
@@ -60,6 +62,8 @@ export function queryCleanup(f: CleanupFilter) {
       lastPlayed: r.last_played,
       playCount: r.play_count,
       viewers: r.viewers,
+      versions: r.versions,
+      resolution: r.resolution,
       managed: !!r.managed,
       monitored: r.monitored === null ? null : !!r.monitored,
       systems: { jellyfin: !!r.jf_id, radarr: !!r.radarr_id, sonarr: !!r.sonarr_id, seerr: !!r.seerr_id },

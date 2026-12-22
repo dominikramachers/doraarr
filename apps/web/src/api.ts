@@ -3,6 +3,7 @@ export interface Me {
   username: string;
   displayName: string | null;
   role: 'admin' | 'manager' | 'viewer';
+  mustSetupMfa?: boolean;
 }
 
 export class ApiError extends Error {

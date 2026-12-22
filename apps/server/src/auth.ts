@@ -1,6 +1,8 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { get, run } from './db.js';
 import { hashPassword, randomToken, sha256, verifyPassword } from './crypto.js';
+import { blocked, clearFails, noteFail } from './lockout.js';
+import { issueLogin, mustSetup, type Issued } from './mfa.js';
 import { allowed, type Perm, type Principal, type Role } from './perm.js';
 
 declare module 'fastify' {
@@ -14,6 +16,10 @@ declare module 'fastify' {
 
 export const COOKIE = 'doraarr_session';
 export const SESSION_MS = 14 * 24 * 3600 * 1000;
+/** Höchstdauer ab Anmeldung, auch bei laufender Nutzung */
+export const MAX_SESSION_MS = 30 * 24 * 3600 * 1000;
+/** Diese Wege bleiben offen, solange ein Admin MFA noch einrichten muss */
+const MFA_SETUP_OK = /^\/api\/v1\/auth\/(mfa(\/(setup|confirm))?|logout|account|password)$/;
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 const iso = (ms: number): string => new Date(ms).toISOString();
 
@@ -80,14 +86,16 @@ export function purgeSessions(): void {
 
 function resolveSession(token: string): Principal | undefined {
   const h = sha256(token);
-  const r = get<{ expires_at: string; last_seen: string; id: number; username: string; role: Role; disabled: number }>(
-    'SELECT s.expires_at, s.last_seen, u.id, u.username, u.role, u.disabled FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ?',
+  const r = get<{ created_at: string; expires_at: string; last_seen: string; id: number; username: string; role: Role; disabled: number }>(
+    'SELECT s.created_at, s.expires_at, s.last_seen, u.id, u.username, u.role, u.disabled FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ?',
     h,
   );
   if (!r || r.disabled || r.expires_at < iso(Date.now())) return undefined;
   const now = Date.now();
+  const end = Date.parse(r.created_at) + MAX_SESSION_MS;
+  if (now > end) return undefined;
   if (now - Date.parse(r.last_seen) > 60_000) {
-    run('UPDATE sessions SET last_seen = ?, expires_at = ? WHERE token_hash = ?', iso(now), iso(now + SESSION_MS), h);
+    run('UPDATE sessions SET last_seen = ?, expires_at = ? WHERE token_hash = ?', iso(now), iso(Math.min(now + SESSION_MS, end)), h);
   }
   return { kind: 'user', id: r.id, name: r.username, role: r.role };
 }
@@ -130,6 +138,9 @@ export function registerAuth(app: FastifyInstance): void {
     if (perm === 'public') return;
     if (!p) return reply.code(401).send({ error: 'Nicht angemeldet' });
     if (!allowed(p, perm)) return reply.code(403).send({ error: 'Keine Berechtigung' });
+    if (p.kind === 'user' && mustSetup(p.id, p.role) && !MFA_SETUP_OK.test(path)) {
+      return reply.code(403).send({ error: 'Bitte zuerst den zweiten Faktor (MFA) einrichten' });
+    }
     if (p.kind === 'user' && !SAFE_METHODS.has(req.method) && req.headers['x-doraarr'] !== '1') {
       return reply.code(403).send({ error: 'CSRF-Prüfung fehlgeschlagen' });
     }
@@ -138,7 +149,6 @@ export function registerAuth(app: FastifyInstance): void {
 
 // ---- Anmeldung (lokal) mit Sperre nach Fehlversuchen ----
 
-const attempts = new Map<string, { n: number; until: number }>();
 let dummy: string | undefined;
 
 async function dummyHash(): Promise<string> {
@@ -151,22 +161,22 @@ export async function loginLocal(
   password: string,
   ip: string,
   ua: string,
-): Promise<{ token: string; user: ReturnType<typeof publicUser> } | { error: string; status: number }> {
+): Promise<Issued | { error: string; status: number }> {
   const key = `${ip}|${username.toLowerCase()}`;
-  const a = attempts.get(key);
-  if (a && a.until > Date.now()) return { error: 'Zu viele Fehlversuche, bitte später erneut versuchen', status: 429 };
+  const account = `acc|${username.toLowerCase()}`;
+  if (blocked(key) || blocked(account)) return { error: 'Zu viele Fehlversuche, bitte später erneut versuchen', status: 429 };
 
   const u = get<UserRow>('SELECT id, username, display_name, password_hash, role, disabled FROM users WHERE username = ?', username);
   const ok = await verifyPassword(password, u?.password_hash ?? (await dummyHash()));
   if (!u || !u.password_hash || !ok || u.disabled) {
-    if (attempts.size > 5000) attempts.clear();
-    const n = (a?.n ?? 0) + 1;
-    attempts.set(key, { n, until: n >= 5 ? Date.now() + 15 * 60_000 : 0 });
+    noteFail(key);
+    noteFail(account, 20);
     return { error: 'Benutzername oder Passwort falsch', status: 401 };
   }
-  attempts.delete(key);
+  clearFails(key);
+  clearFails(account);
   run('UPDATE users SET last_login = ? WHERE id = ?', iso(Date.now()), u.id);
-  return { token: createSession(u.id, ip, ua), user: publicUser(u) };
+  return issueLogin(publicUser(u), ip, ua);
 }
 
 /** Legt beim ersten Start ein Admin-Konto an (Passwort aus ADMIN_PASSWORD oder zufällig, einmalig im Protokoll). */

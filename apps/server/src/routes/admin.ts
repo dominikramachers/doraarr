@@ -62,7 +62,7 @@ export async function adminRoutes(app: FastifyInstance): Promise<void> {
 
   // ---- Benutzer ----
   app.get('/api/v1/users', { config: { perm: 'admin' } }, async () =>
-    all('SELECT id, username, display_name AS displayName, role, disabled, created_at AS createdAt, last_login AS lastLogin FROM users ORDER BY username'),
+    all('SELECT id, username, display_name AS displayName, role, disabled, created_at AS createdAt, last_login AS lastLogin, (SELECT enabled FROM mfa WHERE mfa.user_id = users.id) AS mfa FROM users ORDER BY username'),
   );
 
   app.post('/api/v1/users', { config: { perm: 'admin' } }, async (req, reply) => {
