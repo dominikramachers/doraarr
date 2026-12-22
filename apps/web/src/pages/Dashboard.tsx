@@ -3,6 +3,7 @@ import type { Me } from '../api';
 import { fmtBytes, fmtDate, fmtDateTime } from '../util';
 import { Icon, PageHero, SERVICES, ServiceIcon, brandStyle, isService } from '../ui';
 import { Bar, Kpi, MediaList, catalog, pct1, usePoll } from './shared';
+import { INSTALLABLE, UpdateButton } from './ServiceUpdate';
 
 interface Todo {
   level: 'err' | 'warn' | 'info';
@@ -50,6 +51,19 @@ function buildTodos(s: any, d: any, l: any, upd: any, admin: boolean): Todo[] {
         </>
       ),
     });
+  for (const c of s.components) {
+    if (!c.update?.available) continue;
+    t.push({
+      level: 'info',
+      text: (
+        <>
+          {c.label}: Version {c.update.latest} verfügbar {admin && INSTALLABLE.includes(c.id) && <UpdateButton id={c.id} label={c.label} version={c.update.latest} />}
+        </>
+      ),
+    });
+  }
+  const stopped = s.alerts?.stopped?.length ?? 0;
+  if (stopped > 0) t.push({ level: 'warn', text: <>{stopped} Download(s) nach 3 Versuchen aufgegeben. {toDownloads}</> });
   if (upd?.available)
     t.push({
       level: 'info',
@@ -289,7 +303,17 @@ export default function Dashboard({ me }: { me: Me }) {
                 {c.errors > 0 && <span className='err'> · {c.errors} Fehler</span>}
               </div>
             )}
-            {c.messages.map((m: string, i: number) => (
+            {c.update?.available && (
+              <div className='small' style={{ marginTop: 6 }}>
+                Neue Version {c.update.latest}{' '}
+                {me.role === 'admin' && INSTALLABLE.includes(c.id) ? (
+                  <UpdateButton id={c.id} label={c.label} version={c.update.latest} />
+                ) : (
+                  <span className='muted'>(Update von Hand auf dem Server)</span>
+                )}
+              </div>
+            )}
+            {c.messages.filter((m: string) => !(c.update?.available && /update.*available/i.test(m))).map((m: string, i: number) => (
               <div className='small' key={i} style={{ marginTop: 6 }}>
                 {m}
               </div>

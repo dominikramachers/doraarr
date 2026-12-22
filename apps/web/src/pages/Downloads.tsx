@@ -5,32 +5,9 @@ import { fmtBytes, fmtDateTime } from '../util';
 import { Kpi, usePoll } from './shared';
 import { QueueRemoveDialog, canWrite } from './actions';
 import QueuePanel, { type QueueTarget } from './QueuePanel';
+import DlHistory from './DlHistory';
 
 const fmtSpeed = (kb: number) => (kb >= 1024 ? (kb / 1024).toFixed(1).replace('.', ',') + ' MB/s' : Math.round(kb) + ' KB/s');
-
-function History({ l }: { l: any }) {
-  const hist: any[] = l.sabnzbd?.history ?? [];
-  return (
-    <div className='card'>
-      <h3>Zuletzt abgeschlossen</h3>
-      {hist.length === 0 ? (
-        <div className='muted small'>Noch keine Einträge.</div>
-      ) : (
-        hist.map((h, i) => (
-          <div className='dl small' key={i}>
-            <div className='t'>
-              <span className={h.status === 'Failed' ? 'err' : 'ok'}>{h.status === 'Failed' ? '✗' : '✓'}</span> {h.name}
-            </div>
-            <div className='muted'>
-              {fmtBytes(h.bytes)} · {fmtDateTime(h.completedAt)}
-              {h.failMessage && <span className='err'> · {h.failMessage}</span>}
-            </div>
-          </div>
-        ))
-      )}
-    </div>
-  );
-}
 
 export default function Downloads({ me }: { me: Me }) {
   const live = usePoll<any>('/dashboard/live', 5000);
@@ -111,7 +88,7 @@ export default function Downloads({ me }: { me: Me }) {
             {queue.err && !queue.data && <div className='err small'>{queue.err}</div>}
             <QueuePanel q={queue.data} sab={sab} onRemove={canWrite(me.role) ? setRm : null} />
           </div>
-          <History l={l} />
+          <DlHistory write={canWrite(me.role)} />
         </div>
       </div>
 

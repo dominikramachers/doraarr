@@ -8,13 +8,21 @@ import { timingSafeEqual } from 'node:crypto';
 const PORT = Number(process.env.UPDATER_PORT ?? 8421);
 const TOKEN = process.env.UPDATER_TOKEN ?? '';
 const SOCKET = process.env.DOCKER_SOCKET ?? '/var/run/docker.sock';
-const NAME = process.env.CONTAINER_NAME ?? 'doraarr';
-const ALLOWED_IMAGE = process.env.ALLOWED_IMAGE ?? 'ghcr.io/dominikramachers/doraarr';
+const SELF_NAME = process.env.CONTAINER_NAME ?? 'doraarr';
+const SELF_IMAGE = process.env.ALLOWED_IMAGE ?? 'ghcr.io/dominikramachers/doraarr';
 const VERSION = process.env.APP_VERSION ?? 'dev';
+/** Dienste, die DORAarr zusätzlich aktualisieren darf: Containername und einzig erlaubtes Image. */
+const SERVICES: Record<string, string> = {
+  radarr: 'lscr.io/linuxserver/radarr',
+  sonarr: 'lscr.io/linuxserver/sonarr',
+  prowlarr: 'lscr.io/linuxserver/prowlarr',
+  sabnzbd: 'lscr.io/linuxserver/sabnzbd',
+};
 
 type Phase = 'idle' | 'running' | 'ok' | 'failed' | 'rolled_back';
 const state = {
   phase: 'idle' as Phase,
+  target: null as string | null,
   message: '',
   startedAt: null as string | null,
   finishedAt: null as string | null,
@@ -78,6 +86,8 @@ function buildCreateBody(info: any, oldImage: any, image: string): any {
     if ((base.Labels ?? {})[k] !== v) labels[k] = v;
   }
   cfg.Labels = labels;
+  // Vom Docker vergebener Rechnername (= alte Container-ID) wird nicht mitgenommen
+  if (cfg.Hostname && String(info.Id).startsWith(cfg.Hostname)) delete cfg.Hostname;
 
   const hc = info.HostConfig;
   const mode: string = hc.NetworkMode ?? 'default';
@@ -116,7 +126,8 @@ async function waitHealthy(name: string): Promise<void> {
   throw new Error('Neuer Container wurde nicht rechtzeitig gesund');
 }
 
-async function runUpdate(reqTag?: string): Promise<void> {
+async function runUpdate(reqTag?: string, NAME: string = SELF_NAME, ALLOWED_IMAGE: string = SELF_IMAGE): Promise<void> {
+  state.target = NAME;
   state.phase = 'running';
   state.message = 'Update läuft';
   state.startedAt = new Date().toISOString();
@@ -226,6 +237,27 @@ const server = http.createServer((req, res) => {
   if (req.method === 'GET' && path === '/healthz') return send(200, { status: 'ok', version: VERSION });
   if (TOKEN.length < 16 || !safeEq(req.headers.authorization ?? '', `Bearer ${TOKEN}`)) return send(401, { error: 'Nicht autorisiert' });
   if (req.method === 'GET' && path === '/status') return send(200, { version: VERSION, ...state });
+  if (req.method === 'GET' && path === '/service/status') return send(200, { phase: state.phase, message: state.message, target: state.target });
+  if (req.method === 'POST' && path === '/service') {
+    let data = '';
+    req.on('data', (c: Buffer) => {
+      data += c.toString('utf8');
+      if (data.length > 1024) req.destroy();
+    });
+    req.on('end', () => {
+      if (state.phase === 'running') return send(409, { error: 'Ein Update läuft schon' });
+      let name = '';
+      try {
+        name = String(JSON.parse(data).name ?? '');
+      } catch {
+        return send(400, { error: 'Ungültiges JSON' });
+      }
+      if (!Object.hasOwn(SERVICES, name)) return send(400, { error: 'Unbekannter Dienst' });
+      void runUpdate(undefined, name, SERVICES[name]);
+      send(202, { accepted: true });
+    });
+    return;
+  }
   if (req.method === 'POST' && path === '/update') {
     let data = '';
     req.on('data', (c: Buffer) => {
@@ -249,4 +281,4 @@ const server = http.createServer((req, res) => {
   send(404, { error: 'Nicht gefunden' });
 });
 
-server.listen(PORT, '127.0.0.1', () => console.log(`[updater] ${VERSION} hört auf 127.0.0.1:${PORT}, Container "${NAME}", Image ${ALLOWED_IMAGE}`));
+server.listen(PORT, '127.0.0.1', () => console.log(`[updater] ${VERSION} hört auf 127.0.0.1:${PORT}, Container "${SELF_NAME}", Image ${SELF_IMAGE}`));

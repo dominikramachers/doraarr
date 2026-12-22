@@ -69,3 +69,10 @@
   .hy-bar { bottom: calc(var(--navh) + 8px); }
   .selbar { bottom: calc(var(--navh) + 10px); }
 }
+
+@media (max-width: 880px) {
+  /* Wischzeilen: kein Verrutschen beim Antippen, sonst wird der untere Rand abgeschnitten */
+  .cl-tpl, .rq-tabs, .hero .chips { padding-block: 2px; }
+  .cl-tpl > *:hover, .cl-tpl > *:active, .rq-tabs > *:hover, .rq-tabs > *:active, .hero .chips > *:hover, .hero .chips > *:active { transform: none; }
+  .sheet-body .cl-save { display: flex; flex-direction: column; align-items: stretch; gap: 10px; margin: 0; }
+}

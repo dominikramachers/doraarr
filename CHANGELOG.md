@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Downloads**: Fortschritt live aus SABnzbd, abgebrochene Downloads verschwinden. „Zuletzt abgeschlossen“ bleibt erhalten, ein Eintrag je Titel mit Zahl der Versuche.
+- **Grenze von 3 Versuchen**: DORAarr sucht selbst neu (in Radarr/Sonarr wird „Redownload Failed“ abgeschaltet), gibt danach auf und listet den Fall unter „Fehlgeschlagene Downloads“. Neu in der Monitoring-API: `alerts.stopped`.
+- **Updates**: neue Versionen auf der Startseite; Radarr, Sonarr, Prowlarr und SABnzbd lassen sich dort installieren (Updater-Container einmal neu erstellen, siehe `docs/DOWNLOADS.md`).
+- **Handy**: Vorlagen-Knöpfe verrutschen nicht mehr, „Als Regel speichern“ liegt im Filter-Popup.
+
 ## 0.0.16
 
 - **Handy**: Untere Leiste mit vier Zielen und „Mehr“; Abmelden unter Einstellungen → Konto. Filter öffnen sich als Popup, Vorgaben lassen sich seitlich wischen. Flachere Kennzahlen, keine Seite ragt mehr über den Bildschirm, Eingabefelder zoomen nicht mehr.

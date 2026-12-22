@@ -1,5 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { buildAlerts } from '../alerts.js';
+import { openCases } from '../downloads.js';
 import { listRules } from '../cleanup.js';
 import { config } from '../config.js';
 import { audit } from '../audit.js';
@@ -24,6 +25,7 @@ export async function systemRoutes(app: FastifyInstance): Promise<void> {
     ...(await buildSummary()),
     alerts: {
       ...(await buildAlerts()),
+      stopped: openCases().map(({ releases: _r, ...c }) => c),
       cleanup: listRules()
         .filter((r) => r.weekly)
         .map((r) => ({ id: r.id, name: r.name, newHits: r.lastNew, total: r.lastTotal, bytes: r.lastBytes })),

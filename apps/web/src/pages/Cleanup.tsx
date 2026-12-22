@@ -245,8 +245,6 @@ export default function Cleanup({ me, initialTemplate, nonce }: { me: Me; initia
         </label>
       </div>
 
-      </FilterSheet>
-
       {admin && (
         <div className='cl-save'>
           <input type='text' value={name} maxLength={60} placeholder='Name, um den Filter als Regel zu speichern' onChange={(e) => setName(e.target.value)} />
@@ -258,6 +256,7 @@ export default function Cleanup({ me, initialTemplate, nonce }: { me: Me; initia
           </button>
         </div>
       )}
+      </FilterSheet>
 
       <section className='card hy'>
         <div className='hy-h'>

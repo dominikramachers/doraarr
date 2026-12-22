@@ -123,6 +123,20 @@ CREATE TABLE mfa (
   created_at TEXT NOT NULL
 );
 `,
+  // Aufgegebene Downloads
+  `
+CREATE TABLE dl_cases (
+  id TEXT PRIMARY KEY,
+  app TEXT NOT NULL,
+  media_id INTEGER NOT NULL,
+  title TEXT NOT NULL,
+  state TEXT NOT NULL,
+  attempts INTEGER NOT NULL,
+  details TEXT NOT NULL,
+  stopped_at TEXT NOT NULL,
+  reset_at TEXT NOT NULL DEFAULT ''
+);
+`,
 ];
 
 export function migrate(): void {

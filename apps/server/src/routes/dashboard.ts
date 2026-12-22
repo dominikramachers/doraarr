@@ -2,6 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import { all, get } from '../db.js';
 import { api, isReady } from '../connectors/index.js';
 import { syncState } from '../sync.js';
+import { applyLive } from '../sabstate.js';
 
 /** Titel, die in Jellyfin, Radarr oder Sonarr vorkommen (ohne reine Seerr-Einträge). */
 const LIB = '(jf_id IS NOT NULL OR radarr_id IS NOT NULL OR sonarr_id IS NOT NULL)';
@@ -142,7 +143,7 @@ async function sabnzbd() {
 }
 
 async function radarrQueue() {
-  const recs = ((await api('radarr', '/api/v3/queue', { query: { pageSize: 100, includeMovie: true } })).data?.records ?? []) as any[];
+  const recs = await applyLive('radarr', ((await api('radarr', '/api/v3/queue', { query: { pageSize: 100, includeMovie: true } })).data?.records ?? []) as any[]);
   return {
     total: recs.length,
     errors: recs.filter(isProblem).length,
@@ -154,7 +155,7 @@ async function radarrQueue() {
 }
 
 async function sonarrQueue() {
-  const recs = ((await api('sonarr', '/api/v3/queue', { query: { pageSize: 200, includeSeries: true, includeEpisode: true } })).data?.records ?? []) as any[];
+  const recs = await applyLive('sonarr', ((await api('sonarr', '/api/v3/queue', { query: { pageSize: 200, includeSeries: true, includeEpisode: true } })).data?.records ?? []) as any[]);
   const groups = new Map<string, { seriesId: number | null; title: string; size: number; sizeLeft: number; problems: number; seen: Set<string>; episodes: any[] }>();
   for (const r of recs) {
     const key = String(r.seriesId ?? r.series?.id ?? r.title ?? r.id);
