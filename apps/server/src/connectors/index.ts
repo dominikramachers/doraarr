@@ -128,6 +128,11 @@ export interface ComponentStatus {
 function applyHealth(s: ComponentStatus, list: unknown): void {
   if (!Array.isArray(list)) return;
   for (const h of list as Array<{ type?: string; source?: string; message?: string }>) {
+    // Ein verfügbares Update ist keine Störung; es wird als Update gemeldet (service-updates.ts)
+    if (h.source === 'UpdateCheck') {
+      s.messages.push(`${h.source}: ${h.message ?? ''}`.slice(0, 300));
+      continue;
+    }
     if (h.type === 'error') s.errors++;
     else if (h.type === 'warning') s.warnings++;
     else continue;

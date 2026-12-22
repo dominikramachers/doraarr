@@ -20,7 +20,7 @@ const ROUTES: Array<[string, string, IconName]> = [
   ['downloads', 'Downloads', 'download'],
   ['views', 'Views', 'eye'],
   ['kalender', 'Kalender', 'list'],
-  ['hygiene', 'Hygiene', 'check'],
+  ['hygiene', 'Hygiene', 'broom'],
   ['einstellungen', 'Einstellungen', 'sliders'],
 ];
 
