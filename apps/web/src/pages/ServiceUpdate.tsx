@@ -2,13 +2,13 @@ import { useState } from 'react';
 import { api } from '../api';
 import { toast } from './actions';
 
-export const INSTALLABLE = ['radarr', 'sonarr', 'prowlarr', 'sabnzbd'];
+export const INSTALLABLE = ['radarr', 'sonarr', 'prowlarr', 'sabnzbd', 'seerr'];
 
 /** Bestätigen, dann über den Updater aktualisieren und auf das Ergebnis warten. */
 export function UpdateButton({ id, label, version }: { id: string; label: string; version: string }) {
   const [state, setState] = useState('');
   const start = async () => {
-    if (!window.confirm(`${label} auf ${version} aktualisieren?\n\nVorher wird eine Sicherung angelegt. ${label} ist kurz nicht erreichbar, laufende Downloads setzen danach fort.`)) return;
+    if (!window.confirm(`${label} auf ${version} aktualisieren?\n\nVorher wird eine Sicherung angelegt. ${label} ist kurz nicht erreichbar, ${id === 'seerr' ? 'Anfragen sind so lange nicht möglich.' : 'Laufende Downloads setzen danach fort.'}`)) return;
     setState('Sicherung läuft …');
     try {
       await api('/system/services/update', { method: 'POST', body: { id } });
