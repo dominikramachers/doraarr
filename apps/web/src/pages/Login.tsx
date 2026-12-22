@@ -18,11 +18,14 @@ export default function Login({ onLogin }: { onLogin: () => void }) {
   const [busy, setBusy] = useState(false);
   const [prov, setProv] = useState<Providers>({ local: true, jellyfin: false, microsoft: false });
   const [via, setVia] = useState<'local' | 'jellyfin'>('local');
+  const [step, setStep] = useState(() => new URLSearchParams(location.search).has('mfa'));
+  const [code, setCode] = useState('');
 
   useEffect(() => {
     api<Providers>('/auth/providers')
       .then(setProv)
       .catch(() => {});
+    if (new URLSearchParams(location.search).has('mfa')) history.replaceState(null, '', location.pathname + location.hash);
     const e = new URLSearchParams(location.search).get('sso_error');
     if (e) {
       setError(e);
@@ -34,6 +37,19 @@ export default function Login({ onLogin }: { onLogin: () => void }) {
     setBusy(true);
     setError('');
     api('/auth/login', { method: 'POST', body: { username, password, provider: prov.jellyfin ? via : 'local' } })
+      .then((r) => {
+        if (!r?.mfa) return onLogin();
+        setPassword('');
+        setCode('');
+        setStep(true);
+      })
+      .catch((e) => setError(e.message))
+      .finally(() => setBusy(false));
+  };
+  const verify = () => {
+    setBusy(true);
+    setError('');
+    api('/auth/mfa/verify', { method: 'POST', body: { code } })
       .then(() => onLogin())
       .catch((e) => setError(e.message))
       .finally(() => setBusy(false));
@@ -69,7 +85,34 @@ export default function Login({ onLogin }: { onLogin: () => void }) {
             <div className='eyebrow'>Anmelden</div>
             <h2 style={{ marginTop: 12 }}>Vorhang auf</h2>
           </div>
-          {prov.microsoft && (
+          {step && (
+            <form
+              className='form'
+              onSubmit={(e) => {
+                e.preventDefault();
+                verify();
+              }}
+            >
+              <label className='f'>
+                Code aus der Authenticator-App
+                <input value={code} onChange={(e) => setCode(e.target.value)} autoComplete='one-time-code' autoFocus />
+                <span className='hint'>Ohne Handy: einen Wiederherstellungscode eingeben.</span>
+              </label>
+              {error && <div className='err'>{error}</div>}
+              <button disabled={busy || code.length < 6}>Bestätigen</button>
+              <button
+                type='button'
+                className='ghost'
+                onClick={() => {
+                  setStep(false);
+                  setError('');
+                }}
+              >
+                Zurück
+              </button>
+            </form>
+          )}
+          {!step && prov.microsoft && (
             <div className='altlogin'>
               <a className='msbtn' href='/api/v1/auth/microsoft/start'>
                 <MsLogo /> Mit Microsoft anmelden
@@ -77,6 +120,7 @@ export default function Login({ onLogin }: { onLogin: () => void }) {
               <div className='or'>oder</div>
             </div>
           )}
+          {!step && (
           <form
             className='form'
             onSubmit={(e) => {
@@ -105,6 +149,7 @@ export default function Login({ onLogin }: { onLogin: () => void }) {
             {error && <div className='err'>{error}</div>}
             <button disabled={busy || !username || !password}>Anmelden</button>
           </form>
+          )}
         </div>
       </section>
     </div>

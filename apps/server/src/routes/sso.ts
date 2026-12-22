@@ -3,6 +3,7 @@ import { audit } from '../audit.js';
 import { COOKIE, SESSION_MS } from '../auth.js';
 import { config } from '../config.js';
 import { encrypt } from '../crypto.js';
+import { CHALLENGE_SEC, MFA_COOKIE } from '../mfa.js';
 import { OIDC_COOKIE, finishMicrosoft, friendlyMsError, startMicrosoft, takeState } from '../oidc.js';
 import type { Role } from '../perm.js';
 import {
@@ -203,6 +204,10 @@ export async function ssoRoutes(app: FastifyInstance): Promise<void> {
         return err(`Dein Microsoft-Konto (${upn}) ist für DORAarr nicht freigegeben. Bitte einen Admin um die Freigabe.`);
       }
       const s = startSession(id, req.ip, String(req.headers['user-agent'] ?? '').slice(0, 200));
+      if (s.challenge !== undefined) {
+        reply.setCookie(MFA_COOKIE, s.challenge, { httpOnly: true, sameSite: 'lax', secure: config.cookieSecure, path: '/api/v1/auth', maxAge: CHALLENGE_SEC });
+        return reply.code(302).header('Location', '/?mfa=1').send();
+      }
       // Lax statt Strict: Der Browser kommt von login.microsoftonline.com zurück, Strict-Cookies würden dabei nicht mitgeschickt.
       reply.setCookie(COOKIE, s.token, { httpOnly: true, sameSite: 'lax', secure: config.cookieSecure, path: '/', maxAge: SESSION_MS / 1000 });
       audit(s.user.username, 'login.microsoft', undefined, 'ok', { ip: req.ip });

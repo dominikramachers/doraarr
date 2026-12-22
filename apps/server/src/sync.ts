@@ -46,6 +46,9 @@ interface Row {
   audioDe: number | null;
   audioMissing: number | null;
   audioTotal: number | null;
+  versions: number | null;
+  resolution: number | null;
+  ended: number | null;
 }
 
 type PlayMap = Map<string, Map<string, { plays: number; last: string | null }>>;
@@ -57,6 +60,15 @@ const num = (v: unknown): number | null => {
 };
 const bit = (v: unknown): number | null => (v === null || v === undefined ? null : v ? 1 : 0);
 const audioCols = (a: Audio | null | undefined) => ({ audioDe: a?.de ?? null, audioMissing: a ? a.missing : null, audioTotal: a ? a.total : null });
+
+/** Auflösungsklasse aus der Breite (Kinofilme sind oft niedriger als 1080 Zeilen) */
+const widthClass = (w: number): number => (w >= 3000 ? 2160 : w >= 1700 ? 1080 : w >= 1200 ? 720 : 480);
+function resolutionOf(item: any): number | null {
+  let w = 0;
+  for (const m of item?.MediaSources ?? []) for (const s of m.MediaStreams ?? []) if (s.Type === 'Video') w = Math.max(w, Number(s.Width ?? 0));
+  return w > 0 ? widthClass(w) : null;
+}
+const endedOf = (status: unknown): number | null => (status ? (String(status).toLowerCase() === 'ended' ? 1 : 0) : null);
 
 /** Abrufe je Jellyfin-Nutzer: Filme direkt, Folgen auf die Serie hochgerechnet. */
 async function fetchPlays(): Promise<PlayMap> {
@@ -84,15 +96,18 @@ async function fetchPlays(): Promise<PlayMap> {
 }
 
 /** Gesamtgröße je Serie aus den Folgendateien in Jellyfin (für Serien, die Sonarr nicht verwaltet). */
-async function fetchSeriesSizes(): Promise<Map<string, number>> {
+async function fetchSeriesSizes(): Promise<{ sizes: Map<string, number>; res: Map<string, number> }> {
   const out = new Map<string, number>();
+  const res = new Map<string, number>();
   const eps = await jellyfinItems({ IncludeItemTypes: 'Episode', Fields: 'MediaSources' });
   for (const e of eps) {
     const sid: string | undefined = e.SeriesId;
     const size = num(e.MediaSources?.[0]?.Size);
     if (sid && size) out.set(sid, (out.get(sid) ?? 0) + size);
+    const h = resolutionOf(e);
+    if (sid && h) res.set(sid, Math.max(res.get(sid) ?? 0, h));
   }
-  return out;
+  return { sizes: out, res };
 }
 
 function playsOf(map: PlayMap, jfId: string | null): { plays: number; viewers: number; last: string | null } {
@@ -177,6 +192,9 @@ function buildRows(jf: any[], movies: any[], series: any[], seerr: any[], plays:
       lastPlayed: p.last,
       seerrJf: q?.jellyfinMediaId ?? null,
       ...audioCols(isMovie ? movieAudio(r) : s ? seriesAudio.get(s.id) : null),
+      versions: isMovie ? (it.MediaSources?.length ?? null) : null,
+      resolution: isMovie ? resolutionOf(it) : null,
+      ended: isMovie ? null : endedOf(s?.status ?? it.Status),
     });
   }
 
@@ -212,6 +230,9 @@ function buildRows(jf: any[], movies: any[], series: any[], seerr: any[], plays:
       lastPlayed: null,
       seerrJf: q?.jellyfinMediaId ?? null,
       ...audioCols(movieAudio(m)),
+      versions: null,
+      resolution: null,
+      ended: null,
     });
   }
 
@@ -247,6 +268,9 @@ function buildRows(jf: any[], movies: any[], series: any[], seerr: any[], plays:
       lastPlayed: null,
       seerrJf: q?.jellyfinMediaId ?? null,
       ...audioCols(seriesAudio.get(s.id)),
+      versions: null,
+      resolution: null,
+      ended: endedOf(s.status),
     });
   }
 
@@ -284,6 +308,9 @@ function buildRows(jf: any[], movies: any[], series: any[], seerr: any[], plays:
       audioDe: null,
       audioMissing: null,
       audioTotal: null,
+      versions: null,
+      resolution: null,
+      ended: null,
     });
   }
   return rows;
@@ -292,7 +319,7 @@ function buildRows(jf: any[], movies: any[], series: any[], seerr: any[], plays:
 const COLS = [
   'k', 'kind', 'title', 'year', 'overview', 'genres', 'rating', 'runtime_min', 'added_at', 'tmdb_id', 'tvdb_id', 'imdb_id',
   'jf_id', 'radarr_id', 'sonarr_id', 'seerr_id', 'seerr_status', 'path', 'size_bytes', 'managed', 'monitored', 'has_file',
-  'play_count', 'viewers', 'last_played', 'seerr_jf_id', 'audio_de', 'audio_missing', 'audio_total', 'synced_at',
+  'play_count', 'viewers', 'last_played', 'seerr_jf_id', 'audio_de', 'audio_missing', 'audio_total', 'versions', 'resolution', 'series_ended', 'synced_at',
 ];
 
 const UPSERT =
@@ -303,7 +330,7 @@ function params(r: Row, at: string): Array<string | number | null> {
   return [
     r.k, r.kind, r.title, r.year, r.overview, JSON.stringify(r.genres), r.rating, r.runtime, r.added, r.tmdb, r.tvdb, r.imdb,
     r.jf, r.radarr, r.sonarr, r.seerr, r.seerrStatus, r.path, r.size, r.managed, r.monitored, r.hasFile,
-    r.plays, r.viewers, r.lastPlayed, r.seerrJf, r.audioDe, r.audioMissing, r.audioTotal, at,
+    r.plays, r.viewers, r.lastPlayed, r.seerrJf, r.audioDe, r.audioMissing, r.audioTotal, r.versions, r.resolution, r.ended, at,
   ];
 }
 
@@ -322,13 +349,15 @@ export async function runSync(): Promise<SyncState> {
     ]);
     const plays: PlayMap = isReady('jellyfin') ? await fetchPlays() : new Map();
     // Ein Fehler hier darf den Abgleich nicht abbrechen: Serien ohne Sonarr-Größe bleiben dann ohne Größe.
-    const seriesSizes = isReady('jellyfin') ? await fetchSeriesSizes().catch(() => new Map<string, number>()) : new Map<string, number>();
+    const noSizes = { sizes: new Map<string, number>(), res: new Map<string, number>() };
+    const seriesSizes = isReady('jellyfin') ? await fetchSeriesSizes().catch(() => noSizes) : noSizes;
     // Tonspur-Prüfung ebenso: schlägt sie fehl, bleiben die Serien ungeprüft
     const seriesAudio = series.length > 0 ? await fetchSeriesAudio(series).catch(() => new Map<number, Audio>()) : new Map<number, Audio>();
     const rows = buildRows(jf, movies, series, seerr, plays, seriesAudio);
     for (const r of rows) {
+      if (r.kind === 'series' && r.jf) r.resolution = seriesSizes.res.get(r.jf) ?? null;
       if (r.kind === 'series' && r.jf && !(r.size && r.size > 0)) {
-        const sz = seriesSizes.get(r.jf);
+        const sz = seriesSizes.sizes.get(r.jf);
         if (sz) r.size = sz;
       }
     }

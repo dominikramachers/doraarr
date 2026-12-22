@@ -26,7 +26,7 @@ export const mfaEnabled = (userId: number): boolean => load(userId)?.enabled ===
 export const requireAdmins = (): boolean => getSetting('mfa.requireAdmins', '') === '1';
 export const setRequireAdmins = (v: boolean): void => setSetting('mfa.requireAdmins', v ? '1' : '0');
 /** Admin, der laut Einstellung erst noch MFA einrichten muss. */
-export const mustSetup = (userId: number, role: Role): boolean => role === 'admin' && requireAdmins() && !mfaEnabled(userId);
+export const mustSetup = (userId: number, role: Role | undefined): boolean => role === 'admin' && requireAdmins() && !mfaEnabled(userId);
 
 export function status(userId: number) {
   const r = load(userId);

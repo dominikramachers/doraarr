@@ -108,6 +108,21 @@ ALTER TABLE media ADD COLUMN audio_missing INTEGER;
 ALTER TABLE media ADD COLUMN audio_total INTEGER;
 CREATE INDEX media_seerr_jf ON media(seerr_jf_id);
 `,
+  // Zweiter Faktor, dauerhafte Anmeldesperre und Angaben für weitere Aufräum-Vorlagen
+  `
+ALTER TABLE media ADD COLUMN versions INTEGER;
+ALTER TABLE media ADD COLUMN resolution INTEGER;
+ALTER TABLE media ADD COLUMN series_ended INTEGER;
+CREATE TABLE login_fails (k TEXT PRIMARY KEY, n INTEGER NOT NULL, until_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);
+CREATE TABLE mfa (
+  user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  secret_enc TEXT NOT NULL,
+  enabled INTEGER NOT NULL DEFAULT 0,
+  last_step INTEGER NOT NULL DEFAULT 0,
+  recovery TEXT NOT NULL DEFAULT '[]',
+  created_at TEXT NOT NULL
+);
+`,
 ];
 
 export function migrate(): void {

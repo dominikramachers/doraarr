@@ -15,9 +15,14 @@ export interface CleanupFilter {
   notPlayedDays: number | null;
   managed: '' | 'yes' | 'no';
   monitored: '' | 'yes' | 'no';
+  /** höchstens diese Auflösung (480, 720, 1080); unbekannte treffen nie */
+  maxRes: number | null;
+  /** Film mehrfach vorhanden (mehrere Versionen oder Einträge) */
+  duplicates: '' | 'yes';
+  ended: '' | 'yes' | 'no';
 }
 
-export const EMPTY_FILTER: CleanupFilter = { kind: '', minAgeDays: null, minSizeGb: null, maxRating: null, maxPlays: null, notPlayedDays: null, managed: '', monitored: '' };
+export const EMPTY_FILTER: CleanupFilter = { kind: '', minAgeDays: null, minSizeGb: null, maxRating: null, maxPlays: null, notPlayedDays: null, managed: '', monitored: '', maxRes: null, duplicates: '', ended: '' };
 
 function num(v: unknown, max: number, int: boolean): number | null {
   if (v === null || v === undefined || v === '') return null;
@@ -39,6 +44,9 @@ export function parseFilter(raw: unknown): CleanupFilter {
     notPlayedDays: num(o.notPlayedDays, 20000, true),
     managed: yn(o.managed),
     monitored: yn(o.monitored),
+    maxRes: num(o.maxRes, 4320, true),
+    duplicates: o.duplicates === 'yes' ? 'yes' : '',
+    ended: yn(o.ended),
   };
 }
 
@@ -75,6 +83,14 @@ export function buildWhere(f: CleanupFilter, now = Date.now()): { sql: string; p
   }
   if (f.managed) w.push(f.managed === 'yes' ? 'managed = 1' : 'managed = 0');
   if (f.monitored) w.push(f.monitored === 'yes' ? 'monitored = 1' : 'COALESCE(monitored, 0) = 0');
+  if (f.maxRes !== null) {
+    w.push('resolution IS NOT NULL AND resolution <= ?');
+    p.push(f.maxRes);
+  }
+  if (f.duplicates) {
+    w.push("kind = 'movie' AND (COALESCE(versions, 1) > 1 OR EXISTS (SELECT 1 FROM media d WHERE d.id <> media.id AND d.kind = media.kind AND d.tmdb_id = media.tmdb_id AND d.jf_id IS NOT NULL))");
+  }
+  if (f.ended) w.push(f.ended === 'yes' ? "kind = 'series' AND series_ended = 1" : "kind = 'series' AND series_ended = 0");
   return { sql: w.join(' AND '), params: p };
 }
 
@@ -90,5 +106,8 @@ export function describeFilter(f: CleanupFilter): string {
   if (f.notPlayedDays !== null) parts.push(`seit ${f.notPlayedDays} Tagen nicht gesehen`);
   if (f.managed) parts.push(f.managed === 'yes' ? 'in Radarr/Sonarr verwaltet' : 'nicht in Radarr/Sonarr');
   if (f.monitored) parts.push(f.monitored === 'yes' ? 'überwacht' : 'nicht überwacht');
+  if (f.maxRes !== null) parts.push(`höchstens ${f.maxRes}p`);
+  if (f.duplicates) parts.push('mehrfach vorhanden');
+  if (f.ended) parts.push(f.ended === 'yes' ? 'Serie beendet' : 'Serie läuft');
   return parts.join(' · ');
 }

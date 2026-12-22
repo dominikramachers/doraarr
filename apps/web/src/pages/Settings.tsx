@@ -6,6 +6,7 @@ import Account, { JellyfinAddress } from './Account';
 import Anmeldung from './SettingsAuth';
 import Audit from './Audit';
 import Notifications from './Notifications';
+import { MfaPolicy } from './Mfa';
 import { Seg } from './ssoui';
 import './settings.css';
 
@@ -77,6 +78,7 @@ export default function Settings({ me }: { me: Me }) {
             <div className='stack'>
               <Anmeldung goto={(t) => setTab(t as Tab)} />
               <JellyfinAddress />
+              <MfaPolicy />
             </div>
           )}
           {admin && tab === 'benutzer' && <Users me={me} />}
@@ -264,6 +266,7 @@ function Users({ me }: { me: Me }) {
                 {u.username}
                 {u.id === me.id && <span className='chip on'>du</span>}
                 {u.disabled ? <span className='chip'>gesperrt</span> : null}
+                {u.mfa ? <span className='chip on'>MFA</span> : null}
               </b>
               <span>Zuletzt angemeldet: {fmtDateTime(u.lastLogin)}</span>
             </div>
@@ -272,6 +275,19 @@ function Users({ me }: { me: Me }) {
               <button className='ghost' onClick={() => patch(u.id, { disabled: !u.disabled })}>
                 {u.disabled ? 'Entsperren' : 'Sperren'}
               </button>
+              {u.id !== me.id && u.mfa ? (
+                <button
+                  className='ghost'
+                  onClick={() => {
+                    if (confirm('MFA von ' + u.username + ' zurücksetzen? Die Person wird abgemeldet.'))
+                      api('/users/' + u.id + '/mfa', { method: 'DELETE' })
+                        .then(load)
+                        .catch((e) => setMsg(e.message));
+                  }}
+                >
+                  MFA zurücksetzen
+                </button>
+              ) : null}
               {u.id !== me.id && (
                 <button className='danger' onClick={() => remove(u)}>
                   Löschen
