@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.0.15
+
 - **App-Symbol iPhone**: Das Manifest enthält nur noch PNG-Symbole, weitere von iOS abgefragte Adressen liefern das Bild statt der Startseite.
 
 ## 0.0.14
