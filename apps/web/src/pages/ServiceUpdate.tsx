@@ -32,9 +32,18 @@ export function UpdateButton({ id, label, version }: { id: string; label: string
   };
   return (
     <>
-      <button className='ghost' disabled={state.endsWith('…')} onClick={() => void start()}>
-        Jetzt aktualisieren
-      </button>
+      {!state.endsWith('…') && (
+        <a
+          href='#'
+          role='button'
+          onClick={(e) => {
+            e.preventDefault();
+            void start();
+          }}
+        >
+          Jetzt aktualisieren
+        </a>
+      )}
       {state && <span className='muted small'> {state}</span>}
     </>
   );
