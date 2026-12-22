@@ -13,6 +13,6 @@ Fortschritt und Restzeit kommen direkt aus SABnzbd (`nzo_id` = `downloadId`). Ei
 `alerts.stopped` in `/api/v1/monitor/summary`: `id`, `app`, `title`, `state`, `attempts`, `message`.
 
 ## Dienst-Updates
-Radarr, Sonarr, Prowlarr und SABnzbd (Images von LinuxServer) aktualisiert der Container `doraarr-updater`, nach einer Sicherung über den Dienst selbst. Der Updater aktualisiert sich nicht selbst:
+Radarr, Sonarr, Prowlarr, SABnzbd (Images von LinuxServer) und Seerr (`ghcr.io/seerr-team/seerr`) aktualisiert der Container `doraarr-updater`. Gesichert wird vorher über den Dienst selbst, bei Seerr durch den Updater. Der Updater aktualisiert sich nicht selbst:
 
     cd /opt/doraarr && docker compose pull doraarr-updater && docker compose up -d doraarr-updater
