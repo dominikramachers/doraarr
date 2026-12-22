@@ -14,9 +14,13 @@
 
 Die Konfiguration (Umgebung, Volumes, Netz, Healthcheck) wird vom alten Container übernommen. Einstellungen, die nur aus dem alten Image stammen (z. B. eingebaute Umgebungsvariablen, Startbefehl), werden nicht mitgenommen, damit das neue Image seine eigenen Vorgaben nutzt.
 
+## Updates der angebundenen Dienste
+
+Denselben Weg nutzt **Jetzt aktualisieren** für die Container `radarr`, `sonarr`, `prowlarr`, `sabnzbd` und `seerr`, mit dem Image-Tag aus ihrer Konfiguration. Radarr, Sonarr, Prowlarr und SABnzbd legen vorher selbst eine Sicherung an. Bei Seerr packt der Updater bei gestopptem Container Datenbank und Einstellungen nach `backups/pre-update.tar.gz` im Konfigurationsordner und spielt sie zurück, wenn die neue Version nicht startet. Bei den anderen Diensten wird nur der alte Container wieder gestartet.
+
 ## Getestet
 
-Am 20.12.2026 mit einer lokalen Test-Registry und zwei Test-Images (1.0.0 und 1.0.1): Update von 1.0.0 auf 1.0.1 (die Versionsanzeige von `/healthz` wechselte), ein nicht vorhandener Tag bricht mit Fehler ab, ohne den laufenden Container anzufassen, und ein absichtlich kaputtes Image führt zum Zurücksetzen auf den alten Container. Nicht getestet: das Laden aus GHCR (gibt es erst nach dem ersten Release) und der Automatik-Modus in der Nachtzeit.
+Am 20.12.2026 mit einer lokalen Test-Registry und zwei Test-Images (1.0.0 und 1.0.1): Update von 1.0.0 auf 1.0.1 (die Versionsanzeige von `/healthz` wechselte), ein nicht vorhandener Tag bricht mit Fehler ab, ohne den laufenden Container anzufassen, und ein absichtlich kaputtes Image führt zum Zurücksetzen auf den alten Container. Das Selbst-Update mit Images aus GHCR funktioniert im Betrieb. Noch nicht getestet: der Automatik-Modus in der Nachtzeit und die Updates der angebundenen Dienste.
 
 ## Sicherheit
 
@@ -24,7 +28,7 @@ Der Docker-Socket ist praktisch Root-Zugriff auf den Server. Deshalb:
 
 - Er ist nur im **Updater-Container** eingehängt, nie im Hauptcontainer.
 - Der Updater hört nur auf `127.0.0.1` und verlangt `UPDATER_TOKEN` (mindestens 16 Zeichen, Vergleich in konstanter Zeit).
-- Er fasst nur den Container `CONTAINER_NAME` (Standard `doraarr`) an und lädt nur Images aus `ALLOWED_IMAGE` (Standard `ghcr.io/dominikramachers/doraarr`). Tags müssen dem Muster `[A-Za-z0-9_][A-Za-z0-9_.-]*` entsprechen.
+- Er fasst nur den Container `CONTAINER_NAME` (Standard `doraarr`) mit Images aus `ALLOWED_IMAGE` (Standard `ghcr.io/dominikramachers/doraarr`) und die fünf Dienste oben mit ihrem jeweils fest hinterlegten Image an. Tags müssen dem Muster `[A-Za-z0-9_][A-Za-z0-9_.-]*` entsprechen.
 - Er läuft ohne Zusatzrechte (`cap_drop: ALL`, `no-new-privileges`, nur lesbares Dateisystem), aber in der Gruppe `docker`.
 - Wer das nicht möchte, entfernt den Dienst `doraarr-updater` aus der `compose.yml` und aktualisiert von Hand.
 
@@ -36,7 +40,7 @@ docker compose pull
 docker compose up -d
 ```
 
-Der Updater selbst wird dabei mit erneuert. Nach einem Update über die Oberfläche läuft der Updater noch mit dem alten Image, bis man einmal `docker compose pull && docker compose up -d doraarr-updater` ausführt (er tauscht nur den Hauptcontainer).
+Der Updater selbst wird dabei mit erneuert. Nach einem Update über die Oberfläche läuft der Updater noch mit dem alten Image, bis man einmal `docker compose pull && docker compose up -d doraarr-updater` ausführt (er tauscht sich nicht selbst).
 
 ## Feste Version
 
