@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.0.18
+
 - **Sicherheit**: Die MFA-Endpunkte für Stand und Bestätigung nehmen keine API-Tokens mehr an, nur angemeldete Benutzer.
 - **Updates**: Auch Seerr im Docker-Container lässt sich über „Jetzt aktualisieren“ installieren. Vorher werden Datenbank und Einstellungen gesichert, bei einem Fehlschlag zurückgespielt. Voraussetzungen: Image-Tag `latest` (kein fester Versions-Tag) und der Updater-Container einmal neu erstellt.
 
