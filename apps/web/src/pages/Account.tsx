@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api, type Me } from '../api';
-import { Avatar, ROLE_LABEL, ServiceIcon } from '../ui';
+import { Avatar, Icon, ROLE_LABEL, ServiceIcon } from '../ui';
 import { MsLogo } from './ssoui';
 import MfaCard from './Mfa';
 import './account.css';
@@ -109,6 +109,9 @@ export default function Account({ me }: { me: Me }) {
       <div className='stack'>
         {!acc ? <div className='muted'>Lade …</div> : acc.kind === 'local' ? <LocalPassword /> : <Elsewhere acc={acc} />}
         <MfaCard me={me} />
+        <button type='button' className='ghost mobile-only' onClick={() => void api('/auth/logout', { method: 'POST' }).finally(() => window.dispatchEvent(new Event('doraarr:unauth')))}>
+          <Icon name='logout' size={18} /> Abmelden
+        </button>
       </div>
       <div className='card' style={{ textAlign: 'center' }}>
         <div style={{ display: 'grid', placeItems: 'center', margin: '6px 0 14px' }}>

@@ -5,6 +5,7 @@ import { Modal, toast } from './actions';
 import { titleLink } from './shared';
 import './hygiene.css';
 import './phase5.css';
+import { FilterSheet } from '../sheet';
 
 interface Entry {
   date: string;
@@ -107,6 +108,7 @@ export default function Calendar({ me }: { me: Me }) {
         }
       />
       <div className='sg-tools'>
+        <FilterSheet count={Number(days !== 30) + Number(all) + Number(soon)}>
         <select value={days} onChange={(e) => setDays(Number(e.target.value))} aria-label='Zeitraum'>
           {RANGES.map(([d, l]) => (
             <option key={d} value={d}>
@@ -120,6 +122,7 @@ export default function Calendar({ me }: { me: Me }) {
         <label className='hy-sel small muted' style={{ margin: 0 }}>
           <input type='checkbox' checked={soon} onChange={(e) => setSoon(e.target.checked)} /> kommende Titel aus Seerr (TMDB)
         </label>
+        </FilterSheet>
       </div>
       {soon && <p className='muted small sg-note'>Kommende Titel stammen aus Seerr und sind noch nicht in Radarr, Sonarr oder Jellyfin. Admins können sie direkt anfragen.</p>}
       {err && <div className='err'>{err}</div>}

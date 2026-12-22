@@ -3,6 +3,7 @@ import { api } from '../api';
 import { fmtDateTime } from '../util';
 import { Icon } from '../ui';
 import './audit.css';
+import { FilterSheet } from '../sheet';
 
 interface Row {
   id: number;
@@ -169,6 +170,7 @@ export default function Audit() {
     <div className='stack'>
       <div className='card audit-bar'>
         <input className='audit-q' type='search' placeholder='Suchen: Person, Aktion, Titel …' value={q} onChange={(e) => setQ(e.target.value)} aria-label='Protokoll durchsuchen' />
+        <FilterSheet count={Number(result !== '') + Number(actor !== '')}>
         <select value={result} onChange={(e) => setResult(e.target.value)} aria-label='Ergebnis'>
           <option value=''>Alle Ergebnisse</option>
           <option value='ok'>OK</option>
@@ -183,6 +185,7 @@ export default function Audit() {
             </option>
           ))}
         </select>
+        </FilterSheet>
         <button className='ghost' onClick={() => load(false)} disabled={busy}>
           <Icon name='refresh' size={15} /> Aktualisieren
         </button>

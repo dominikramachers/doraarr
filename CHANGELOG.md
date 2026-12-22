@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Handy**: Untere Leiste mit vier Zielen und „Mehr“; Abmelden unter Einstellungen → Konto. Filter öffnen sich als Popup, Vorgaben lassen sich seitlich wischen. Flachere Kennzahlen, keine Seite ragt mehr über den Bildschirm, Eingabefelder zoomen nicht mehr.
+
 ## 0.0.15
 
 - **App-Symbol iPhone**: Das Manifest enthält nur noch PNG-Symbole, weitere von iOS abgefragte Adressen liefern das Bild statt der Startseite.
