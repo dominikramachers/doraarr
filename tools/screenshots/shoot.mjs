@@ -154,6 +154,44 @@ await shot('kalender', 'kalender', { prepare: (p) => p.getByText('kommende Titel
 await shot('hygiene', 'hygiene');
 await shot('aufraeumen', 'hygiene?tab=aufraeumen&t=never');
 await shot('mobil', 'dashboard', { width: 390, height: 844, scale: 2 });
+async function measure(hash) {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, locale: 'de-DE', timezoneId: 'Europe/Berlin', reducedMotion: 'reduce' });
+  const page = await context.newPage();
+  await page.clock.setFixedTime(NOW);
+  page.on('pageerror', (e) => problems.push(`mobil ${hash}: ${e.message}`));
+  await page.route('**/api/v1/**', handle);
+  await page.route('**/healthz', (r) => r.fulfill({ json: { version } }));
+  await page.goto(`${BASE}/#/${hash}`, { waitUntil: 'networkidle' });
+  await page.waitForTimeout(800);
+  const check = async (label) => {
+    const bad = await page.evaluate(() => {
+      const clipped = (el) => {
+        for (let p = el.parentElement; p && p.tagName !== 'MAIN' && p !== document.body; p = p.parentElement) if (getComputedStyle(p).overflowX !== 'visible') return true;
+        return false;
+      };
+      const out = [...document.querySelectorAll('main *')].filter((e) => e.getBoundingClientRect().width > 0 && e.getBoundingClientRect().right > 391 && !clipped(e)).map((e) => `${e.tagName}.${e.getAttribute('class')} ${Math.round(e.getBoundingClientRect().right)}`);
+      if (window.innerWidth > 390) out.unshift('Seitenbreite ' + window.innerWidth);
+      const sheet = document.querySelector('.sheet');
+      const nav = document.querySelector('.side').getBoundingClientRect();
+      if (sheet && Math.abs(sheet.getBoundingClientRect().bottom - nav.top) > 1) out.unshift('Popup nicht bündig');
+      return out.slice(0, 2);
+    });
+    if (bad.length) problems.push(`mobil ${label}: ${bad.join(' | ')}`);
+  };
+  await check(hash);
+  const shown = await page.locator('.side .nav > :visible').count();
+  if (shown !== 5) problems.push(`mobil: ${shown} Einträge in der Leiste`);
+  if (await page.locator('.fbtn').count()) {
+    await page.locator('.fbtn').click();
+    await check(hash + ' Filter');
+    await page.locator('.sheet-h button').click();
+  }
+  await page.locator('.more-btn').click();
+  if ((await page.locator('.more-list a').count()) !== 4) problems.push('mobil: „Mehr“ unvollständig');
+  await check(hash + ' Mehr');
+  await context.close();
+}
+for (const h of ['dashboard', 'katalog', 'anfragen', 'views', 'kalender', 'hygiene', 'hygiene?tab=aufraeumen&t=never']) await measure(h);
 await browser.close();
 
 if (problems.length) {

@@ -5,6 +5,7 @@ import { DeleteDialog, Glyph, Switch, toast, type SelItem } from './actions';
 import { titleLink } from './shared';
 import './hygiene.css';
 import './phase5.css';
+import { FilterSheet } from '../sheet';
 
 interface Item extends SelItem {
   addedAt: string | null;
@@ -172,6 +173,7 @@ export default function Cleanup({ me, initialTemplate, nonce }: { me: Me; initia
       </div>
       {current && <p className='muted small' style={{ margin: '0 0 12px' }}>{current.text}</p>}
 
+      <FilterSheet count={Object.values(f).filter((v) => v !== '').length}>
       <div className='cl-grid'>
         <label className='f'>
           Art
@@ -242,6 +244,8 @@ export default function Cleanup({ me, initialTemplate, nonce }: { me: Me; initia
           </select>
         </label>
       </div>
+
+      </FilterSheet>
 
       {admin && (
         <div className='cl-save'>

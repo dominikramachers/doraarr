@@ -12,6 +12,7 @@ import Settings from './pages/Settings';
 import MfaCard from './pages/Mfa';
 import { Toasts } from './pages/actions';
 import { Avatar, Icon, ROLE_LABEL, type IconName } from './ui';
+import { Sheet } from './sheet';
 import './shell.css';
 
 const ROUTES: Array<[string, string, IconName]> = [
@@ -25,6 +26,9 @@ const ROUTES: Array<[string, string, IconName]> = [
   ['einstellungen', 'Einstellungen', 'sliders'],
 ];
 
+// Auf dem Handy stehen nur diese in der Leiste, der Rest unter „Mehr“
+const PRIMARY = ['dashboard', 'katalog', 'anfragen', 'downloads'];
+
 /** Der Teil nach dem Fragezeichen trägt Filter (z. B. #/katalog?played=never) und gehört nicht zur Seite. */
 function routeOf(hash: string): string {
   return hash.replace(/^#\/?/, '').split('?')[0] || 'dashboard';
@@ -35,6 +39,8 @@ export default function App() {
   const [hash, setHash] = useState(location.hash);
   const [version, setVersion] = useState('');
   const route = routeOf(hash);
+  const [more, setMore] = useState(false);
+  useEffect(() => setMore(false), [hash]);
 
   const load = useCallback(() => {
     api<{ user: Me | null }>('/auth/me')
@@ -118,11 +124,15 @@ export default function App() {
         </div>
         <nav className='nav'>
           {ROUTES.map(([key, label, icon]) => (
-            <a key={key} href={'#/' + key} className={active === key ? 'active' : ''}>
+            <a key={key} href={'#/' + key} className={(active === key ? 'active' : '') + (PRIMARY.includes(key) ? '' : ' sec')}>
               <Icon name={icon} size={20} />
               <span>{label}</span>
             </a>
           ))}
+          <button type='button' className={'more-btn' + (PRIMARY.includes(active) ? '' : ' active')} aria-expanded={more} onClick={() => setMore((m) => !m)}>
+            <Icon name='more' size={20} />
+            <span>Mehr</span>
+          </button>
         </nav>
         <div className='side-foot'>
           <div className='me'>
@@ -139,6 +149,18 @@ export default function App() {
         </div>
       </aside>
       <main>{page}</main>
+      {more && (
+        <Sheet title='Mehr' onClose={() => setMore(false)}>
+          <nav className='more-list'>
+            {ROUTES.filter(([key]) => !PRIMARY.includes(key)).map(([key, label, icon]) => (
+              <a key={key} href={'#/' + key} className={active === key ? 'active' : ''} onClick={() => setMore(false)}>
+                <Icon name={icon} size={20} />
+                <span>{label}</span>
+              </a>
+            ))}
+          </nav>
+        </Sheet>
+      )}
       <Toasts />
     </div>
   );

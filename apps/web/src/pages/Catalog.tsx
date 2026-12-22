@@ -4,6 +4,7 @@ import { fmtBytes, fmtDate, seerrLabel } from '../util';
 import { Icon, PageHero, SERVICES, ServiceIcon } from '../ui';
 import { AddDialog, DeleteDialog, Glyph, canWrite, toast, type SelItem } from './actions';
 import { AdoptDialog, ArrPanel3 } from './phase3';
+import { FilterSheet } from '../sheet';
 
 interface Filters {
   q: string;
@@ -191,6 +192,7 @@ export default function Catalog({ me }: { me: Me }) {
       />
       <div className='filters'>
         <input placeholder='Suchen …' value={f.q} onChange={(e) => set({ q: e.target.value })} />
+        <FilterSheet count={(['kind', 'genre', 'managed', 'seerr', 'played', 'scope', 'sort', 'dir'] as const).filter((k) => f[k] !== INITIAL[k]).length}>
         <select value={f.kind} onChange={(e) => set({ kind: e.target.value })}>
           <option value=''>Filme und Serien</option>
           <option value='movie'>Filme</option>
@@ -239,6 +241,7 @@ export default function Catalog({ me }: { me: Me }) {
         <button className='ghost' onClick={() => set({ dir: f.dir === 'asc' ? 'desc' : 'asc' })}>
           {f.dir === 'asc' ? '↑ aufsteigend' : '↓ absteigend'}
         </button>
+        </FilterSheet>
         <span className='viewtoggle' role='group' aria-label='Ansicht'>
           <button className={view === 'grid' ? 'active' : ''} onClick={() => setView('grid')} title='Rasteransicht' aria-pressed={view === 'grid'}>
             <Icon name='grid2' size={16} /> Raster
