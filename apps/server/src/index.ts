@@ -70,7 +70,14 @@ async function main(): Promise<void> {
 
   if (existsSync(config.webDir)) {
     await app.register(fastifyStatic, { root: config.webDir });
+    // iOS und ältere Browser fragen diese Adressen auch ohne Verweis ab
+    for (const name of ['-precomposed', '-120x120', '-120x120-precomposed']) {
+      app.get(`/apple-touch-icon${name}.png`, (_req, reply) => reply.sendFile('apple-touch-icon.png'));
+    }
+    app.get('/favicon.ico', (_req, reply) => reply.sendFile('favicon-32.png'));
     app.setNotFoundHandler(async (req, reply) => {
+      // Fehlende Bilder nie mit der Startseite beantworten
+      if (/\.(png|ico|svg|jpg|webp)(\?|$)/.test(req.url)) return reply.code(404).send({ error: 'Nicht gefunden' });
       if (req.method === 'GET' && !req.url.startsWith('/api/')) return reply.sendFile('index.html');
       return reply.code(404).send({ error: 'Nicht gefunden' });
     });
