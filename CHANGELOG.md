@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Updates der Dienste**: Die Monitoring-API meldet je Dienst, ob es eine neuere Version gibt (`components[].update`). Der Update-Hinweis von Radarr, Sonarr und Prowlarr zählt nicht mehr als Warnung.
+- **Hygiene** hat ein Besen-Symbol.
+- **Benutzerliste**: Lange Namen und die Rollenknöpfe überlappen nicht mehr.
+
 ## 0.0.11
 
 - **Kalender**: Kommende Titel aus Seerr zeigen jetzt ihr Cover (über den eigenen Server geladen).

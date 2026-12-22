@@ -4,6 +4,7 @@ import { get } from './db.js';
 import { IDS, probe, type ComponentStatus } from './connectors/index.js';
 import { mediaCount, syncState } from './sync.js';
 import { getUpdateInfo } from './update.js';
+import { serviceUpdate } from './service-updates.js';
 
 const startedAt = Date.now();
 let cache: { at: number; data: any } | null = null;
@@ -34,7 +35,9 @@ function count(sql: string): number {
 export async function buildSummary(force = false): Promise<any> {
   if (!force && cache && Date.now() - cache.at < 15_000) return cache.data;
   const comps = await Promise.all(IDS.map((id) => probe(id)));
-  const components = comps.map((c) => ({ ...c, state: state(c) }));
+  const components = await Promise.all(
+    comps.map(async (c) => ({ ...c, state: state(c), update: c.ok ? await serviceUpdate(c.id, c.version) : null })),
+  );
   const byId = (id: string) => components.find((c) => c.id === id);
   const syncAge = syncState.finishedAt ? Math.round((Date.now() - Date.parse(syncState.finishedAt)) / 1000) : null;
   const upd = getUpdateInfo();
