@@ -15,12 +15,38 @@ export type EventId = keyof typeof EVENTS;
 export const EVENT_IDS = Object.keys(EVENTS) as EventId[];
 export const isEventId = (v: string): v is EventId => Object.hasOwn(EVENTS, v);
 
+/** Angaben zu einer Anfrage für die E-Mail. */
+export interface RequestDetail {
+  kind: 'movie' | 'series';
+  title: string;
+  year: string;
+  runtime: number | null;
+  seasons: number[];
+  rating: number | null;
+  genres: string[];
+  by: string;
+  createdAt: string | null;
+  released: string | null;
+  is4k: boolean;
+  overview: string;
+  cover: { type: string; data: Buffer } | null;
+}
+
+/** Bild, das in der Mail steckt und im HTML als `cid:…` angesprochen wird. */
+export interface InlineImage {
+  cid: string;
+  type: string;
+  data: Buffer;
+}
+
 /** Ein Zustand, der eine Meldung auslösen kann. Der Schlüssel bleibt gleich, solange der Zustand besteht. */
 export interface Cond {
   key: string;
   event: EventId;
   title: string;
   message: string;
+  detail?: RequestDetail;
+  test?: boolean;
 }
 
 /** Zustände, die im letzten Lauf noch nicht bekannt waren. */
@@ -105,10 +131,14 @@ export function encodeSubject(s: string): string {
   return words.map((w) => `=?UTF-8?B?${Buffer.from(w, 'utf8').toString('base64')}?=`).join('\r\n ');
 }
 
-export function buildMessage(o: { from: string; to: string[]; subject: string; text: string; date: Date; id: string }): string {
-  const body = Buffer.from(o.text.replace(/\r?\n/g, '\r\n'), 'utf8')
-    .toString('base64')
-    .replace(/(.{76})/g, '$1\r\n');
+const b64 = (b: Buffer): string => b.toString('base64').replace(/(.{76})/g, '$1\r\n');
+const textPart = (type: string, s: string): string =>
+  [`Content-Type: ${type}; charset=utf-8`, 'Content-Transfer-Encoding: base64', '', b64(Buffer.from(s.replace(/\r?\n/g, '\r\n'), 'utf8'))].join('\r\n');
+const multipart = (subtype: string, boundary: string, parts: string[], extra = ''): string =>
+  `Content-Type: multipart/${subtype}; boundary="${boundary}"${extra}\r\n\r\n` + parts.map((p) => `--${boundary}\r\n${p}\r\n`).join('') + `--${boundary}--`;
+
+/** Nur Text, oder Text und HTML, bei Bildern zusätzlich mit eingebetteten Anhängen. */
+export function buildMessage(o: { from: string; to: string[]; subject: string; text: string; html?: string; images?: InlineImage[]; date: Date; id: string }): string {
   const head = [
     `From: ${cleanLine(o.from)}`,
     `To: ${o.to.map(cleanLine).join(', ')}`,
@@ -116,10 +146,24 @@ export function buildMessage(o: { from: string; to: string[]; subject: string; t
     `Date: ${o.date.toUTCString().replace('GMT', '+0000')}`,
     `Message-ID: <${cleanLine(o.id)}>`,
     'MIME-Version: 1.0',
-    'Content-Type: text/plain; charset=utf-8',
-    'Content-Transfer-Encoding: base64',
-  ];
-  return head.join('\r\n') + '\r\n\r\n' + body + '\r\n';
+  ].join('\r\n');
+  if (!o.html) return head + '\r\n' + textPart('text/plain', o.text) + '\r\n';
+  const key = cleanLine(o.id).split('@')[0];
+  let body = multipart('alternative', `=_alt_${key}`, [textPart('text/plain', o.text), textPart('text/html', o.html)]);
+  if (o.images?.length) {
+    const images = o.images.map((i, n) =>
+      [
+        `Content-Type: ${i.type}`,
+        'Content-Transfer-Encoding: base64',
+        `Content-ID: <${cleanLine(i.cid)}>`,
+        `Content-Disposition: inline; filename="cover${n}.${i.type === 'image/png' ? 'png' : 'jpg'}"`,
+        '',
+        b64(i.data),
+      ].join('\r\n'),
+    );
+    body = multipart('related', `=_rel_${key}`, [body, ...images], '; type="multipart/alternative"');
+  }
+  return head + '\r\n' + body + '\r\n';
 }
 
 /** Zeilen, die mit einem Punkt beginnen, bekommen einen zweiten (SMTP-Regel für den DATA-Teil). */

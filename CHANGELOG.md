@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **E-Mail**: Neues Design mit Cover und Details zur Anfrage (Bilder stecken in der Mail, keine Links). Die Test-Mail zeigt die neueste Anfrage als Beispiel.
+- **Updater**: Wird nach einem DORAarr-Update automatisch mit erneuert, bei einem Fehlschlag läuft der alte weiter. Einmalig muss er nach diesem Release noch von Hand neu erstellt werden.
+- **Texte**: „1 Anfrage wartet“ statt „warten“.
 - **Navigation**: Zähler an „Anfragen“ (offene Anfragen) und „Downloads“ (Einträge in der SABnzbd-Warteschlange); am Desktop rechts in der Zeile, am Handy als Kreis am Symbol. Bei null keine Zahl.
 
 ## 0.0.18

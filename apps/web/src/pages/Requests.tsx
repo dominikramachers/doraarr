@@ -147,7 +147,7 @@ export default function Requests({ me }: { me: Me }) {
             Wer was <em>möchte</em>
           </>
         }
-        lead={data ? (pendingN > 0 ? pendingN + ' Anfrage' + (pendingN === 1 ? '' : 'n') + ' warten auf eine Entscheidung.' : 'Keine offenen Anfragen.') : 'Lade …'}
+        lead={data ? (pendingN > 0 ? (pendingN === 1 ? '1 Anfrage wartet' : pendingN + ' Anfragen warten') + ' auf eine Entscheidung.' : 'Keine offenen Anfragen.') : 'Lade …'}
         aside={
           <span className='sys' title='Seerr'>
             <ServiceIcon id='seerr' size={30} />

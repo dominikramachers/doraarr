@@ -1,7 +1,7 @@
 import net from 'node:net';
 import tls from 'node:tls';
 import { randomBytes } from 'node:crypto';
-import { bareAddress, buildMessage, dotStuff } from './notify-util.js';
+import { bareAddress, buildMessage, dotStuff, type InlineImage } from './notify-util.js';
 
 /** Kleiner SMTP-Client ohne Zusatzpaket: TLS (465), STARTTLS (587) oder unverschlüsselt (25), Anmeldung mit PLAIN oder LOGIN. */
 
@@ -15,6 +15,8 @@ export interface SmtpOpts {
   to: string[];
   subject: string;
   text: string;
+  html?: string;
+  images?: InlineImage[];
   timeoutMs?: number;
 }
 
@@ -124,7 +126,7 @@ export async function sendMail(o: SmtpOpts): Promise<void> {
     await s.cmd(`MAIL FROM:<${bareAddress(o.from)}>`, [250], 'MAIL FROM');
     for (const r of o.to) await s.cmd(`RCPT TO:<${r}>`, [250, 251], 'RCPT TO');
     await s.cmd('DATA', [354], 'DATA');
-    const msg = buildMessage({ from: o.from, to: o.to, subject: o.subject, text: o.text, date: new Date(), id: `${randomBytes(12).toString('hex')}@doraarr` });
+    const msg = buildMessage({ from: o.from, to: o.to, subject: o.subject, text: o.text, html: o.html, images: o.images, date: new Date(), id: `${randomBytes(12).toString('hex')}@doraarr` });
     s.sock.write(dotStuff(msg) + '.\r\n');
     const done = await s.read();
     if (done.code !== 250) throw new Error(`SMTP ${done.code} beim Senden: ${done.text.replace(/\n/g, ' ').slice(0, 200)}`);

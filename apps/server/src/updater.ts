@@ -11,6 +11,9 @@ const SOCKET = process.env.DOCKER_SOCKET ?? '/var/run/docker.sock';
 const SELF_NAME = process.env.CONTAINER_NAME ?? 'doraarr';
 const SELF_IMAGE = process.env.ALLOWED_IMAGE ?? 'ghcr.io/dominikramachers/doraarr';
 const VERSION = process.env.APP_VERSION ?? 'dev';
+/** Der eigene Container und der Hilfscontainer, der ihn nach einem DORAarr-Update ersetzt. */
+const UPDATER_NAME = process.env.UPDATER_NAME ?? 'doraarr-updater';
+const HELPER = `${UPDATER_NAME}-helper`;
 /** Dienste, die DORAarr zusätzlich aktualisieren darf: Containername und einzig erlaubtes Image. */
 const SERVICES: Record<string, string> = {
   radarr: 'lscr.io/linuxserver/radarr',
@@ -274,6 +277,52 @@ async function runUpdate(reqTag?: string, NAME: string = SELF_NAME, ALLOWED_IMAG
   }
 }
 
+/** Solange der Updater ersetzt wird, nimmt er keine neuen Aufträge an. */
+let handover = false;
+
+/** Erneuert nach einem DORAarr-Update auch den Updater. Sich selbst kann er nicht tauschen, das übernimmt ein kurzlebiger Hilfscontainer aus dem neuen Image. */
+async function replaceSelf(tag: string): Promise<void> {
+  handover = true;
+  let started = false;
+  try {
+    const me = await docker('GET', `/containers/${UPDATER_NAME}/json`);
+    if (me.status !== 200) return log(`Container ${UPDATER_NAME} nicht gefunden, der Updater wird nicht erneuert`);
+    const info = JSON.parse(me.text);
+    const image = `${SELF_IMAGE}:${tag}`;
+    const img = await docker('GET', `/images/${image}/json`);
+    if (img.status !== 200 || JSON.parse(img.text).Id === info.Image) return;
+    await docker('DELETE', `/containers/${HELPER}?force=true`);
+    const hc = info.HostConfig ?? {};
+    const cr = await docker('POST', `/containers/create?name=${HELPER}`, {
+      Image: image,
+      User: info.Config.User,
+      Cmd: ['node', '--disable-warning=ExperimentalWarning', 'apps/server/dist/updater.js', '--replace-updater', tag],
+      Env: [`CONTAINER_NAME=${SELF_NAME}`, `ALLOWED_IMAGE=${SELF_IMAGE}`, `UPDATER_NAME=${UPDATER_NAME}`, `DOCKER_SOCKET=${SOCKET}`],
+      Healthcheck: { Test: ['NONE'] },
+      HostConfig: { Binds: hc.Binds, Mounts: hc.Mounts, GroupAdd: hc.GroupAdd, SecurityOpt: hc.SecurityOpt, NetworkMode: 'none', ReadonlyRootfs: true, CapDrop: ['ALL'] },
+    });
+    if (cr.status !== 201) throw new Error(`Anlegen: HTTP ${cr.status} ${cr.text.slice(0, 200)}`);
+    const st = await docker('POST', `/containers/${HELPER}/start`);
+    if (st.status >= 300) throw new Error(`Start: HTTP ${st.status} ${st.text.slice(0, 200)}`);
+    started = true;
+    log('Erneuere den Updater');
+    // Normalerweise wird dieser Prozess gleich beendet. Falls nicht, nach fünf Minuten wieder annehmen.
+    setTimeout(() => (handover = false), 300_000).unref();
+  } catch (e) {
+    log(`Updater nicht erneuert: ${e instanceof Error ? e.message : String(e)}`);
+  } finally {
+    if (!started) handover = false;
+  }
+}
+
+/** Räumt den Hilfscontainer nach Erfolg weg. Nach einem Fehlschlag bleibt er wegen seines Protokolls liegen. */
+async function removeHelper(): Promise<void> {
+  const r = await docker('GET', `/containers/${HELPER}/json`);
+  if (r.status !== 200) return;
+  const st = JSON.parse(r.text).State ?? {};
+  if (st.Status === 'exited' && st.ExitCode === 0) await docker('DELETE', `/containers/${HELPER}`);
+}
+
 function safeEq(a: string, b: string): boolean {
   const x = Buffer.from(a);
   const y = Buffer.from(b);
@@ -300,7 +349,7 @@ const server = http.createServer((req, res) => {
       if (data.length > 1024) req.destroy();
     });
     req.on('end', () => {
-      if (state.phase === 'running') return send(409, { error: 'Ein Update läuft schon' });
+      if (state.phase === 'running' || handover) return send(409, { error: 'Ein Update läuft schon' });
       let name = '';
       try {
         name = String(JSON.parse(data).name ?? '');
@@ -320,7 +369,7 @@ const server = http.createServer((req, res) => {
       if (data.length > 4096) req.destroy();
     });
     req.on('end', () => {
-      if (state.phase === 'running') return send(409, { error: 'Ein Update läuft schon' });
+      if (state.phase === 'running' || handover) return send(409, { error: 'Ein Update läuft schon' });
       let tag: string | undefined;
       try {
         const j = data ? JSON.parse(data) : {};
@@ -328,7 +377,7 @@ const server = http.createServer((req, res) => {
       } catch {
         return send(400, { error: 'Ungültiges JSON' });
       }
-      void runUpdate(tag);
+      void runUpdate(tag).then(() => (state.phase === 'ok' && state.to ? replaceSelf(state.to) : undefined));
       send(202, { accepted: true });
     });
     return;
@@ -336,4 +385,17 @@ const server = http.createServer((req, res) => {
   send(404, { error: 'Nicht gefunden' });
 });
 
-server.listen(PORT, '127.0.0.1', () => console.log(`[updater] ${VERSION} hört auf 127.0.0.1:${PORT}, Container "${SELF_NAME}", Image ${SELF_IMAGE}`));
+async function main(): Promise<void> {
+  if (process.argv[2] === '--replace-updater') {
+    // Kurz warten, damit der alte Updater seinen Abschluss noch melden kann
+    await new Promise((r) => setTimeout(r, 5000));
+    await runUpdate(process.argv[3], UPDATER_NAME, SELF_IMAGE);
+    process.exit((state.phase as Phase) === 'ok' ? 0 : 1);
+  }
+  // Als erster Prozess im Container würde Node SIGTERM sonst ignorieren (30 Sekunden Wartezeit beim Stoppen)
+  process.on('SIGTERM', () => process.exit(0));
+  for (const ms of [90_000, 180_000]) setTimeout(() => void removeHelper().catch(() => undefined), ms).unref();
+  server.listen(PORT, '127.0.0.1', () => console.log(`[updater] ${VERSION} hört auf 127.0.0.1:${PORT}, Container "${SELF_NAME}", Image ${SELF_IMAGE}`));
+}
+
+void main();
