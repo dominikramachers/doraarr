@@ -55,6 +55,7 @@ Fehler kommen als `{ "error": "Text" }`, u. a. mit `400` (Angaben), `401` (nicht
 
 | Methode und Pfad | Recht | Zweck |
 |---|---|---|
+| `GET /api/v1/nav/counts` | read | Zähler der Navigation: `requests` (offene Anfragen), `downloads` (SABnzbd-Warteschlange); `null`, wenn nicht lesbar |
 | `GET /api/v1/media` | read | Liste. Parameter: `q`, `kind` (`movie`, `series`), `genre`, `managed` (`1`, `0`), `seerr` (Status oder `none`), `played` (`never`, `played`), `scope` (`library`, `orphans`, `stale`), `sort` (`title`, `year`, `added`, `rating`, `size`, `plays`, `last`, `viewers`), `dir`, `page`, `pageSize` (höchstens 200) |
 | `GET /api/v1/media/stats` | read | Anzahl und Größe je Art |
 | `GET /api/v1/media/:id` | read | Einzelheiten mit IDs aller Systeme und Abrufen je Nutzer |

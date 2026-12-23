@@ -41,6 +41,28 @@ export default function App() {
   const route = routeOf(hash);
   const [more, setMore] = useState(false);
   useEffect(() => setMore(false), [hash]);
+  const [counts, setCounts] = useState<Record<string, number>>({});
+  const signedIn = !!me && !me.mustSetupMfa;
+  useEffect(() => {
+    if (!signedIn) return;
+    let alive = true;
+    const tick = () => {
+      if (document.hidden) return;
+      api<{ requests: number | null; downloads: number | null }>('/nav/counts')
+        .then((r) => alive && setCounts({ anfragen: Number(r.requests) || 0, downloads: Number(r.downloads) || 0 }))
+        .catch(() => {});
+    };
+    tick();
+    const timer = setInterval(tick, 10_000);
+    window.addEventListener('doraarr:changed', tick);
+    document.addEventListener('visibilitychange', tick);
+    return () => {
+      alive = false;
+      clearInterval(timer);
+      window.removeEventListener('doraarr:changed', tick);
+      document.removeEventListener('visibilitychange', tick);
+    };
+  }, [signedIn, hash]);
 
   const load = useCallback(() => {
     api<{ user: Me | null }>('/auth/me')
@@ -127,6 +149,7 @@ export default function App() {
             <a key={key} href={'#/' + key} className={(active === key ? 'active' : '') + (PRIMARY.includes(key) ? '' : ' sec')}>
               <Icon name={icon} size={20} />
               <span>{label}</span>
+              {(counts[key] ?? 0) > 0 && <b className='badge'>{counts[key]! > 99 ? '99+' : counts[key]}</b>}
             </a>
           ))}
           <button type='button' className={'more-btn' + (PRIMARY.includes(active) ? '' : ' active')} aria-expanded={more} onClick={() => setMore((m) => !m)}>
