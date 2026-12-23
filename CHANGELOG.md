@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.0.20
+
 - **Manueller Import**: Hängt ein fertiger Download (z. B. „matched to series by ID“), lässt er sich in DORAarr importieren, mit Dateiliste, Folgenwahl und „Alle auswählen“. Link unter „Handlungsbedarf“ und in der Warteschlange.
 - **Automatischer Import** (Einstellungen → System, anfangs aus): nur bei reiner ID-Zuordnung, passender Folge bzw. passendem Film, ohne Ablehnungsgrund und ohne vorhandene Datei.
 
