@@ -471,6 +471,14 @@ function System() {
     return () => clearInterval(t);
   }, [waiting]);
 
+  // Nach einem Update wird der Updater kurz nach DORAarr erneuert: so lange nachfragen
+  const behind = !!info && !!updater && (!updater.reachable || updater.version !== info.version);
+  useEffect(() => {
+    if (!behind) return;
+    const t = setInterval(() => api('/system/update/status').then(setUpdater).catch(() => {}), 5000);
+    return () => clearInterval(t);
+  }, [behind]);
+
   if (!info) return <div className='muted'>Lade …</div>;
 
   const install = () => {
@@ -536,7 +544,7 @@ function System() {
               Erreichbar
             </span>{' '}
             Version {updater.version} · Zustand: {updater.phase}
-            {updater.version !== info.version && <span className='err'> (weicht von DORAarr ab: Updater-Container neu laden)</span>}
+            {updater.version !== info.version && <span className='err'> (weicht von DORAarr ab. Bleibt das länger als ein paar Minuten so, den Updater-Container neu erstellen)</span>}
           </div>
         ) : (
           <div className='small muted'>

@@ -30,7 +30,7 @@ function buildTodos(s: any, d: any, l: any, upd: any, admin: boolean): Todo[] {
   if (s.hub.sync.ok === false) t.push({ level: 'err', text: `Katalogabgleich fehlgeschlagen: ${s.hub.sync.error ?? ''}` });
   else if (s.hub.sync.ageSec !== null && s.hub.sync.ageSec > 7200) t.push({ level: 'warn', text: 'Der letzte Katalogabgleich ist über 2 Stunden her' });
   const pending = l?.requests?.total ?? s.requests?.pending ?? 0;
-  if (pending > 0) t.push({ level: 'info', text: `${pending} offene Anfrage(n) warten auf Genehmigung (siehe Anfragen)` });
+  if (pending > 0) t.push({ level: 'info', text: `${pending === 1 ? '1 offene Anfrage wartet' : `${pending} offene Anfragen warten`} auf Genehmigung (siehe Anfragen)` });
   if (d && d.waitingCount > 0) t.push({ level: 'info', text: `${d.waitingCount} überwachte Titel haben noch keine Datei` });
   if (s.issues?.unmanaged > 0)
     t.push({

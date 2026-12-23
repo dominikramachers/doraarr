@@ -5,6 +5,8 @@ import { decrypt, encrypt } from './crypto.js';
 import { getSetting, setSetting } from './db.js';
 import { api, isReady } from './connectors/index.js';
 import { guardState } from './indexers.js';
+import { enrich, latestRequestId } from './mail-detail.js';
+import { renderMail } from './mail-template.js';
 import { buildSummary } from './monitor.js';
 import { sendMail } from './smtp.js';
 import { errMsg, nowIso, str } from './util.js';
@@ -195,10 +197,11 @@ export interface SendResult {
   error?: string;
 }
 
-async function sendEmail(c: Stored, d: { subject: string; text: string }): Promise<void> {
+async function sendEmail(c: Stored, items: Cond[]): Promise<void> {
   const to = parseRecipients(c.email.to);
   if (!c.email.host || !to) throw new Error('E-Mail ist nicht vollständig eingerichtet');
-  await sendMail({ host: c.email.host, port: c.email.port, security: c.email.security, user: c.email.user, pass: open(c.email.passEnc), from: c.email.from, to, subject: d.subject, text: d.text });
+  const mail = renderMail(await enrich(items));
+  await sendMail({ host: c.email.host, port: c.email.port, security: c.email.security, user: c.email.user, pass: open(c.email.passEnc), from: c.email.from, to, subject: mail.subject, text: mail.text, html: mail.html, images: mail.images });
 }
 
 async function sendWebhook(c: Stored, d: { subject: string; text: string }, items: Cond[]): Promise<void> {
@@ -222,7 +225,7 @@ export async function deliver(items: Cond[], only?: Channel): Promise<SendResult
   const out: SendResult[] = [];
   for (const ch of channels) {
     try {
-      if (ch === 'email') await sendEmail(c, d);
+      if (ch === 'email') await sendEmail(c, items);
       else await sendWebhook(c, d, items);
       out.push({ channel: ch, ok: true });
     } catch (e) {
@@ -233,7 +236,10 @@ export async function deliver(items: Cond[], only?: Channel): Promise<SendResult
 }
 
 export async function sendTest(channel: Channel): Promise<SendResult> {
-  const items: Cond[] = [{ key: 'test', event: 'sync.failed', title: 'Testnachricht', message: 'Wenn du das liest, funktioniert dieser Kanal.' }];
+  const test: Cond = { key: 'test', event: 'sync.failed', title: 'Testnachricht', message: 'Wenn du das liest, funktioniert dieser Kanal.', test: true };
+  // Die Test-Mail zeigt die neueste echte Anfrage, damit man das Design sofort sieht
+  const id = channel === 'email' ? await latestRequestId() : null;
+  const items: Cond[] = [id ? { ...test, key: `req:${id}`, event: 'request.pending' } : test];
   const [r] = await deliver(items, channel);
   return r ?? { channel, ok: false, error: 'Kein Ergebnis' };
 }

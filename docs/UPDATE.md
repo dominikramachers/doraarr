@@ -11,6 +11,7 @@
    4. Er wartet bis zu zwei Minuten auf „gesund“ (Healthcheck). Dann wird der alte Container entfernt.
    5. Wird der neue Container nicht gesund oder startet nicht, wird er entfernt und **der alte Container startet wieder**. Der Zustand (`ok`, `failed`, `rolled_back`) steht unter *Updater* in den Einstellungen.
 4. Die Oberfläche lädt sich nach dem Neustart selbst neu.
+5. Danach erneuert sich der Updater: Er startet aus dem neuen Image den Hilfscontainer `doraarr-updater-helper` (ohne Netz, nur mit dem Docker-Socket). Dieser ersetzt `doraarr-updater` auf demselben Weg wie oben. Wird der neue Updater nicht gesund, läuft der alte wieder, und der Hilfscontainer bleibt für die Fehlersuche liegen (`docker logs doraarr-updater-helper`). Sonst wird er entfernt.
 
 Die Konfiguration (Umgebung, Volumes, Netz, Healthcheck) wird vom alten Container übernommen. Einstellungen, die nur aus dem alten Image stammen (z. B. eingebaute Umgebungsvariablen, Startbefehl), werden nicht mitgenommen, damit das neue Image seine eigenen Vorgaben nutzt.
 
@@ -22,13 +23,15 @@ Denselben Weg nutzt **Jetzt aktualisieren** für die Container `radarr`, `sonarr
 
 Am 20.12.2026 mit einer lokalen Test-Registry und zwei Test-Images (1.0.0 und 1.0.1): Update von 1.0.0 auf 1.0.1 (die Versionsanzeige von `/healthz` wechselte), ein nicht vorhandener Tag bricht mit Fehler ab, ohne den laufenden Container anzufassen, und ein absichtlich kaputtes Image führt zum Zurücksetzen auf den alten Container. Das Selbst-Update mit Images aus GHCR funktioniert im Betrieb. Noch nicht getestet: der Automatik-Modus in der Nachtzeit und die Updates der angebundenen Dienste.
 
+Die Erneuerung des Updaters samt Zurücksetzen prüft `tools/updater-test.py` mit einer lokalen Registry und `deploy/compose.example.yml` (zuletzt am 23.12.2026 bestanden).
+
 ## Sicherheit
 
 Der Docker-Socket ist praktisch Root-Zugriff auf den Server. Deshalb:
 
 - Er ist nur im **Updater-Container** eingehängt, nie im Hauptcontainer.
 - Der Updater hört nur auf `127.0.0.1` und verlangt `UPDATER_TOKEN` (mindestens 16 Zeichen, Vergleich in konstanter Zeit).
-- Er fasst nur den Container `CONTAINER_NAME` (Standard `doraarr`) mit Images aus `ALLOWED_IMAGE` (Standard `ghcr.io/dominikramachers/doraarr`) und die fünf Dienste oben mit ihrem jeweils fest hinterlegten Image an. Tags müssen dem Muster `[A-Za-z0-9_][A-Za-z0-9_.-]*` entsprechen.
+- Er fasst nur den Container `CONTAINER_NAME` (Standard `doraarr`) mit Images aus `ALLOWED_IMAGE` (Standard `ghcr.io/dominikramachers/doraarr`) und die fünf Dienste oben mit ihrem jeweils fest hinterlegten Image an, dazu nach einem Update sich selbst. Tags müssen dem Muster `[A-Za-z0-9_][A-Za-z0-9_.-]*` entsprechen.
 - Er läuft ohne Zusatzrechte (`cap_drop: ALL`, `no-new-privileges`, nur lesbares Dateisystem), aber in der Gruppe `docker`.
 - Wer das nicht möchte, entfernt den Dienst `doraarr-updater` aus der `compose.yml` und aktualisiert von Hand.
 
@@ -40,7 +43,7 @@ docker compose pull
 docker compose up -d
 ```
 
-Der Updater selbst wird dabei mit erneuert. Nach einem Update über die Oberfläche läuft der Updater noch mit dem alten Image, bis man einmal `docker compose pull && docker compose up -d doraarr-updater` ausführt (er tauscht sich nicht selbst).
+Der Updater selbst wird dabei mit erneuert. Ein Updater bis Version 0.0.19 kann sich noch nicht selbst tauschen: einmalig `docker compose pull doraarr-updater && docker compose up -d doraarr-updater` ausführen.
 
 ## Feste Version
 
