@@ -65,6 +65,7 @@ Mit Seerr, Radarr, Sonarr und Jellyfin hat jedes System seinen eigenen Stand. L�
 | ✂️ | Einzelne Staffeln oder Folgen löschen, Altbestand aus Jellyfin in Radarr/Sonarr übernehmen | 🧪 |
 | 📥 | **Downloads**: Warteschlange mit Live-Fortschritt aus SABnzbd und Verlauf „Zuletzt abgeschlossen“ ([Details](docs/DOWNLOADS.md)) | 🧪 |
 | 🛑 | **Grenze von 3 Versuchen**: danach nicht mehr überwacht und unter „Fehlgeschlagene Downloads“ gelistet | 🧪 |
+| 📦 | **Manueller Import** hängender Downloads, auf Wunsch automatisch bei reiner ID-Zuordnung ([Details](docs/DOWNLOADS.md)) | 🧪 |
 | 👁️ | **Views**: meist gesehen, zuletzt gesehen, nie gesehen | ✅ |
 | 📅 | **Kalender** aus Radarr und Sonarr, auf Wunsch mit kommenden Titeln aus Seerr zum Anfragen | ✅ |
 | 🧹 | **Hygiene**: Befunde und Aufräumen mit Vorlagen, Filtern, Vorschau und wöchentlich prüfenden Regeln ([Details](docs/PHASE5.md)) | ✅ |

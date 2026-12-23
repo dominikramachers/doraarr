@@ -102,6 +102,10 @@ Fehler kommen als `{ "error": "Text" }`, u. a. mit `400` (Angaben), `401` (nicht
 | `GET /api/v1/downloads/history` | read | `{ max, recent, stopped }` |
 | `POST /api/v1/downloads/cases/retry` | write | `{ id }` erneut versuchen |
 | `POST /api/v1/downloads/cases/dismiss` | write | `{ id }` verwerfen |
+| `GET /api/v1/downloads/imports` | read | `{ auto, items }`: Downloads, die auf einen Import warten |
+| `GET /api/v1/downloads/imports/files` | write | Dateien eines Downloads (`app`, `downloadId`) mit Folgen zur Auswahl |
+| `POST /api/v1/downloads/imports` | write | `{ app, downloadId, files: [{ path, episodeIds }] }` importieren |
+| `PUT /api/v1/downloads/imports/auto` | admin | `{ auto }` automatischen Import ein- oder ausschalten |
 
 ## Hygiene und Aufräumen
 

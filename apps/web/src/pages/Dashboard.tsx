@@ -4,13 +4,14 @@ import { fmtBytes, fmtDate, fmtDateTime } from '../util';
 import { Icon, PageHero, SERVICES, ServiceIcon, brandStyle, isService } from '../ui';
 import { Bar, Kpi, MediaList, catalog, pct1, usePoll } from './shared';
 import { INSTALLABLE, UpdateButton } from './ServiceUpdate';
+import { canWrite } from './actions';
 
 interface Todo {
   level: 'err' | 'warn' | 'info';
   text: ReactNode;
 }
 
-function buildTodos(s: any, d: any, l: any, upd: any, admin: boolean): Todo[] {
+function buildTodos(s: any, d: any, l: any, upd: any, admin: boolean, write: boolean): Todo[] {
   const t: Todo[] = [];
   const toDownloads = <a href='#/downloads'>Zu den Downloads</a>;
   for (const c of s.components) {
@@ -18,7 +19,18 @@ function buildTodos(s: any, d: any, l: any, upd: any, admin: boolean): Todo[] {
     else if (c.state === 'warning') t.push({ level: 'warn', text: `${c.label}: ${c.messages[0] ?? c.warnings + ' Warnung(en)'}` });
   }
   for (const i of l?.indexersBlocked ?? []) t.push({ level: 'warn', text: `Indexer „${i.name}“ ist gesperrt bis ${fmtDateTime(i.until)}` });
-  const qErr = (l?.radarr?.errors ?? 0) + (l?.sonarr?.errors ?? 0);
+  // Wartende Importe stehen in einer eigenen Zeile und zählen nicht noch einmal als Problem
+  const waiting = l?.imports?.downloads ?? 0;
+  if (waiting > 0)
+    t.push({
+      level: 'warn',
+      text: (
+        <>
+          {waiting === 1 ? '1 Download wartet' : `${waiting} Downloads warten`} auf manuellen Import. {write ? <a href='#/downloads?import'>Jetzt importieren</a> : toDownloads}
+        </>
+      ),
+    });
+  const qErr = Math.max(0, (l?.radarr?.errors ?? 0) + (l?.sonarr?.errors ?? 0) - (l?.imports?.records ?? 0));
   if (qErr > 0) t.push({ level: 'err', text: <>{qErr} Download(s) mit Problem in der Warteschlange. {toDownloads}</> });
   if (l?.sabnzbd?.paused) t.push({ level: 'warn', text: <>SABnzbd ist pausiert. {toDownloads}</> });
   const failed = (l?.sabnzbd?.history ?? []).filter((h: any) => h.status === 'Failed').length;
@@ -130,7 +142,7 @@ export default function Dashboard({ me }: { me: Me }) {
   if (sum.err && !s) return <div className='err'>{sum.err}</div>;
   if (!s) return <div className='muted'>Lade …</div>;
 
-  const todos = buildTodos(s, d, l, upd.data, me.role === 'admin');
+  const todos = buildTodos(s, d, l, upd.data, me.role === 'admin', canWrite(me.role));
   const mv = d?.totals.movies;
   const se = d?.totals.series;
   const unplayed = d ? d.totals.movies.unplayed + d.totals.series.unplayed : 0;
