@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Navigation**: Zähler an „Anfragen“ (offene Anfragen) und „Downloads“ (Einträge in der SABnzbd-Warteschlange); am Desktop rechts in der Zeile, am Handy als Kreis am Symbol. Bei null keine Zahl.
+
 ## 0.0.18
 
 - **Sicherheit**: Die MFA-Endpunkte für Stand und Bestätigung nehmen keine API-Tokens mehr an, nur angemeldete Benutzer.

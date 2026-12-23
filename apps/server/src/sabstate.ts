@@ -67,3 +67,8 @@ export async function applyLive(app: 'radarr' | 'sonarr', recs: any[]): Promise<
   }
   return out;
 }
+
+/** Zahl der Downloads, die SABnzbd noch in der Warteschlange hat. */
+export async function queueCount(): Promise<number | null> {
+  return (await state())?.slots.size ?? null;
+}

@@ -92,6 +92,7 @@ const api = {
     requests: { pending: requests.length },
     issues: { unmanaged: 2, seerrStale: 0, missingInJellyfin: 0, seerrOnly: 0 },
   },
+  '/nav/counts': { requests: requests.length, downloads: 2 },
   '/dashboard': dashboard,
   '/dashboard/live': { requests: { total: requests.length, items: requests }, radarr: { total: 1, errors: 0 }, sonarr: { series: [{}], errors: 0 }, sabnzbd: { paused: false, speedKBs: 18400, history: [] }, indexersBlocked: [] },
   '/system/update': { available: false },

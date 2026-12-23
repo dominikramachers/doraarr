@@ -1,9 +1,12 @@
 import type { FastifyInstance } from 'fastify';
+import { navCounts } from '../navcounts.js';
 import { dismissCase, MAX, openCases, recent, retryCase } from '../downloads.js';
 import { INSTALLABLE, installService, serviceStatus, type Installable } from '../services.js';
 import { errMsg } from '../util.js';
 
 export async function downloadRoutes(app: FastifyInstance): Promise<void> {
+  app.get('/api/v1/nav/counts', { config: { perm: 'read' } }, async () => navCounts());
+
   app.get('/api/v1/downloads/history', { config: { perm: 'read' } }, async () => ({ max: MAX, recent: await recent(), stopped: openCases() }));
 
   for (const [name, fn] of [['retry', retryCase], ['dismiss', dismissCase]] as const) {
