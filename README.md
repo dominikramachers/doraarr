@@ -104,7 +104,7 @@ DORAarr prüft alle 30 Minuten auf neue GitHub-Releases und zeigt sie in der Üb
 
 Installiert wird nicht vom Hauptcontainer selbst, sondern von einem kleinen **Updater-Container** (zweiter Dienst im selben Image). Er lädt das neue Image, ersetzt den Container und wartet auf „gesund“. Klappt das nicht, startet er den alten Container wieder. Einzelheiten: [docs/UPDATE.md](docs/UPDATE.md).
 
-Nach einem Update über die Oberfläche erneuert ein kurzlebiger Hilfscontainer auch den Updater. Von Hand ist das nur einmal nötig, wenn der laufende Updater diese Funktion noch nicht kennt (Version 0.0.19 oder älter):
+Nach einem Update über die Oberfläche erneuert ein kurzlebiger Hilfscontainer auch den Updater. Von Hand ist das nur einmal nötig, wenn der laufende Updater diese Funktion noch nicht kennt (Version 0.0.18 oder älter):
 
 ```bash
 cd /opt/doraarr && docker compose pull doraarr-updater && docker compose up -d doraarr-updater
