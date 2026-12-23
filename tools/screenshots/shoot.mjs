@@ -1,5 +1,5 @@
 // Screenshots für die README. Alle Titel, Namen und Cover sind erfunden; die API wird im Browser ersetzt.
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 import { chromium } from 'playwright';
 
 const BASE = 'http://127.0.0.1:4173';
@@ -161,26 +161,6 @@ async function checkImport(width, height) {
   await page.locator('.imp .ax-li').first().waitFor({ timeout: 5000 });
   const go = page.locator('.mdl > footer button').last();
   expect((await go.innerText()) === '1 Datei importieren', 'Vorauswahl falsch: ' + (await go.innerText()));
-  if (width < 500) {
-    const html = await page.evaluate(() => {
-      const root = document.querySelector('.mdl-bg');
-      root.querySelectorAll('input').forEach((i) => i.checked && i.setAttribute('checked', ''));
-      root.querySelectorAll('option').forEach((o) => o.selected && o.setAttribute('selected', ''));
-      const els = [document.documentElement, document.body, root, ...root.querySelectorAll('*')];
-      const used = (sel) => {
-        const clean = sel.replace(/::?(before|after|hover|active|focus-visible|focus|-webkit-[a-z-]+)/g, '').trim() || '*';
-        try {
-          return els.some((e) => e.matches(clean));
-        } catch {
-          return false;
-        }
-      };
-      const walk = (rules) => [...rules].map((r) => (r.selectorText ? (r.selectorText.split(',').some(used) ? r.cssText : '') : r.media ? ((inner) => (inner ? `@media ${r.media.mediaText}{${inner}}` : ''))(walk(r.cssRules)) : '')).filter(Boolean).join('\n');
-      const css = [...document.styleSheets].map((s) => walk(s.cssRules)).join('\n');
-      return `<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width"><style>${css}</style>${root.outerHTML}`;
-    });
-    writeFileSync('tools/screenshots/tmp-import.html', html);
-  }
   const wide = await page.evaluate(() => [...document.querySelectorAll('.mdl, .mdl *')].filter((e) => e.getBoundingClientRect().right > window.innerWidth + 1).map((e) => e.tagName + '.' + e.getAttribute('class')).slice(0, 3));
   expect(wide.length === 0, 'Popup zu breit: ' + wide.join(' '));
   await page.locator('.imp-all input').uncheck();
