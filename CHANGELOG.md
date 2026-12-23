@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.0.19
+
 - **E-Mail**: Neues Design mit Cover und Details zur Anfrage (Bilder stecken in der Mail, keine Links). Die Test-Mail zeigt die neueste Anfrage als Beispiel.
 - **Updater**: Wird nach einem DORAarr-Update automatisch mit erneuert, bei einem Fehlschlag läuft der alte weiter. Einmalig muss er nach diesem Release noch von Hand neu erstellt werden.
 - **Texte**: „1 Anfrage wartet“ statt „warten“.
