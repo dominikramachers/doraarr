@@ -129,6 +129,53 @@ async function handle(route) {
   return route.fulfill({ json: body });
 }
 
+const posted = [];
+const stuckItem = { app: 'sonarr', downloadId: 'demo1', title: 'Station Echo Neun', release: 'Station.Echo.Neun.S01.GERMAN.DL.1080p.WEB.h264-DEMO', messages: [], idOnly: true, records: 2 };
+const epFile = (n, ids) => ({ path: `/demo/E0${n}.mkv`, name: `Station.Echo.Neun.S01E0${n}.GERMAN.DL.1080p.WEB.h264-DEMO.mkv`, size: 2.3 * GB, quality: 'WEBDL-1080p', languages: ['German', 'English'], releaseGroup: 'DEMO', targetIds: ids, targets: [], existing: false, rejections: [] });
+const importData = {
+  '/downloads/imports': { auto: false, items: [stuckItem] },
+  '/downloads/imports/files': { ...stuckItem, files: [epFile(4, [4]), epFile(5, [])], choices: [1, 2, 3, 4, 5, 6].map((n) => ({ id: n, label: `S01E0${n} · Signal ${n}`, existing: n < 3 })) },
+  '/queue': { radarr: { total: 0, problems: 0, items: [] }, sonarr: { total: 0, problems: 0, series: [] } },
+  '/downloads/history': { max: 3, recent: [], stopped: [] },
+};
+
+async function checkImport(width, height) {
+  const context = await browser.newContext({ viewport: { width, height }, isMobile: width < 500, hasTouch: width < 500, locale: 'de-DE', timezoneId: 'Europe/Berlin', reducedMotion: 'reduce' });
+  const page = await context.newPage();
+  await page.clock.setFixedTime(NOW);
+  page.on('pageerror', (e) => problems.push(`import ${width}: ${e.message}`));
+  await page.route('**/api/v1/**', (route) => {
+    const path = new URL(route.request().url()).pathname.replace('/api/v1', '');
+    if (path === '/downloads/imports' && route.request().method() === 'POST') {
+      posted.push(route.request().postDataJSON());
+      return route.fulfill({ json: { done: true, message: 'Importiert' } });
+    }
+    if (importData[path]) return route.fulfill({ json: importData[path] });
+    if (path === '/dashboard/live') return route.fulfill({ json: { ...api[path], imports: { downloads: 1, records: 2 } } });
+    return handle(route);
+  });
+  await page.route('**/healthz', (r) => r.fulfill({ json: { version } }));
+  const expect = (ok, text) => ok || problems.push(`import ${width}: ${text}`);
+  await page.goto(`${BASE}/#/dashboard`, { waitUntil: 'networkidle' });
+  await page.getByRole('link', { name: 'Jetzt importieren' }).click();
+  await page.locator('.imp .ax-li').first().waitFor({ timeout: 5000 });
+  const go = page.locator('.mdl > footer button').last();
+  expect((await go.innerText()) === '1 Datei importieren', 'Vorauswahl falsch: ' + (await go.innerText()));
+  const wide = await page.evaluate(() => [...document.querySelectorAll('.mdl, .mdl *')].filter((e) => e.getBoundingClientRect().right > window.innerWidth + 1).map((e) => e.tagName + '.' + e.getAttribute('class')).slice(0, 3));
+  expect(wide.length === 0, 'Popup zu breit: ' + wide.join(' '));
+  await page.locator('.imp-all input').uncheck();
+  expect(await go.isDisabled(), 'ohne Auswahl nicht gesperrt');
+  await page.locator('.imp select').nth(1).selectOption('5');
+  await page.locator('.imp-all input').check();
+  expect((await go.innerText()) === '2 Dateien importieren', 'Alle auswählen: ' + (await go.innerText()));
+  await go.click();
+  await page.locator('.mdl').waitFor({ state: 'detached', timeout: 5000 });
+  expect(page.url().endsWith('#/downloads'), 'Adresse nach dem Schließen: ' + page.url());
+  const sent = JSON.stringify(posted.at(-1)?.files?.map((f) => f.episodeIds));
+  expect(sent === '[[4],[5]]', 'gesendet: ' + sent);
+  await context.close();
+}
+
 const browser = await chromium.launch();
 mkdirSync(OUT, { recursive: true });
 async function shot(name, hash, { width = 1440, height = 900, scale = 1, prepare } = {}) {
@@ -193,6 +240,8 @@ async function measure(hash) {
   await context.close();
 }
 for (const h of ['dashboard', 'katalog', 'anfragen', 'views', 'kalender', 'hygiene', 'hygiene?tab=aufraeumen&t=never']) await measure(h);
+await checkImport(390, 844);
+await checkImport(1440, 900);
 await browser.close();
 
 if (problems.length) {

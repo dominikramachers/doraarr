@@ -3,6 +3,7 @@ import { all, get } from '../db.js';
 import { api, isReady } from '../connectors/index.js';
 import { syncState } from '../sync.js';
 import { applyLive } from '../sabstate.js';
+import { stuckSummary } from '../imports.js';
 
 /** Titel, die in Jellyfin, Radarr oder Sonarr vorkommen (ohne reine Seerr-Einträge). */
 const LIB = '(jf_id IS NOT NULL OR radarr_id IS NOT NULL OR sonarr_id IS NOT NULL)';
@@ -236,14 +237,15 @@ let liveCache: { at: number; data: unknown } | null = null;
 
 async function buildLive() {
   if (liveCache && Date.now() - liveCache.at < 5000) return liveCache.data;
-  const [sab, rad, son, req, blocked] = await Promise.all([
+  const [sab, rad, son, req, blocked, imports] = await Promise.all([
     isReady('sabnzbd') ? safe(sabnzbd) : null,
     isReady('radarr') ? safe(radarrQueue) : null,
     isReady('sonarr') ? safe(sonarrQueue) : null,
     isReady('seerr') ? safe(pendingRequests) : null,
     isReady('prowlarr') ? safe(blockedIndexers) : null,
+    safe(stuckSummary),
   ]);
-  const data = { generatedAt: new Date().toISOString(), sabnzbd: sab, radarr: rad, sonarr: son, requests: req, indexersBlocked: blocked };
+  const data = { generatedAt: new Date().toISOString(), sabnzbd: sab, radarr: rad, sonarr: son, requests: req, indexersBlocked: blocked, imports };
   liveCache = { at: Date.now(), data };
   return data;
 }

@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { fmtBytes, fmtDateTime } from '../util';
 import { Bar } from './shared';
 import { Glyph } from './actions';
+import type { ImportTarget } from './ImportDialog';
 import './phase3.css';
 
 export interface QueueTarget {
@@ -33,6 +34,23 @@ const STATUS: Record<string, string> = {
   failed: 'fehlgeschlagen',
 };
 const stateText = (d: any): string => STATE[d.state] ?? STATUS[d.status] ?? (d.state || d.status || '');
+
+const stuck = (d: any): boolean => d.status === 'completed' && (d.state === 'importBlocked' || d.state === 'importFailed' || (d.state === 'importPending' && d.problem));
+
+function ImportLink({ onClick }: { onClick: () => void }) {
+  return (
+    <a
+      href='#'
+      role='button'
+      onClick={(e) => {
+        e.preventDefault();
+        onClick();
+      }}
+    >
+      Importieren
+    </a>
+  );
+}
 
 function RemoveBtn({ onClick, title }: { onClick: () => void; title: string }) {
   return (
@@ -105,7 +123,7 @@ function EpisodeChips({ d }: { d: any }) {
   );
 }
 
-export default function QueuePanel({ q, sab, onRemove }: { q: any; sab: any; onRemove: ((t: QueueTarget) => void) | null }) {
+export default function QueuePanel({ q, sab, onRemove, onImport }: { q: any; sab: any; onRemove: ((t: QueueTarget) => void) | null; onImport: ((t: ImportTarget | null) => void) | null }) {
   if (!q) return <div className='card'><h3>Warteschlange</h3><div className='muted small'>Lade …</div></div>;
   const rad = q.radarr;
   const son = q.sonarr;
@@ -118,11 +136,19 @@ export default function QueuePanel({ q, sab, onRemove }: { q: any; sab: any; onR
   for (const s of shows) for (const z of s.seasons) for (const d of z.downloads) known.add(String(d.release).toLowerCase());
   const only = (sab?.slots ?? []).filter((x: any) => !known.has(String(x.name).toLowerCase()));
   const nothing = films.length === 0 && shows.length === 0 && only.length === 0;
+  const waiting = new Set<string>();
+  for (const it of films) if (stuck(it)) waiting.add(it.downloadId);
+  for (const s of shows) for (const z of s.seasons) for (const d of z.downloads) if (stuck(d)) waiting.add(d.downloadId);
 
   return (
     <div className='card'>
       <h3>Warteschlange</h3>
       {nothing && <div className='muted small'>Aktuell läuft kein Download.</div>}
+      {onImport && waiting.size > 0 && (
+        <div className='small imp-note' style={{ marginBottom: 8 }}>
+          {waiting.size === 1 ? '1 Download wartet' : `${waiting.size} Downloads warten`} auf manuellen Import. <ImportLink onClick={() => onImport(null)} />
+        </div>
+      )}
 
       {films.map((it) => (
         <div className='dl' key={'r' + it.queueIds[0]}>
@@ -137,6 +163,11 @@ export default function QueuePanel({ q, sab, onRemove }: { q: any; sab: any; onR
             {stateText(it) ? ' · ' + stateText(it) : ''}
           </div>
           <Messages d={it} />
+          {onImport && stuck(it) && (
+            <div className='small'>
+              <ImportLink onClick={() => onImport({ app: 'radarr', downloadId: it.downloadId })} />
+            </div>
+          )}
           <details className='p3-info'>
             <summary>Details</summary>
             <Facts d={it} />
@@ -204,6 +235,11 @@ export default function QueuePanel({ q, sab, onRemove }: { q: any; sab: any; onR
                       {d.episodes.length > 1 ? ' · Paket mit ' + d.episodes.length + ' Folgen' : ''}
                     </div>
                     <Messages d={d} />
+                    {onImport && stuck(d) && (
+                      <div className='small'>
+                        <ImportLink onClick={() => onImport({ app: 'sonarr', downloadId: d.downloadId })} />
+                      </div>
+                    )}
                     <details className='p3-info'>
                       <summary>Details</summary>
                       <Facts d={d} />

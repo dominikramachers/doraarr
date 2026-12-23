@@ -1,6 +1,7 @@
 import { api, isReady } from './connectors/index.js';
 import { HttpError } from './connectors/http.js';
 import { audit } from './audit.js';
+import { autoImport } from './imports.js';
 import { all, get, getSetting, run, setSetting } from './db.js';
 import { byMedia, failuresSince, finished, importedAfter, type Ev } from './downloads-util.js';
 import { errMsg, nowIso } from './util.js';
@@ -163,6 +164,11 @@ export function startDownloadWatch(): void {
         await check(app);
       } catch (e) {
         console.warn(`[downloads] ${app}: ${errMsg(e)}`);
+      }
+      try {
+        await autoImport(app);
+      } catch (e) {
+        console.warn(`[import] ${app}: ${errMsg(e)}`);
       }
     }
     running = false;

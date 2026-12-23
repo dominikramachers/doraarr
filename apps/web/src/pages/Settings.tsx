@@ -8,6 +8,7 @@ import Audit from './Audit';
 import Notifications from './Notifications';
 import { MfaPolicy } from './Mfa';
 import { Seg } from './ssoui';
+import { Switch, toast } from './actions';
 import './settings.css';
 
 type Tab = 'konto' | 'konnektoren' | 'anmeldung' | 'benutzer' | 'tokens' | 'benachrichtigungen' | 'system' | 'protokoll';
@@ -435,6 +436,36 @@ const UPDATE_MODES: Array<[string, string, string]> = [
   ['auto', 'Automatisch', 'Nachts zwischen 3 und 5 Uhr.'],
 ];
 
+function AutoImport() {
+  const [on, setOn] = useState<boolean | null>(null);
+  useEffect(() => {
+    api<{ auto: boolean }>('/downloads/imports')
+      .then((r) => setOn(r.auto))
+      .catch(() => {});
+  }, []);
+  return (
+    <div className='card'>
+      <h3>Automatischer Import</h3>
+      <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
+        <Switch
+          on={on === true}
+          disabled={on === null}
+          label='Automatisch importieren'
+          onChange={(v) =>
+            api<{ auto: boolean }>('/downloads/imports/auto', { method: 'PUT', body: { auto: v } })
+              .then((r) => setOn(r.auto))
+              .catch((e: Error) => toast(e.message, true))
+          }
+        />
+        <div className='small'>
+          Importiert Downloads selbst, die Sonarr oder Radarr nur deshalb liegen lassen, weil das Release über die ID zugeordnet wurde. Nur wenn Folge bzw. Film zum Download passen, nichts abgelehnt wird und noch keine Datei
+          vorhanden ist. Jeder Import steht im Protokoll.
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function System() {
   const [info, setInfo] = useState<any>(null);
   const [upd, setUpd] = useState<any>(null);
@@ -557,6 +588,8 @@ function System() {
         )}
         {updater?.log?.length > 0 && <pre style={{ marginTop: 12 }}>{updater.log.join('\n')}</pre>}
       </div>
+
+      <AutoImport />
 
       <div className='card'>
         <h3>Katalogabgleich</h3>

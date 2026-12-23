@@ -19,6 +19,7 @@ import { indexerRoutes, registerIndexerGuard } from './indexers.js';
 import { startNotifier } from './notify.js';
 import { downloadRoutes } from './routes/downloads.js';
 import { startDownloadWatch } from './downloads.js';
+import { importRoutes } from './routes/imports.js';
 import { startSyncScheduler } from './sync.js';
 import { startUpdateScheduler } from './update.js';
 
@@ -70,6 +71,7 @@ async function main(): Promise<void> {
   await app.register(phase5Routes);
   await app.register(indexerRoutes);
   await app.register(downloadRoutes);
+  await app.register(importRoutes);
 
   if (existsSync(config.webDir)) {
     await app.register(fastifyStatic, { root: config.webDir });

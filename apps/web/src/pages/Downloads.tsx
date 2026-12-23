@@ -6,6 +6,7 @@ import { Kpi, usePoll } from './shared';
 import { QueueRemoveDialog, canWrite } from './actions';
 import QueuePanel, { type QueueTarget } from './QueuePanel';
 import DlHistory from './DlHistory';
+import ImportDialog, { type ImportTarget } from './ImportDialog';
 
 const fmtSpeed = (kb: number) => (kb >= 1024 ? (kb / 1024).toFixed(1).replace('.', ',') + ' MB/s' : Math.round(kb) + ' KB/s');
 
@@ -13,6 +14,12 @@ export default function Downloads({ me }: { me: Me }) {
   const live = usePoll<any>('/dashboard/live', 5000);
   const queue = usePoll<any>('/queue', 5000);
   const [rm, setRm] = useState<QueueTarget | null>(null);
+  // #/downloads?import öffnet das Popup direkt (Link unter „Handlungsbedarf“)
+  const [imp, setImp] = useState<ImportTarget | 'all' | null>(() => (location.hash.includes('?import') && canWrite(me.role) ? 'all' : null));
+  const closeImport = () => {
+    setImp(null);
+    if (location.hash.includes('?import')) location.replace('#/downloads');
+  };
   const l = live.data;
   if (live.err && !l) return <div className='err'>{live.err}</div>;
   if (!l) return <div className='muted'>Lade …</div>;
@@ -86,12 +93,13 @@ export default function Downloads({ me }: { me: Me }) {
         <div className='split'>
           <div>
             {queue.err && !queue.data && <div className='err small'>{queue.err}</div>}
-            <QueuePanel q={queue.data} sab={sab} onRemove={canWrite(me.role) ? setRm : null} />
+            <QueuePanel q={queue.data} sab={sab} onRemove={canWrite(me.role) ? setRm : null} onImport={canWrite(me.role) ? (t) => setImp(t ?? 'all') : null} />
           </div>
           <DlHistory write={canWrite(me.role)} />
         </div>
       </div>
 
+      {imp && <ImportDialog only={imp === 'all' ? undefined : imp} onClose={closeImport} />}
       {rm && <QueueRemoveDialog app={rm.app} ids={rm.ids} label={rm.label} onClose={() => setRm(null)} onDone={() => undefined} />}
     </div>
   );

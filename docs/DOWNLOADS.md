@@ -9,6 +9,16 @@ Fortschritt und Restzeit kommen direkt aus SABnzbd (`nzo_id` = `downloadId`). Ei
 - Ein Fall schließt sich bei erfolgreichem Import, wenn der Titel gelöscht wird, mit „Verwerfen“ oder wenn während eines neuen Versuchs die Überwachung ausgeschaltet wird.
 - Wird der Titel wieder überwacht, zählt die Grenze von vorn.
 
+## Manueller und automatischer Import
+Ein fertig geladener Download, den Radarr/Sonarr nicht selbst importieren, erscheint unter „Handlungsbedarf“. Im Popup stehen alle Dateien mit erkannter Folge bzw. Film, Qualität, Sprache und Größe; bei Serien lässt sich die Folge wählen. Importiert wird über den Befehl `ManualImport` des Dienstes.
+
+Der automatische Import (Einstellungen → System, anfangs aus) greift nur, wenn alles zutrifft:
+- einzige Meldung ist die Zuordnung über die ID
+- erkannt wird genau das, wofür der Download gestartet wurde (Grab im Verlauf)
+- kein Ablehnungsgrund, noch keine Datei vorhanden
+
+Je Download gibt es einen automatischen Versuch.
+
 ## Monitoring
 `alerts.stopped` in `/api/v1/monitor/summary`: `id`, `app`, `title`, `state`, `attempts`, `message`.
 
