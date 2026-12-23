@@ -43,7 +43,7 @@ docker compose pull
 docker compose up -d
 ```
 
-Der Updater selbst wird dabei mit erneuert. Ein Updater bis Version 0.0.19 kann sich noch nicht selbst tauschen: einmalig `docker compose pull doraarr-updater && docker compose up -d doraarr-updater` ausführen.
+Der Updater selbst wird dabei mit erneuert. Ein Updater bis Version 0.0.18 kann sich noch nicht selbst tauschen: einmalig `docker compose pull doraarr-updater && docker compose up -d doraarr-updater` ausführen.
 
 ## Feste Version
 
