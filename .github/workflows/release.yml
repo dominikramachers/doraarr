@@ -135,4 +135,4 @@ jobs:
           cp deploy/.env.example "$RUNNER_TEMP/.env.example"
           gh release create "v$VERSION" "$RUNNER_TEMP/compose.yml" "$RUNNER_TEMP/.env.example" \
             --repo "$GITHUB_REPOSITORY" --target "$(git rev-parse HEAD)" \
-            --title "DORAarr v$VERSION" --notes-file "$RUNNER_TEMP/notes.md" $FLAG
+            --title "Managarr v$VERSION" --notes-file "$RUNNER_TEMP/notes.md" $FLAG
