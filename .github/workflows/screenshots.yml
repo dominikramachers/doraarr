@@ -23,7 +23,7 @@ jobs:
         run: |
           if [ -f tools/screenshots/patch-once.py ]; then python3 tools/screenshots/patch-once.py && rm tools/screenshots/patch-once.py; fi
       - run: npm run typecheck
-      - run: npm run build -w @doraarr/web
+      - run: npm run build -w @managarr/web
       - run: npm i --no-save playwright@1 && npx playwright install --with-deps chromium
       - name: Aufnehmen
         run: |
