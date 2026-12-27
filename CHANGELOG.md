@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.0.22
+
 - **Abhängigkeiten aktualisiert**, unter anderem `@fastify/static` 11, Vite 8 und TypeScript 7. Keine neuen Funktionen.
 
 ## 0.0.21
