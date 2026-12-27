@@ -5,7 +5,7 @@ flowchart LR
   B[Browser / Handy] -->|HTTPS| H
   Z[Zabbix / Prometheus] -->|Token| H
   subgraph Server
-    H[DORAarr<br/>API + Oberfläche<br/>SQLite-Cache]
+    H[Managarr<br/>API + Oberfläche<br/>SQLite-Cache]
     U[Updater]
     H --> R[Radarr]
     H --> S[Sonarr]
@@ -19,8 +19,8 @@ flowchart LR
 
 ## Grundsätze
 
-- **Die Dienste bleiben die Quelle der Wahrheit.** DORAarr hält nur einen abgeleiteten Cache (Tabellen `media` und `plays`), der jederzeit neu aufgebaut werden kann. Dauerhaft sind nur Benutzer, Tokens, Einstellungen, Konnektoren, Audit-Log und später das Löschjournal.
-- **Aktionen laufen nur über die APIs der Dienste.** DORAarr schreibt nie in deren Datenbanken. Das Medienverzeichnis ist nur lesend eingehängt.
+- **Die Dienste bleiben die Quelle der Wahrheit.** Managarr hält nur einen abgeleiteten Cache (Tabellen `media` und `plays`), der jederzeit neu aufgebaut werden kann. Dauerhaft sind nur Benutzer, Tokens, Einstellungen, Konnektoren, Audit-Log und später das Löschjournal.
+- **Aktionen laufen nur über die APIs der Dienste.** Managarr schreibt nie in deren Datenbanken. Das Medienverzeichnis ist nur lesend eingehängt.
 - **Host-Netz.** Jellyfin und Seerr lauschen oft nur auf `127.0.0.1`. Der Container nutzt deshalb `network_mode: host` und hört selbst nur auf `127.0.0.1:8420`.
 - **Ein Image, zwei Dienste.** Hauptdienst (`index.js`) und Updater (`updater.js`) kommen aus demselben Image. Der Updater hat keinen Zugriff auf die Datenbank und der Hauptdienst keinen auf den Docker-Socket.
 

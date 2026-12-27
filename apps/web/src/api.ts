@@ -15,7 +15,7 @@ export class ApiError extends Error {
 }
 
 export async function api<T = any>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
-  const headers: Record<string, string> = { 'X-Doraarr': '1' };
+  const headers: Record<string, string> = { 'X-Managarr': '1' };
   if (init.body !== undefined) headers['Content-Type'] = 'application/json';
   const res = await fetch('/api/v1' + path, {
     method: init.method ?? 'GET',
@@ -30,9 +30,9 @@ export async function api<T = any>(path: string, init: { method?: string; body?:
   } catch {
     data = null;
   }
-  if (res.status === 401) window.dispatchEvent(new Event('doraarr:unauth'));
+  if (res.status === 401) window.dispatchEvent(new Event('managarr:unauth'));
   if (!res.ok) throw new ApiError(res.status, (data && data.error) || 'HTTP ' + res.status);
   // Nach Änderungen (z. B. Genehmigen) die Zähler der Navigation sofort neu holen
-  if (init.method && init.method !== 'GET') window.dispatchEvent(new Event('doraarr:changed'));
+  if (init.method && init.method !== 'GET') window.dispatchEvent(new Event('managarr:changed'));
   return data as T;
 }

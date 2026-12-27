@@ -62,7 +62,7 @@ export function nextSeen(current: string[], prev: ReadonlySet<string>, failedPre
 
 export function digest(items: Cond[]): { subject: string; text: string } {
   const first = items[0];
-  const subject = items.length === 1 && first ? `DORAarr: ${first.title}` : `DORAarr: ${items.length} neue Meldungen`;
+  const subject = items.length === 1 && first ? `Managarr: ${first.title}` : `Managarr: ${items.length} neue Meldungen`;
   const text = items.map((i) => `• ${i.title}${i.message ? '\n  ' + i.message : ''}`).join('\n\n');
   return { subject, text };
 }
@@ -70,7 +70,7 @@ export function digest(items: Cond[]): { subject: string; text: string } {
 export function webhookPayload(d: { subject: string; text: string }, items: Cond[], at: string) {
   const text = `${d.subject}\n\n${d.text}`;
   return {
-    app: 'DORAarr',
+    app: 'Managarr',
     title: d.subject,
     message: d.text,
     // text und content: gängige Felder für Slack, Mattermost, Google Chat und Discord

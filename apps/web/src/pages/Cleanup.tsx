@@ -316,7 +316,7 @@ export default function Cleanup({ me, initialTemplate, nonce }: { me: Me; initia
           <h3>Gespeicherte Regeln</h3>
           <span className='ax-badge r'>{rules.length}</span>
         </div>
-        <p className='muted small'>Eine Regel merkt sich den Filter. Mit „wöchentlich“ prüft DORAarr einmal pro Woche und meldet über die Benachrichtigungen nur Titel, die seit der letzten Prüfung neu zu den Treffern gehören (Ereignis „Aufräum-Regel hat neue Treffer“). Gelöscht wird dabei nichts.</p>
+        <p className='muted small'>Eine Regel merkt sich den Filter. Mit „wöchentlich“ prüft Managarr einmal pro Woche und meldet über die Benachrichtigungen nur Titel, die seit der letzten Prüfung neu zu den Treffern gehören (Ereignis „Aufräum-Regel hat neue Treffer“). Gelöscht wird dabei nichts.</p>
         {rules.length === 0 && <div className='muted small'>Noch keine Regel gespeichert.</div>}
         <div className='hy-list'>
           {rules.map((r) => (

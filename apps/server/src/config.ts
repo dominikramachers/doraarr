@@ -44,7 +44,7 @@ export const config = {
   dataDir,
   mediaDir: env.MEDIA_DIR ?? '/media',
   webDir: env.WEB_DIR ?? resolve(here, '../../web/dist'),
-  repo: env.GITHUB_REPO ?? 'dominikramachers/doraarr',
+  repo: env.GITHUB_REPO ?? 'dominikramachers/enhanced-managarr',
   updaterUrl: env.UPDATER_URL ?? `http://127.0.0.1:${int(env.UPDATER_PORT, 8421)}`,
   updaterToken: env.UPDATER_TOKEN ?? '',
   cookieSecure: env.COOKIE_SECURE !== 'false',

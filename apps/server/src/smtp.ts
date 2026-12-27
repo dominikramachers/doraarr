@@ -107,12 +107,12 @@ export async function sendMail(o: SmtpOpts): Promise<void> {
   try {
     const hello = await s.read();
     if (hello.code !== 220) throw new Error(`SMTP ${hello.code} zur Begrüßung: ${hello.text.slice(0, 200)}`);
-    let caps = (await s.cmd('EHLO doraarr.local', [250], 'EHLO')).text;
+    let caps = (await s.cmd('EHLO managarr.local', [250], 'EHLO')).text;
     if (o.security === 'starttls') {
       if (!/STARTTLS/i.test(caps)) throw new Error('Der Server bietet kein STARTTLS an');
       await s.cmd('STARTTLS', [220], 'STARTTLS');
       await s.upgrade(o.host);
-      caps = (await s.cmd('EHLO doraarr.local', [250], 'EHLO')).text;
+      caps = (await s.cmd('EHLO managarr.local', [250], 'EHLO')).text;
     }
     if (o.user) {
       if (/AUTH[^\n]*PLAIN/i.test(caps) || !/AUTH[^\n]*LOGIN/i.test(caps)) {
@@ -126,7 +126,7 @@ export async function sendMail(o: SmtpOpts): Promise<void> {
     await s.cmd(`MAIL FROM:<${bareAddress(o.from)}>`, [250], 'MAIL FROM');
     for (const r of o.to) await s.cmd(`RCPT TO:<${r}>`, [250, 251], 'RCPT TO');
     await s.cmd('DATA', [354], 'DATA');
-    const msg = buildMessage({ from: o.from, to: o.to, subject: o.subject, text: o.text, html: o.html, images: o.images, date: new Date(), id: `${randomBytes(12).toString('hex')}@doraarr` });
+    const msg = buildMessage({ from: o.from, to: o.to, subject: o.subject, text: o.text, html: o.html, images: o.images, date: new Date(), id: `${randomBytes(12).toString('hex')}@managarr` });
     s.sock.write(dotStuff(msg) + '.\r\n');
     const done = await s.read();
     if (done.code !== 250) throw new Error(`SMTP ${done.code} beim Senden: ${done.text.replace(/\n/g, ' ').slice(0, 200)}`);

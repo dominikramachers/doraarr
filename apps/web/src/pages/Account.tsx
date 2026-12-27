@@ -13,7 +13,7 @@ interface AccountInfo {
 
 const KIND_LABEL: Record<Kind, string> = { local: 'Lokal', jellyfin: 'Jellyfin', microsoft: 'Microsoft' };
 
-/** Bei Jellyfin und Microsoft liegt das Passwort dort: DORAarr kann es nicht ändern und sagt, wo es geht. */
+/** Bei Jellyfin und Microsoft liegt das Passwort dort: Managarr kann es nicht ändern und sagt, wo es geht. */
 function Elsewhere({ acc }: { acc: AccountInfo }) {
   const jf = acc.kind === 'jellyfin';
   const host = acc.url ? acc.url.replace(/^https?:\/\//, '') : '';
@@ -30,12 +30,12 @@ function Elsewhere({ acc }: { acc: AccountInfo }) {
       <div className='acc-note'>
         {jf ? (
           <>
-            <p>Du meldest dich mit deinem Jellyfin-Konto an. Das Passwort liegt bei Jellyfin, DORAarr kennt es nicht.</p>
+            <p>Du meldest dich mit deinem Jellyfin-Konto an. Das Passwort liegt bei Jellyfin, Managarr kennt es nicht.</p>
             <p>Zum Ändern öffne {host ? <b>{host}</b> : 'Jellyfin'} und gehe zu <b>Benutzermenü → Profil → Passwort</b>. Danach gilt das neue Passwort auch hier.</p>
           </>
         ) : (
           <>
-            <p>Du meldest dich mit deinem Microsoft-Konto an. Das Passwort liegt bei Microsoft, DORAarr kennt es nicht.</p>
+            <p>Du meldest dich mit deinem Microsoft-Konto an. Das Passwort liegt bei Microsoft, Managarr kennt es nicht.</p>
             <p>Zum Ändern öffne <b>myaccount.microsoft.com</b>. Bei einem Firmen- oder Schulkonto können die Vorgaben deiner Organisation gelten oder die Änderung muss durch einen Administrator erfolgen.</p>
           </>
         )}
@@ -109,7 +109,7 @@ export default function Account({ me }: { me: Me }) {
       <div className='stack'>
         {!acc ? <div className='muted'>Lade …</div> : acc.kind === 'local' ? <LocalPassword /> : <Elsewhere acc={acc} />}
         <MfaCard me={me} />
-        <button type='button' className='ghost mobile-only' onClick={() => void api('/auth/logout', { method: 'POST' }).finally(() => window.dispatchEvent(new Event('doraarr:unauth')))}>
+        <button type='button' className='ghost mobile-only' onClick={() => void api('/auth/logout', { method: 'POST' }).finally(() => window.dispatchEvent(new Event('managarr:unauth')))}>
           <Icon name='logout' size={18} /> Abmelden
         </button>
       </div>
@@ -169,7 +169,7 @@ export function JellyfinAddress() {
     >
       <h3>Passwortänderung bei Jellyfin-Konten</h3>
       <p className='muted small' style={{ margin: 0 }}>
-        Wer sich über Jellyfin oder Microsoft anmeldet, ändert sein Passwort nicht in DORAarr. Auf der Seite „Konto“ steht dann ein Hinweis, wo es geht. Für Jellyfin-Benutzer ist das diese Adresse.
+        Wer sich über Jellyfin oder Microsoft anmeldet, ändert sein Passwort nicht in Managarr. Auf der Seite „Konto“ steht dann ein Hinweis, wo es geht. Für Jellyfin-Benutzer ist das diese Adresse.
       </p>
       <label className='f'>
         Adresse von Jellyfin (so öffnen sie die Benutzer)

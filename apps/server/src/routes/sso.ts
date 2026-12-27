@@ -104,7 +104,7 @@ export async function ssoRoutes(app: FastifyInstance): Promise<void> {
     }
     if (b.publicUrl !== undefined) {
       const u = publicUrl(b.publicUrl);
-      if (!u) return reply.code(400).send({ error: 'Die Adresse von DORAarr muss mit https:// beginnen (Entra erlaubt http nur für localhost)' });
+      if (!u) return reply.code(400).send({ error: 'Die Adresse von Managarr muss mit https:// beginnen (Entra erlaubt http nur für localhost)' });
       v.publicUrl = u;
     }
     if (b.mode !== undefined) {
@@ -201,7 +201,7 @@ export async function ssoRoutes(app: FastifyInstance): Promise<void> {
       const id = resolveMicrosoft(claims);
       if (id === undefined) {
         audit(upn, 'login.microsoft', undefined, 'nicht freigegeben', { ip: req.ip });
-        return err(`Dein Microsoft-Konto (${upn}) ist für DORAarr nicht freigegeben. Bitte einen Admin um die Freigabe.`);
+        return err(`Dein Microsoft-Konto (${upn}) ist für Managarr nicht freigegeben. Bitte einen Admin um die Freigabe.`);
       }
       const s = startSession(id, req.ip, String(req.headers['user-agent'] ?? '').slice(0, 200));
       if (s.challenge !== undefined) {

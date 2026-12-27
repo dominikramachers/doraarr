@@ -9,7 +9,7 @@ import { DAY_MS, buildWhere, describeFilter, parseFilter, type CleanupFilter } f
 
 /**
  * Aufräumen (Hygiene, zweiter Reiter): Filter mit Vorschau und gespeicherte Regeln.
- * DORAarr löscht nie von selbst. Eine Regel kann einmal pro Woche prüfen und nur melden, was seit der letzten Prüfung neu dazukam.
+ * Managarr löscht nie von selbst. Eine Regel kann einmal pro Woche prüfen und nur melden, was seit der letzten Prüfung neu dazukam.
  */
 
 const LIMIT = 300;

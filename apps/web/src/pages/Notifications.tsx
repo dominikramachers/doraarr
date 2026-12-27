@@ -30,7 +30,7 @@ const HINT: Record<string, string> = {
   'storage.low': 'Der freie Platz liegt unter der Grenze unten.',
   'component.down': 'Ein Dienst antwortet bei zwei Prüfungen hintereinander nicht.',
   'sync.failed': 'Der Abgleich des Katalogs ist fehlgeschlagen.',
-  'update.available': 'Es gibt eine neuere DORAarr-Version.',
+  'update.available': 'Es gibt eine neuere Managarr-Version.',
 };
 
 /** Benachrichtigungen: Kanäle (E-Mail, Webhook) und die Ereignisse, über die sie informieren. */
@@ -107,7 +107,7 @@ export default function Notifications() {
       <div className='card'>
         <h3>Worüber informiert wird</h3>
         <p className='muted small' style={{ marginTop: 0 }}>
-          Alle fünf Minuten prüft DORAarr den Stand und meldet nur, was seit der letzten Prüfung neu ist. Mehrere Meldungen kommen gebündelt in einer Nachricht. Beim ersten Start wird der Bestand nur gemerkt, es gibt keine Flut alter Meldungen.
+          Alle fünf Minuten prüft Managarr den Stand und meldet nur, was seit der letzten Prüfung neu ist. Mehrere Meldungen kommen gebündelt in einer Nachricht. Beim ersten Start wird der Bestand nur gemerkt, es gibt keine Flut alter Meldungen.
         </p>
         {cfg.events.map((ev) => (
           <div key={ev.id} className='nt-ev'>
@@ -159,7 +159,7 @@ export default function Notifications() {
         <div className='nt-grid'>
           <label className='f'>
             Absender
-            <input value={cfg.email.from} onChange={(e) => mail({ from: e.target.value })} placeholder='DORAarr <doraarr@example.org>' autoComplete='off' />
+            <input value={cfg.email.from} onChange={(e) => mail({ from: e.target.value })} placeholder='Managarr <managarr@example.org>' autoComplete='off' />
           </label>
           <div className='f'>
             Empfänger
@@ -189,7 +189,7 @@ export default function Notifications() {
             placeholder={cfg.webhook.hasUrl ? `gespeichert (${cfg.webhook.host}), zum Ändern neu eintragen` : 'https://…'}
           />
           <span className='hint'>
-            DORAarr sendet einen POST mit JSON (Felder title, message, text, content, events). Das passt zu Slack, Mattermost, Google Chat und Discord; die Adresse enthält meist ein Geheimnis und wird verschlüsselt gespeichert und nie wieder angezeigt.
+            Managarr sendet einen POST mit JSON (Felder title, message, text, content, events). Das passt zu Slack, Mattermost, Google Chat und Discord; die Adresse enthält meist ein Geheimnis und wird verschlüsselt gespeichert und nie wieder angezeigt.
           </span>
         </label>
         <div className='row'>

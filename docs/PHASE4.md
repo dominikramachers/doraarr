@@ -35,7 +35,7 @@ Beide Wege sind ab Werk **aus**. Sie lassen sich nur in den Einstellungen (Reite
 | `POST /api/v1/auth/sso/jellyfin/test` | admin | `{username, password}` |
 | `PUT /api/v1/auth/sso/microsoft` | admin | `{tenantId?, clientId?, clientSecret?, publicUrl?, mode?, defaultRole?, enabled?}` |
 | `POST /api/v1/auth/sso/release` | admin | `{provider, role, jellyfinId \| upn}` |
-| `DELETE /api/v1/auth/sso/release/:id` | admin | Freigabe entfernen (löscht das DORAarr-Konto) |
+| `DELETE /api/v1/auth/sso/release/:id` | admin | Freigabe entfernen (löscht das Managarr-Konto) |
 
 ## Datenmodell
 Keine neue Migration. Freigaben liegen in `identities` (`provider`, `subject` → Benutzer), das Konto in `users` ohne Passwort-Hash (lokale Anmeldung damit unmöglich).
@@ -46,8 +46,8 @@ Keine neue Migration. Freigaben liegen in `identities` (`provider`, `subject` �
 
 ## Sicherheit
 - Das ID-Token wird **mit Signatur** geprüft (RS256, Schlüssel von `https://login.microsoftonline.com/<tenant>/discovery/v2.0/keys`, eine Stunde im Speicher) sowie Aussteller, Verzeichnis (`tid`), Zielgruppe (`aud`), Gültigkeit und `nonce` (`apps/server/src/jwt.ts`, Test in `test/jwt.test.ts`). Es wird nur ein einzelner Mandant (GUID) unterstützt, kein `common`.
-- `state` und `nonce` sind einmalig und zehn Minuten gültig, der `state` ist zusätzlich an ein kurzlebiges Cookie (`doraarr_oidc`, httpOnly) gebunden. PKCE (S256) ist aktiv.
-- Die Sitzung nach Microsoft-Login hat `SameSite=Lax` (nicht `Strict`), weil der Browser von `login.microsoftonline.com` zurückkommt und Strict-Cookies dabei nicht mitgeschickt würden. Schreibende Aufrufe schützt weiter der Header `X-Doraarr`.
+- `state` und `nonce` sind einmalig und zehn Minuten gültig, der `state` ist zusätzlich an ein kurzlebiges Cookie (`managarr_oidc`, httpOnly) gebunden. PKCE (S256) ist aktiv.
+- Die Sitzung nach Microsoft-Login hat `SameSite=Lax` (nicht `Strict`), weil der Browser von `login.microsoftonline.com` zurückkommt und Strict-Cookies dabei nicht mitgeschickt würden. Schreibende Aufrufe schützt weiter der Header `X-Managarr`.
 - Jellyfin-Anmeldung: Fehlversuche je IP und Benutzername werden wie bei der lokalen Anmeldung gesperrt (5 Versuche, 15 Minuten).
 - Zuordnung nie über den Namen, immer über Jellyfin-ID bzw. `oid`.
 - Freigaben entfernen löscht das Konto; der letzte aktive Admin bleibt geschützt.

@@ -3,7 +3,7 @@ import { mkdirSync, readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { config } from './config.js';
 
-export const db = new DatabaseSync(join(config.dataDir, 'doraarr.sqlite'));
+export const db = new DatabaseSync(join(config.dataDir, 'managarr.sqlite'));
 db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000; PRAGMA synchronous = NORMAL;');
 
 const MIGRATIONS: string[] = [

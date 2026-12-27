@@ -54,12 +54,12 @@ export default function App() {
     };
     tick();
     const timer = setInterval(tick, 10_000);
-    window.addEventListener('doraarr:changed', tick);
+    window.addEventListener('managarr:changed', tick);
     document.addEventListener('visibilitychange', tick);
     return () => {
       alive = false;
       clearInterval(timer);
-      window.removeEventListener('doraarr:changed', tick);
+      window.removeEventListener('managarr:changed', tick);
       document.removeEventListener('visibilitychange', tick);
     };
   }, [signedIn, hash]);
@@ -74,10 +74,10 @@ export default function App() {
     load();
     const onUnauth = () => setMe(null);
     const onHash = () => setHash(location.hash);
-    window.addEventListener('doraarr:unauth', onUnauth);
+    window.addEventListener('managarr:unauth', onUnauth);
     window.addEventListener('hashchange', onHash);
     return () => {
-      window.removeEventListener('doraarr:unauth', onUnauth);
+      window.removeEventListener('managarr:unauth', onUnauth);
       window.removeEventListener('hashchange', onHash);
     };
   }, [load]);
@@ -140,7 +140,7 @@ export default function App() {
         <div className='brand'>
           <img src='/favicon.svg' alt='' />
           <div>
-            <b>DORAarr</b>
+            <b>Managarr</b>
             <small>Medienzentrale</small>
           </div>
         </div>

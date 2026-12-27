@@ -3,7 +3,7 @@ import { config } from './config.js';
 import { audit } from './audit.js';
 import { errMsg } from './util.js';
 
-/** Dienste im Docker-Container, die DORAarr über den Updater aktualisieren kann. */
+/** Dienste im Docker-Container, die Managarr über den Updater aktualisieren kann. */
 export const INSTALLABLE = ['radarr', 'sonarr', 'prowlarr', 'sabnzbd', 'seerr'] as const;
 export type Installable = (typeof INSTALLABLE)[number];
 
@@ -15,7 +15,7 @@ async function updater(path: string, body?: unknown): Promise<any> {
     body: body ? JSON.stringify(body) : undefined,
     signal: AbortSignal.timeout(10_000),
   });
-  if (r.status === 404 || (r.status === 400 && path === '/service')) throw new Error('Der Updater ist noch alt. Bitte den Container doraarr-updater einmal neu erstellen.');
+  if (r.status === 404 || (r.status === 400 && path === '/service')) throw new Error('Der Updater ist noch alt. Bitte den Container managarr-updater einmal neu erstellen.');
   if (!r.ok) throw new Error(`Updater: HTTP ${r.status}`);
   return r.json();
 }

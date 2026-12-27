@@ -7,7 +7,7 @@ import { SsoError, msSecret, msState } from './sso.js';
 /** Anmeldung über Microsoft Entra: Authorization-Code-Ablauf mit PKCE, Client-Geheimnis und geprüftem ID-Token. */
 
 const LOGIN = 'https://login.microsoftonline.com';
-export const OIDC_COOKIE = 'doraarr_oidc';
+export const OIDC_COOKIE = 'managarr_oidc';
 
 interface Pending {
   nonce: string;
@@ -30,7 +30,7 @@ export function friendlyMsError(raw: string | undefined): string {
     '7000222': 'Das Client-Geheimnis ist abgelaufen. Lege in Entra ein neues an und trage es hier ein.',
     '700016': 'Die Anwendungs-ID (Client-ID) gibt es in diesem Verzeichnis nicht. Prüfe Client-ID und Verzeichnis-ID.',
     '90002': 'Das Verzeichnis wurde nicht gefunden. Prüfe die Verzeichnis-ID (Mandanten-ID).',
-    '50011': 'Die Umleitungs-URI in Entra stimmt nicht mit der von DORAarr überein.',
+    '50011': 'Die Umleitungs-URI in Entra stimmt nicht mit der von Managarr überein.',
     '50105': 'Dein Konto ist der Anwendung in Entra nicht zugewiesen.',
     '9002327': 'In Entra ist die Plattform falsch. Die Umleitungs-URI muss unter „Web“ stehen, nicht unter „Single-Page-Anwendung“.',
     '7000218': 'In Entra ist die Plattform falsch. Die Umleitungs-URI muss unter „Web“ stehen.',

@@ -13,7 +13,7 @@ const codeOf = (body: unknown): string => str((body as { code?: unknown } | null
 
 export async function mfaRoutes(app: FastifyInstance): Promise<void> {
   app.post('/api/v1/auth/mfa/verify', { config: { perm: 'public' } }, async (req, reply) => {
-    if (req.headers['x-doraarr'] !== '1') return reply.code(403).send({ error: 'CSRF-Prüfung fehlgeschlagen' });
+    if (req.headers['x-managarr'] !== '1') return reply.code(403).send({ error: 'CSRF-Prüfung fehlgeschlagen' });
     const r = finishChallenge(req.cookies?.[MFA_COOKIE] ?? '', codeOf(req.body), req.ip, String(req.headers['user-agent'] ?? '').slice(0, 200));
     if (!('token' in r) || !r.token) {
       const e = r as { error: string; status: number; restart?: boolean; username?: string };

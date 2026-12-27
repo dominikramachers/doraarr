@@ -7,7 +7,7 @@ import { byMedia, failuresSince, finished, importedAfter, type Ev } from './down
 import { errMsg, nowIso } from './util.js';
 
 /**
- * Grenze für fehlgeschlagene Downloads. DORAarr übernimmt das erneute Suchen von Radarr/Sonarr
+ * Grenze für fehlgeschlagene Downloads. Managarr übernimmt das erneute Suchen von Radarr/Sonarr
  * und gibt nach MAX Versuchen auf: Titel nicht mehr überwachen und als Fall auflisten.
  * Ein Fall ist „stopped“ oder „retrying“ (beides offen) bzw. „dismissed“.
  */

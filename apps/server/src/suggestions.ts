@@ -3,7 +3,7 @@ import { syncState } from './sync.js';
 
 /**
  * Löschvorschläge (Phase 5, Schritt 3): Titel in Jellyfin, die nie gesehen wurden und schon länger im Bestand liegen, größte zuerst.
- * DORAarr löscht nie von selbst; gelöscht wird nur über den bekannten Löschablauf (Admin, Popup, Bestätigung).
+ * Managarr löscht nie von selbst; gelöscht wird nur über den bekannten Löschablauf (Admin, Popup, Bestätigung).
  * Offene und laufende Seerr-Anfragen sind ausgenommen.
  */
 

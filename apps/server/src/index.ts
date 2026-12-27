@@ -91,7 +91,7 @@ async function main(): Promise<void> {
   }
 
   await app.listen({ port: config.port, host: config.host });
-  app.log.info(`DORAarr ${config.version} läuft auf ${config.host}:${config.port}`);
+  app.log.info(`Managarr ${config.version} läuft auf ${config.host}:${config.port}`);
 
   startSyncScheduler();
   startUpdateScheduler();

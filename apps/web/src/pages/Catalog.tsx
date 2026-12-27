@@ -40,7 +40,7 @@ function initialFilters(): Filters {
 }
 
 type View = 'grid' | 'list';
-const VIEW_KEY = 'doraarr.catalog.view';
+const VIEW_KEY = 'managarr.catalog.view';
 
 function loadView(): View {
   try {

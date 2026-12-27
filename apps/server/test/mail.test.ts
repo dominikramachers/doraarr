@@ -23,9 +23,9 @@ const other: Cond = { key: 'storage', event: 'storage.low', title: 'Speicher kna
 describe('E-Mail-Design', () => {
   it('zeigt Details und Cover, ohne Links und ohne eingeschleustes HTML', () => {
     const m = renderMail([req]);
-    expect(m.subject).toBe('DORAarr: Neue Anfrage: X (2025)');
+    expect(m.subject).toBe('Managarr: Neue Anfrage: X (2025)');
     expect(m.html).not.toMatch(/<a[\s>]|<script/i);
-    expect(m.html).toContain('cid:cover0@doraarr');
+    expect(m.html).toContain('cid:cover0@managarr');
     expect(m.html).toContain('Eine Anfrage wartet auf Freigabe');
     expect(m.html).toContain('2 Std. 14 Min.');
     expect(m.html).toContain('14.03.2025');
@@ -40,12 +40,12 @@ describe('E-Mail-Design', () => {
   });
   it('baut eine Nachricht mit Text, HTML und eingebettetem Bild', () => {
     const m = renderMail([req]);
-    const raw = buildMessage({ from: 'a@b.de', to: ['c@d.de'], subject: m.subject, text: m.text, html: m.html, images: m.images, date: new Date(), id: 'abc@doraarr' });
+    const raw = buildMessage({ from: 'a@b.de', to: ['c@d.de'], subject: m.subject, text: m.text, html: m.html, images: m.images, date: new Date(), id: 'abc@managarr' });
     expect(raw).toContain('Content-Type: multipart/related; boundary="=_rel_abc"; type="multipart/alternative"');
     expect(raw).toContain('Content-Type: multipart/alternative; boundary="=_alt_abc"');
-    expect(raw).toContain('Content-ID: <cover0@doraarr>');
+    expect(raw).toContain('Content-ID: <cover0@managarr>');
     expect(raw.trimEnd().endsWith('--=_rel_abc--')).toBe(true);
-    const plain = buildMessage({ from: 'a@b.de', to: ['c@d.de'], subject: 's', text: 't', html: '<p>t</p>', date: new Date(), id: 'abc@doraarr' });
+    const plain = buildMessage({ from: 'a@b.de', to: ['c@d.de'], subject: 's', text: 't', html: '<p>t</p>', date: new Date(), id: 'abc@managarr' });
     expect(plain).not.toContain('multipart/related');
     expect(plain).toContain('multipart/alternative');
   });

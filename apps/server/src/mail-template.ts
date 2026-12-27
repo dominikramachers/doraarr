@@ -49,7 +49,7 @@ function requestBlock(d: RequestDetail, single: boolean, images: InlineImage[]):
   const h = single ? 168 : 120;
   let coverCell = '';
   if (d.cover) {
-    const cid = `cover${images.length}@doraarr`;
+    const cid = `cover${images.length}@managarr`;
     images.push({ cid, type: d.cover.type, data: d.cover.data });
     coverCell = `<td width="${w}" valign="top" style="padding-right:14px"><img src="cid:${cid}" width="${w}" height="${h}" alt="Cover" style="display:block;border:0;border-radius:8px"></td>`;
   }
@@ -120,7 +120,7 @@ export function renderMail(items: Cond[]): { subject: string; text: string; html
       head = 'Eine Anfrage wartet auf Freigabe';
     } else head = EVENTS[first.event];
   }
-  const hint = items.some((c) => c.event === 'request.pending') ? 'Genehmigen oder ablehnen kannst du in DORAarr unter „Anfragen“.' : '';
+  const hint = items.some((c) => c.event === 'request.pending') ? 'Genehmigen oder ablehnen kannst du in Managarr unter „Anfragen“.' : '';
   const html = `<!doctype html>
 <html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="dark"><meta name="supported-color-schemes" content="dark"><title>${esc(subject)}</title></head>
 <body style="margin:0;padding:0;background:${C.bg}">
@@ -128,13 +128,13 @@ export function renderMail(items: Cond[]): { subject: string; text: string; html
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;text-align:left">
 <tr><td style="height:4px;background:${C.gold};font-size:0;line-height:0">&nbsp;</td></tr>
 <tr><td style="padding:24px 20px">
-<div style="font:700 22px ${SERIF};color:${C.text}">DORA<span style="color:${C.gold}">arr</span></div>
+<div style="font:700 22px ${SERIF};color:${C.text}">Manag<span style="color:${C.gold}">arr</span></div>
 <div style="margin-top:18px">${eyebrow ? label(eyebrow) : ''}</div>
 <div style="margin-bottom:6px;font:400 22px/1.3 ${SERIF};color:${C.text}">${esc(head)}</div>
 ${sub ? `<div style="font-size:13px;color:${C.muted}">${esc(sub)}</div>` : ''}
 ${blocks}
 ${hint ? `<div style="margin-top:16px;font-size:13px;color:${C.muted}">${hint}</div>` : ''}
-<div style="margin-top:20px;font-size:11px;color:${C.faint}">Automatische Nachricht von DORAarr · Einstellungen → Benachrichtigungen</div>
+<div style="margin-top:20px;font-size:11px;color:${C.faint}">Automatische Nachricht von Managarr · Einstellungen → Benachrichtigungen</div>
 </td></tr></table>
 </td></tr></table>
 </body></html>`;

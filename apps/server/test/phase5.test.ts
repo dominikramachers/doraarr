@@ -14,8 +14,8 @@ describe('Empfänger und Adressen', () => {
     expect(parseRecipients('a@b.de, kaputt')).toBeNull();
   });
   it('zieht die reine Adresse aus „Name <a@b.de>“', () => {
-    expect(bareAddress('DORAarr <doraarr@example.org>')).toBe('doraarr@example.org');
-    expect(bareAddress('doraarr@example.org')).toBe('doraarr@example.org');
+    expect(bareAddress('Managarr <managarr@example.org>')).toBe('managarr@example.org');
+    expect(bareAddress('managarr@example.org')).toBe('managarr@example.org');
   });
 });
 
@@ -53,9 +53,9 @@ describe('Neues erkennen', () => {
   });
   it('fasst mehrere Meldungen zusammen', () => {
     const d = digest([cond('a', 'Eins'), cond('b', 'Zwei')]);
-    expect(d.subject).toBe('DORAarr: 2 neue Meldungen');
+    expect(d.subject).toBe('Managarr: 2 neue Meldungen');
     expect(d.text).toContain('• Eins');
-    expect(digest([cond('a', 'Eins')]).subject).toBe('DORAarr: Eins');
+    expect(digest([cond('a', 'Eins')]).subject).toBe('Managarr: Eins');
   });
 });
 

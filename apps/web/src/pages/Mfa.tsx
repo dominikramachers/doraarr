@@ -10,7 +10,7 @@ interface Status {
   requireAdmins: boolean;
 }
 
-/** QR-Code als SVG, erzeugt im Browser: Der Schlüssel verlässt DORAarr nicht. */
+/** QR-Code als SVG, erzeugt im Browser: Der Schlüssel verlässt Managarr nicht. */
 function Qr({ text }: { text: string }) {
   const q = qrcode(0, 'M');
   q.addData(text);
@@ -143,7 +143,7 @@ export default function MfaCard({ me, onDone }: { me: Me; onDone?: () => void })
         </>
       ) : (
         <>
-          <p className='muted small'>Nach der Anmeldung fragt DORAarr zusätzlich nach einem Code aus deiner Authenticator-App. Das gilt für lokale Konten, Jellyfin und Microsoft.</p>
+          <p className='muted small'>Nach der Anmeldung fragt Managarr zusätzlich nach einem Code aus deiner Authenticator-App. Das gilt für lokale Konten, Jellyfin und Microsoft.</p>
           <div>
             <button type='button' onClick={() => void start()}>
               MFA einrichten

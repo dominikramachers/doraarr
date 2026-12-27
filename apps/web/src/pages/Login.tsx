@@ -62,7 +62,7 @@ export default function Login({ onLogin }: { onLogin: () => void }) {
         <div className='beam' aria-hidden='true' />
         <div className='login-brand'>
           <img src='/favicon.svg' alt='' />
-          <b>DORAarr</b>
+          <b>Managarr</b>
         </div>
         <div className='login-copy'>
           <div className='eyebrow'>Medienzentrale</div>

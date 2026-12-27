@@ -12,7 +12,7 @@ Alle Endpunkte liegen unter `http://127.0.0.1:8420` (bzw. hinter dem eigenen Pro
 | `admin` | | | ✔ | | |
 
 - **Tokens** (`dr_…`): Header `Authorization: Bearer <token>`. Nur bei Rechten `monitor` auch `?token=<token>`.
-- **Sitzung**: Cookie `doraarr_session` aus `POST /api/v1/auth/login`. Alle Anfragen außer `GET`, `HEAD`, `OPTIONS` brauchen zusätzlich den Header `X-DORAarr: 1` (CSRF-Schutz).
+- **Sitzung**: Cookie `managarr_session` aus `POST /api/v1/auth/login`. Alle Anfragen außer `GET`, `HEAD`, `OPTIONS` brauchen zusätzlich den Header `X-Managarr: 1` (CSRF-Schutz).
 - Muss ein Admin MFA noch einrichten, sind bis dahin nur die Konto- und MFA-Endpunkte offen.
 
 Fehler kommen als `{ "error": "Text" }`, u. a. mit `400` (Angaben), `401` (nicht angemeldet), `403` (kein Recht), `429` (Anmeldesperre oder alle Indexer gesperrt), `502` (angebundener Dienst).
@@ -49,7 +49,7 @@ Fehler kommen als `{ "error": "Text" }`, u. a. mit `400` (Angaben), `401` (nicht
 
 ### Prometheus
 
-`doraarr_component_up`, `_component_response_ms`, `_component_warnings`, `_component_errors` (Label `component`), `doraarr_queue_items`, `doraarr_queue_errors` (Label `service`), `doraarr_sabnzbd_speed_kbps`, `doraarr_sabnzbd_paused`, `doraarr_indexers` (Label `state`), `doraarr_requests_pending`, `doraarr_storage_free_bytes`, `doraarr_storage_total_bytes`, `doraarr_issues` (Label `type`), `doraarr_sync_age_seconds`, `doraarr_update_available`, `doraarr_uptime_seconds`.
+`managarr_component_up`, `_component_response_ms`, `_component_warnings`, `_component_errors` (Label `component`), `managarr_queue_items`, `managarr_queue_errors` (Label `service`), `managarr_sabnzbd_speed_kbps`, `managarr_sabnzbd_paused`, `managarr_indexers` (Label `state`), `managarr_requests_pending`, `managarr_storage_free_bytes`, `managarr_storage_total_bytes`, `managarr_issues` (Label `type`), `managarr_sync_age_seconds`, `managarr_update_available`, `managarr_uptime_seconds`.
 
 ## Katalog und Übersicht
 
@@ -124,7 +124,7 @@ Fehler kommen als `{ "error": "Text" }`, u. a. mit `400` (Angaben), `401` (nicht
 |---|---|---|
 | `GET /api/v1/auth/providers` | offen | verfügbare Anmeldearten |
 | `POST /api/v1/auth/login` | offen | `{ username, password, provider }`; liefert `{ user }` oder `{ mfa: true }` |
-| `POST /api/v1/auth/mfa/verify` | offen (mit `X-DORAarr: 1`) | `{ code }` nach der Anmeldung |
+| `POST /api/v1/auth/mfa/verify` | offen (mit `X-Managarr: 1`) | `{ code }` nach der Anmeldung |
 | `GET /api/v1/auth/me` | offen | angemeldeter Benutzer oder `null` |
 | `POST /api/v1/auth/logout` | read | abmelden |
 | `POST /api/v1/auth/password` | read | `{ current, next }`, nur lokale Konten |
@@ -162,7 +162,7 @@ Fehler kommen als `{ "error": "Text" }`, u. a. mit `400` (Angaben), `401` (nicht
 | `GET /api/v1/system/info` | read | Version, Laufzeit, Update-Modus |
 | `GET /api/v1/system/update` | read | neuestes Release |
 | `POST /api/v1/system/update/check` | admin | sofort prüfen |
-| `POST /api/v1/system/update` | admin | DORAarr aktualisieren |
+| `POST /api/v1/system/update` | admin | Managarr aktualisieren |
 | `GET /api/v1/system/update/status` | admin | Stand des Updaters |
 | `PUT /api/v1/system/settings` | admin | `{ updateMode }`: `off`, `notify`, `auto` |
 | `POST /api/v1/system/services/update` | admin | `{ id }`: `radarr`, `sonarr`, `prowlarr`, `sabnzbd`, `seerr` |

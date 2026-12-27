@@ -25,7 +25,7 @@ export async function checkUpdate(force = false): Promise<UpdateInfo> {
   cachedAt = Date.now();
   try {
     const res = await fetch(`https://api.github.com/repos/${config.repo}/releases/latest`, {
-      headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'doraarr' },
+      headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'managarr' },
       signal: AbortSignal.timeout(10_000),
     });
     if (res.status === 404) {

@@ -1,6 +1,6 @@
 /**
  * Notfall: MFA eines Kontos direkt auf dem Server zurücksetzen.
- * docker exec doraarr node --disable-warning=ExperimentalWarning apps/server/dist/mfa-reset.js <Benutzername>
+ * docker exec managarr node --disable-warning=ExperimentalWarning apps/server/dist/mfa-reset.js <Benutzername>
  */
 import { audit } from './audit.js';
 import { get, migrate, run } from './db.js';

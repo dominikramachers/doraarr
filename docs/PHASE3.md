@@ -17,7 +17,7 @@ Alle Aufrufe wurden am 21.12.2026 auf `hzfsn-jms01` gegen Radarr 7.0.3, Sonarr 4
 
 | Dienst | Aufruf | Ergebnis |
 |---|---|---|
-| Seerr | `GET /api/v1/request?take&skip&filter&sort` | `pageInfo.results` ist die Gesamtzahl. Filter: `all, approved, available, pending, processing, unavailable, failed, deleted, completed`. **Kein Filter für abgelehnte**: DORAarr holt dazu alle Anfragen und filtert `status = 3` |
+| Seerr | `GET /api/v1/request?take&skip&filter&sort` | `pageInfo.results` ist die Gesamtzahl. Filter: `all, approved, available, pending, processing, unavailable, failed, deleted, completed`. **Kein Filter für abgelehnte**: Managarr holt dazu alle Anfragen und filtert `status = 3` |
 | Seerr | `POST /api/v1/request/{id}/approve`, `/decline`, `/retry` | laut Beschreibung; mit unbekannter ID **404**. Echte Entscheidung nicht ausgeführt (würde Radarr/Sonarr anstoßen). Eine neue Anfrage zum Testen anzulegen scheidet aus: Als Admin wird sie sofort genehmigt |
 | Seerr | Status-Zahlen | Anfrage: 1 offen, 2 genehmigt, 3 abgelehnt, 4 fehlgeschlagen, 5 abgeschlossen. Medium: 2 ausstehend, 3 in Bearbeitung, 4 teilweise, 5 verfügbar |
 | Radarr/Sonarr | `GET /api/v3/queue` | Felder laut Beschreibung: `indexer`, `downloadClient`, `protocol`, `added`, `estimatedCompletionTime`, `statusMessages[{title,messages}]`, `errorMessage`, `outputPath`, `quality`, `languages`, `customFormatScore`, `downloadId`. Queue war bei der Prüfung leer, die Felder sind nicht an echten Einträgen gesehen |
@@ -36,7 +36,7 @@ Alle Aufrufe wurden am 21.12.2026 auf `hzfsn-jms01` gegen Radarr 7.0.3, Sonarr 4
 - Bei **Filmen** ist der Katalogpfad die Datei. Der Ordner muss ein eigener Titelordner sein (mindestens `<Bibliothek>/<Ordner>`) und darf keinen weiteren Katalogfilm enthalten. Sonst bricht Übernehmen mit einer Erklärung ab (Beispiel: Sammelordner „FAST AND FURIOUS“).
 - **Serien** unter `/var/lib/jellyfin` (5 Stück) und alles außerhalb von `/jellyfin/media` lassen sich nicht zuordnen.
 - Filme in `/jellyfin/media/Animes` gehen nur, wenn Radarr den Pfad akzeptiert (Radarr kennt nur den Wurzelordner `/data/Movies`). Nicht getestet; Radarr meldet sonst einen Fehler.
-- Einzelne Titel: DORAarr wartet auf die Dateierkennung. Film ohne erkannte Datei: Eintrag wird ohne Löschen von Dateien wieder entfernt. Mehrfachauswahl: ohne Warten, der Katalog wird nach 45 Sekunden abgeglichen.
+- Einzelne Titel: Managarr wartet auf die Dateierkennung. Film ohne erkannte Datei: Eintrag wird ohne Löschen von Dateien wieder entfernt. Mehrfachauswahl: ohne Warten, der Katalog wird nach 45 Sekunden abgeglichen.
 
 ## Teil-Löschen
 

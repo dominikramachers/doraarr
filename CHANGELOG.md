@@ -2,15 +2,17 @@
 
 ## Unreleased
 
+- **Umbenannt in Managarr** (Repository `enhanced-managarr`, Image `ghcr.io/dominikramachers/managarr`). Bestehende Installationen werden einmal von Hand umgestellt: neue `compose.yml` verwenden, in `data/` die Datenbankdateien in `managarr.sqlite*` umbenennen und in `.env` die Versionsvariable in `MANAGARR_TAG`. Danach neu anmelden; die Werte unter `/metrics` beginnen mit `managarr_`.
+
 ## 0.0.20
 
-- **Manueller Import**: Hängt ein fertiger Download (z. B. „matched to series by ID“), lässt er sich in DORAarr importieren, mit Dateiliste, Folgenwahl und „Alle auswählen“. Link unter „Handlungsbedarf“ und in der Warteschlange.
+- **Manueller Import**: Hängt ein fertiger Download (z. B. „matched to series by ID“), lässt er sich in Managarr importieren, mit Dateiliste, Folgenwahl und „Alle auswählen“. Link unter „Handlungsbedarf“ und in der Warteschlange.
 - **Automatischer Import** (Einstellungen → System, anfangs aus): nur bei reiner ID-Zuordnung, passender Folge bzw. passendem Film, ohne Ablehnungsgrund und ohne vorhandene Datei.
 
 ## 0.0.19
 
 - **E-Mail**: Neues Design mit Cover und Details zur Anfrage (Bilder stecken in der Mail, keine Links). Die Test-Mail zeigt die neueste Anfrage als Beispiel.
-- **Updater**: Wird nach einem DORAarr-Update automatisch mit erneuert, bei einem Fehlschlag läuft der alte weiter. Einmalig muss er nach diesem Release noch von Hand neu erstellt werden.
+- **Updater**: Wird nach einem Managarr-Update automatisch mit erneuert, bei einem Fehlschlag läuft der alte weiter. Einmalig muss er nach diesem Release noch von Hand neu erstellt werden.
 - **Texte**: „1 Anfrage wartet“ statt „warten“.
 - **Navigation**: Zähler an „Anfragen“ (offene Anfragen) und „Downloads“ (Einträge in der SABnzbd-Warteschlange); am Desktop rechts in der Zeile, am Handy als Kreis am Symbol. Bei null keine Zahl.
 
@@ -22,7 +24,7 @@
 ## 0.0.17
 
 - **Downloads**: Fortschritt live aus SABnzbd, abgebrochene Downloads verschwinden. „Zuletzt abgeschlossen“ bleibt erhalten, ein Eintrag je Titel mit Zahl der Versuche.
-- **Grenze von 3 Versuchen**: DORAarr sucht selbst neu (in Radarr/Sonarr wird „Redownload Failed“ abgeschaltet), gibt danach auf und listet den Fall unter „Fehlgeschlagene Downloads“. Neu in der Monitoring-API: `alerts.stopped`.
+- **Grenze von 3 Versuchen**: Managarr sucht selbst neu (in Radarr/Sonarr wird „Redownload Failed“ abgeschaltet), gibt danach auf und listet den Fall unter „Fehlgeschlagene Downloads“. Neu in der Monitoring-API: `alerts.stopped`.
 - **Updates**: neue Versionen auf der Startseite; Radarr, Sonarr, Prowlarr und SABnzbd lassen sich dort installieren (Updater-Container einmal neu erstellen, siehe `docs/DOWNLOADS.md`).
 - **Handy**: Vorlagen-Knöpfe verrutschen nicht mehr, „Als Regel speichern“ liegt im Filter-Popup.
 
@@ -36,7 +38,7 @@
 
 ## 0.0.14
 
-- **App-Symbol**: „Zum Home-Bildschirm“ auf dem iPhone zeigt jetzt das DORAarr-Symbol (PNG-Symbole, auch für Android und ältere Browser).
+- **App-Symbol**: „Zum Home-Bildschirm“ auf dem iPhone zeigt jetzt das Managarr-Symbol (PNG-Symbole, auch für Android und ältere Browser).
 - **Umschalter** (z. B. „Befunde / Aufräumen“): Der aktive rechte Knopf hat jetzt auch links den gelben Rahmen.
 - **Aufräumen**: „Nicht gesehen seit“ (auch in „Beendete Serien“ und „Serien, lange nicht gesehen“) zeigt nie abgespielte Titel erst, wenn sie mindestens so lange im Bestand sind.
 
@@ -73,8 +75,8 @@
 
 ## 0.0.9
 
-- **Löschvorschläge (Phase 5, Schritt 3)**: neue Seite **Aufräumen**. Sie listet Titel, die nie gesehen wurden und länger als 90 Tage, 180 Tage, 1 oder 2 Jahre im Bestand liegen, die größten zuerst, mit der Summe des Platzes, den sie belegen. Titel mit offener oder laufender Seerr-Anfrage fehlen. DORAarr löscht nie von selbst: Die Auswahl öffnet das bekannte Lösch-Popup (nur Admin).
-- **Indexer-Limit-Wächter (Schritt 4)**: Sind alle Indexer von Radarr oder Sonarr gesperrt (z. B. Abruflimit, HTTP 429), lehnt DORAarr Suchen ab (interaktive Suche, Suche starten, Mehrfachsuche) und nennt die Indexer samt Ende der Sperre. Neu: `GET /api/v1/indexers`. Radarr und Sonarr haben keinen Endpunkt für den Indexer-Status; DORAarr liest die Health-Meldungen und den Status in Prowlarr.
+- **Löschvorschläge (Phase 5, Schritt 3)**: neue Seite **Aufräumen**. Sie listet Titel, die nie gesehen wurden und länger als 90 Tage, 180 Tage, 1 oder 2 Jahre im Bestand liegen, die größten zuerst, mit der Summe des Platzes, den sie belegen. Titel mit offener oder laufender Seerr-Anfrage fehlen. Managarr löscht nie von selbst: Die Auswahl öffnet das bekannte Lösch-Popup (nur Admin).
+- **Indexer-Limit-Wächter (Schritt 4)**: Sind alle Indexer von Radarr oder Sonarr gesperrt (z. B. Abruflimit, HTTP 429), lehnt Managarr Suchen ab (interaktive Suche, Suche starten, Mehrfachsuche) und nennt die Indexer samt Ende der Sperre. Neu: `GET /api/v1/indexers`. Radarr und Sonarr haben keinen Endpunkt für den Indexer-Status; Managarr liest die Health-Meldungen und den Status in Prowlarr.
 - **Benachrichtigungen (Schritt 5)**: neuer Reiter in den Einstellungen. Kanäle E-Mail (SMTP mit TLS oder STARTTLS) und Webhook (JSON). Ereignisse einzeln wählbar: neue Anfrage, fehlgeschlagener Download, gesperrter Indexer, Speicher knapp, Dienst nicht erreichbar, Abgleich fehlgeschlagen, neue Version. Mehrere Meldungen kommen gebündelt, nichts wird doppelt gemeldet, auch nicht nach einem Neustart. Mit Testknopf je Kanal. Details: `docs/PHASE5.md`.
 - **Kalender (Schritt 6)**: neue Seite mit Kinostart, Digital- und Disc-Terminen der Filme (Radarr) und den Sendeterminen der Folgen (Sonarr), nach Tagen gegliedert. Zeitraum wählbar, auf Wunsch auch nicht überwachte Titel. Folgen vom selben Tag werden je Serie zusammengefasst.
 - **Handy**: Mit neun Einträgen lässt sich die untere Leiste seitlich wischen.
@@ -90,13 +92,13 @@
 ## 0.0.8
 
 - **Anmeldeseite**: Der Umschalter der Anmeldeart ist nur noch so breit wie seine Einträge. Die Einträge heißen jetzt „Lokal“ und „Jellyfin“.
-- **Konto**: Wer sich über Jellyfin oder Microsoft anmeldet, kann sein Passwort nicht in DORAarr ändern (auch nicht über die API). Statt des Formulars steht ein Hinweis, wo es geht: bei Jellyfin unter Benutzermenü, Profil, Passwort (mit Link), bei Microsoft unter myaccount.microsoft.com. Im Profil steht die Anmeldeart. Die Adresse von Jellyfin für diesen Hinweis stellen Admins im Reiter **Anmeldung** ein (ohne Eintrag gilt die Adresse des Konnektors, sofern sie nicht lokal ist).
+- **Konto**: Wer sich über Jellyfin oder Microsoft anmeldet, kann sein Passwort nicht in Managarr ändern (auch nicht über die API). Statt des Formulars steht ein Hinweis, wo es geht: bei Jellyfin unter Benutzermenü, Profil, Passwort (mit Link), bei Microsoft unter myaccount.microsoft.com. Im Profil steht die Anmeldeart. Die Adresse von Jellyfin für diesen Hinweis stellen Admins im Reiter **Anmeldung** ein (ohne Eintrag gilt die Adresse des Konnektors, sofern sie nicht lokal ist).
 - **Seitenleiste**: Lange Namen werden gekürzt, die Karte ragt nicht mehr aus der Leiste.
 
 ## 0.0.7
 
 - **Anmeldung über Jellyfin und Microsoft Entra (Phase 4)**: Beide Wege sind ab Werk aus. Im neuen Reiter **Anmeldung** der Einstellungen führt ein Assistent Schritt für Schritt durch Einrichtung, Test und Einschalten. Einschalten geht erst nach gelungenem Test; ändert sich danach etwas Wesentliches (Zugangsdaten, Adresse), ist die Anmeldung wieder aus, bis erneut getestet wurde. Die Anmeldung mit Benutzername und Passwort bleibt immer als Notzugang bestehen.
-  - **Jellyfin**: Es kommen nur freigegebene Jellyfin-Benutzer hinein (Auswahl aus der Jellyfin-Benutzerliste, mit Rolle). Optional werden Jellyfin-Administratoren automatisch als Admin zugelassen. Das Passwort prüft Jellyfin, DORAarr speichert keines. Auf der Anmeldeseite erscheint die Auswahl „DORAarr-Konto / Jellyfin-Konto“.
+  - **Jellyfin**: Es kommen nur freigegebene Jellyfin-Benutzer hinein (Auswahl aus der Jellyfin-Benutzerliste, mit Rolle). Optional werden Jellyfin-Administratoren automatisch als Admin zugelassen. Das Passwort prüft Jellyfin, Managarr speichert keines. Auf der Anmeldeseite erscheint die Auswahl „Managarr-Konto / Jellyfin-Konto“.
   - **Microsoft Entra**: Anmeldung mit Authorization-Code-Ablauf, PKCE, Client-Geheimnis und signaturgeprüftem ID-Token (nur ein Mandant). Der Assistent erklärt die App-Registrierung in Entra mit kopierbarer Umleitungs-URI, prüft per Probe-Anmeldung und lässt entweder nur freigegebene Konten (Anmeldeadresse) oder alle Konten des Verzeichnisses zu (neue Konten nie als Admin). Auf der Anmeldeseite erscheint „Mit Microsoft anmelden“.
   - Details: `docs/PHASE4.md`.
 - **Katalog**: neuer Filter „Seerr „verfügbar“ ohne Datei“ (`scope=stale`). Die Warnung „Seerr-Einträge stehen auf verfügbar, obwohl keine Datei existiert“ und die Zahl unter „Unstimmigkeiten“ führen jetzt mit „anzeigen“ direkt auf diese Liste. Der Filter nutzt dieselbe Bedingung wie die Zählung, Liste und Zahl stimmen also überein. Im Detail eines Titels stehen jetzt TMDB- und Seerr-Nummer (für „Daten löschen“ in Seerr).
@@ -109,7 +111,7 @@
 
 - **Anfragen**: neue Seite in der Seitenleiste. Seerr-Anfragen nach Status filtern (offen, genehmigt, in Bearbeitung, abgeschlossen, fehlgeschlagen, abgelehnt, alle) mit Cover, Anfragendem und Staffeln. **Genehmigen** und **Ablehnen** einzeln oder per Mehrfachauswahl, abgelehnte Anfragen lassen sich nachträglich genehmigen, fehlgeschlagene erneut senden.
 - **Downloads mit Einzelheiten**: Serien sind jetzt in Serie, Staffel und Download gegliedert (ein Staffelpaket ist ein Download mit allen Folgen). Je Download: Release, Status, Indexer, Downloader, Qualität, Sprache, Punkte, Größe, Zeiten und Meldungen von Radarr/Sonarr. Aus den Downloads nehmen geht für Serie, Staffel, Paket und Folge.
-- **Übernehmen**: Titel, die nur in Jellyfin liegen, lassen sich in Radarr oder Sonarr anlegen (einzeln im Detail oder per Mehrfachauswahl im Katalog). Der Eintrag zeigt auf den bestehenden Ordner, Dateien werden nicht verschoben, umbenannt oder neu geladen. Filme prüft DORAarr auf erkannte Datei und macht sonst alles rückgängig. Danach lässt sich der Titel korrekt löschen.
+- **Übernehmen**: Titel, die nur in Jellyfin liegen, lassen sich in Radarr oder Sonarr anlegen (einzeln im Detail oder per Mehrfachauswahl im Katalog). Der Eintrag zeigt auf den bestehenden Ordner, Dateien werden nicht verschoben, umbenannt oder neu geladen. Filme prüft Managarr auf erkannte Datei und macht sonst alles rückgängig. Danach lässt sich der Titel korrekt löschen.
 - **Teilweise löschen** (nur Admin): einzelne Staffeln oder Folgen einer Serie. Ablauf: Downloads entfernen, nicht mehr überwachen, Dateien in Sonarr löschen, Jellyfin bereinigen, Seerr-Eintrag zurücksetzen, Prüfung. Die Serie bleibt bestehen.
 - Neue Pfadzuordnung für Übernehmen: `ADOPT_JELLYFIN_ROOT` (Standard `/jellyfin/media`) und `ADOPT_ARR_ROOT` (Standard `/data`).
 - Handy: Die untere Leiste passt mit sechs Einträgen.

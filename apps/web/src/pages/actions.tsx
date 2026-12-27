@@ -18,7 +18,7 @@ interface ToastMsg {
 let toastId = 0;
 
 export function toast(text: string, err = false): void {
-  window.dispatchEvent(new CustomEvent<ToastMsg>('doraarr:toast', { detail: { id: ++toastId, text, err } }));
+  window.dispatchEvent(new CustomEvent<ToastMsg>('managarr:toast', { detail: { id: ++toastId, text, err } }));
 }
 
 export function Toasts() {
@@ -29,8 +29,8 @@ export function Toasts() {
       setList((l) => [...l.slice(-3), t]);
       setTimeout(() => setList((l) => l.filter((x) => x.id !== t.id)), t.err ? 9000 : 4500);
     };
-    window.addEventListener('doraarr:toast', on);
-    return () => window.removeEventListener('doraarr:toast', on);
+    window.addEventListener('managarr:toast', on);
+    return () => window.removeEventListener('managarr:toast', on);
   }, []);
   if (list.length === 0) return null;
   return (

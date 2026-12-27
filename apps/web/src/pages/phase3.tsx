@@ -110,7 +110,7 @@ export function AdoptDialog({ items, onClose, onDone }: { items: Item[]; onClose
       <p className='muted' style={{ marginTop: 0 }}>
         {movies > 0 && 'Filme werden in Radarr angelegt'}
         {movies > 0 && shows > 0 && ', '}
-        {shows > 0 && 'Serien in Sonarr'}. Der Eintrag zeigt auf den bestehenden Ordner. <b>Dateien werden nicht verschoben, umbenannt oder neu geladen.</b> Danach lässt sich der Titel über DORAarr
+        {shows > 0 && 'Serien in Sonarr'}. Der Eintrag zeigt auf den bestehenden Ordner. <b>Dateien werden nicht verschoben, umbenannt oder neu geladen.</b> Danach lässt sich der Titel über Managarr
         vollständig und korrekt löschen.
       </p>
       {items.length <= 6 && (
@@ -165,7 +165,7 @@ export function AdoptDialog({ items, onClose, onDone }: { items: Item[]; onClose
         </span>
       </label>
       <div className='small muted' style={{ marginTop: 12 }}>
-        Bei Filmen prüft DORAarr, ob Radarr die Datei erkennt, und macht sonst alles rückgängig. Serien mit vielen Folgen braucht Sonarr etwa eine Viertelminute, die Zahlen im Katalog ziehen danach nach.
+        Bei Filmen prüft Managarr, ob Radarr die Datei erkennt, und macht sonst alles rückgängig. Serien mit vielen Folgen braucht Sonarr etwa eine Viertelminute, die Zahlen im Katalog ziehen danach nach.
       </div>
       {err && <div className='err' style={{ marginTop: 10 }}>{err}</div>}
     </Modal>

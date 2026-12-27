@@ -1,6 +1,6 @@
 {
-  "name": "DORAarr",
-  "short_name": "DORAarr",
+  "name": "Managarr",
+  "short_name": "Managarr",
   "description": "Zentrale Verwaltung für Radarr, Sonarr, Seerr und Jellyfin",
   "start_url": "/",
   "display": "standalone",
