@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Abhängigkeiten aktualisiert**, unter anderem `@fastify/static` 11, Vite 8 und TypeScript 7. Keine neuen Funktionen.
+
 ## 0.0.21
 
 - **Umbenannt in Managarr** (Repository `enhanced-managarr`, Image `ghcr.io/dominikramachers/managarr`). Bestehende Installationen werden einmal von Hand umgestellt: neue `compose.yml` verwenden, in `data/` die Datenbankdateien in `managarr.sqlite*` umbenennen und in `.env` die Versionsvariable in `MANAGARR_TAG`. Danach neu anmelden; die Werte unter `/metrics` beginnen mit `managarr_`.
