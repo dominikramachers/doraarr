@@ -1,6 +1,6 @@
 {
   "name": "managarr",
-  "version": "0.0.20",
+  "version": "0.0.21",
   "private": true,
   "description": "Zentrale Verwaltung für Radarr, Sonarr, Seerr und Jellyfin",
   "license": "MIT",
