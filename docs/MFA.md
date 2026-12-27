@@ -6,7 +6,7 @@ Einstellungen, Konto, „MFA einrichten“: QR-Code scannen, Code bestätigen, d
 ## Verlorenes Handy
 - Wiederherstellungscode statt des App-Codes eingeben (jeder gilt einmal).
 - Ein Admin setzt MFA unter Einstellungen, Benutzer zurück.
-- Letzter Admin, auf dem Server: `docker exec doraarr node --disable-warning=ExperimentalWarning apps/server/dist/mfa-reset.js <Benutzername>`
+- Letzter Admin, auf dem Server: `docker exec managarr node --disable-warning=ExperimentalWarning apps/server/dist/mfa-reset.js <Benutzername>`
 
 ## Schutz
 - Der Schlüssel liegt verschlüsselt (AES-256-GCM) in der Datenbank, jeder Code gilt nur einmal.

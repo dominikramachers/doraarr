@@ -90,26 +90,26 @@ export function toPrometheus(s: any): string {
     for (const [labels, v] of rows) out.push(`${name}${labels} ${v}`);
   };
   const comps = (s.components as any[]).filter((c) => c.configured && c.enabled);
-  g('doraarr_component_up', '1 wenn die Komponente erreichbar ist', comps.map((c) => [`{component="${c.id}"}`, c.ok ? 1 : 0]));
-  g('doraarr_component_response_ms', 'Antwortzeit der Komponente', comps.filter((c) => c.responseMs !== undefined).map((c) => [`{component="${c.id}"}`, c.responseMs]));
-  g('doraarr_component_warnings', 'Health-Warnungen der Komponente', comps.map((c) => [`{component="${c.id}"}`, c.warnings]));
-  g('doraarr_component_errors', 'Health-Fehler der Komponente', comps.map((c) => [`{component="${c.id}"}`, c.errors]));
+  g('managarr_component_up', '1 wenn die Komponente erreichbar ist', comps.map((c) => [`{component="${c.id}"}`, c.ok ? 1 : 0]));
+  g('managarr_component_response_ms', 'Antwortzeit der Komponente', comps.filter((c) => c.responseMs !== undefined).map((c) => [`{component="${c.id}"}`, c.responseMs]));
+  g('managarr_component_warnings', 'Health-Warnungen der Komponente', comps.map((c) => [`{component="${c.id}"}`, c.warnings]));
+  g('managarr_component_errors', 'Health-Fehler der Komponente', comps.map((c) => [`{component="${c.id}"}`, c.errors]));
   const q = s.queue ?? {};
-  if (q.radarr) g('doraarr_queue_items', 'Einträge in der Warteschlange', [['{service="radarr"}', q.radarr.total], ['{service="sonarr"}', q.sonarr?.total ?? 0], ['{service="sabnzbd"}', q.sabnzbd?.slots ?? 0]]);
-  if (q.radarr) g('doraarr_queue_errors', 'Fehlerhafte Einträge in der Warteschlange', [['{service="radarr"}', q.radarr.errors], ['{service="sonarr"}', q.sonarr?.errors ?? 0]]);
+  if (q.radarr) g('managarr_queue_items', 'Einträge in der Warteschlange', [['{service="radarr"}', q.radarr.total], ['{service="sonarr"}', q.sonarr?.total ?? 0], ['{service="sabnzbd"}', q.sabnzbd?.slots ?? 0]]);
+  if (q.radarr) g('managarr_queue_errors', 'Fehlerhafte Einträge in der Warteschlange', [['{service="radarr"}', q.radarr.errors], ['{service="sonarr"}', q.sonarr?.errors ?? 0]]);
   if (q.sabnzbd) {
-    g('doraarr_sabnzbd_speed_kbps', 'Download-Geschwindigkeit in KB/s', [['', q.sabnzbd.speedKBs]]);
-    g('doraarr_sabnzbd_paused', '1 wenn SABnzbd pausiert ist', [['', q.sabnzbd.paused ? 1 : 0]]);
+    g('managarr_sabnzbd_speed_kbps', 'Download-Geschwindigkeit in KB/s', [['', q.sabnzbd.speedKBs]]);
+    g('managarr_sabnzbd_paused', '1 wenn SABnzbd pausiert ist', [['', q.sabnzbd.paused ? 1 : 0]]);
   }
-  if (s.indexers) g('doraarr_indexers', 'Indexer nach Zustand', [['{state="enabled"}', s.indexers.enabled], ['{state="blocked"}', s.indexers.blocked]]);
-  if (s.requests) g('doraarr_requests_pending', 'Offene Seerr-Anfragen', [['', s.requests.pending]]);
+  if (s.indexers) g('managarr_indexers', 'Indexer nach Zustand', [['{state="enabled"}', s.indexers.enabled], ['{state="blocked"}', s.indexers.blocked]]);
+  if (s.requests) g('managarr_requests_pending', 'Offene Seerr-Anfragen', [['', s.requests.pending]]);
   if (s.storage) {
-    g('doraarr_storage_free_bytes', 'Freier Platz im Medienordner', [['', s.storage.freeBytes]]);
-    g('doraarr_storage_total_bytes', 'Gesamtgröße des Medienordners', [['', s.storage.totalBytes]]);
+    g('managarr_storage_free_bytes', 'Freier Platz im Medienordner', [['', s.storage.freeBytes]]);
+    g('managarr_storage_total_bytes', 'Gesamtgröße des Medienordners', [['', s.storage.totalBytes]]);
   }
-  if (s.issues) g('doraarr_issues', 'Unstimmigkeiten zwischen den Systemen', Object.entries(s.issues).map(([k, v]) => [`{type="${k}"}`, Number(v)] as [string, number]));
-  g('doraarr_sync_age_seconds', 'Alter des letzten Katalogabgleichs', [['', s.hub.sync.ageSec ?? -1]]);
-  g('doraarr_update_available', '1 wenn eine neuere DORAarr-Version existiert', [['', s.hub.update.available ? 1 : 0]]);
-  g('doraarr_uptime_seconds', 'Laufzeit von DORAarr', [['', s.hub.uptimeSec]]);
+  if (s.issues) g('managarr_issues', 'Unstimmigkeiten zwischen den Systemen', Object.entries(s.issues).map(([k, v]) => [`{type="${k}"}`, Number(v)] as [string, number]));
+  g('managarr_sync_age_seconds', 'Alter des letzten Katalogabgleichs', [['', s.hub.sync.ageSec ?? -1]]);
+  g('managarr_update_available', '1 wenn eine neuere Managarr-Version existiert', [['', s.hub.update.available ? 1 : 0]]);
+  g('managarr_uptime_seconds', 'Laufzeit von Managarr', [['', s.hub.uptimeSec]]);
   return out.join('\n') + '\n';
 }

@@ -70,5 +70,5 @@ export function newRecoveryCodes(n = 10): string[] {
 export const normalizeRecovery = (s: string): string => s.toLowerCase().replace(/[^a-z2-7]/g, '');
 
 export function otpauthUrl(secret: string, account: string): string {
-  return `otpauth://totp/${encodeURIComponent('DORAarr:' + account)}?secret=${secret}&issuer=DORAarr&algorithm=SHA1&digits=6&period=30`;
+  return `otpauth://totp/${encodeURIComponent('Managarr:' + account)}?secret=${secret}&issuer=Managarr&algorithm=SHA1&digits=6&period=30`;
 }

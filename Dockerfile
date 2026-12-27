@@ -6,7 +6,7 @@ WORKDIR /src
 COPY package.json package-lock.json* ./
 COPY apps/server/package.json apps/server/
 COPY apps/web/package.json apps/web/
-RUN if [ -f package-lock.json ]; then npm ci --omit=dev -w @doraarr/server; else npm install --omit=dev --no-audit --no-fund -w @doraarr/server; fi
+RUN if [ -f package-lock.json ]; then npm ci --omit=dev -w @managarr/server; else npm install --omit=dev --no-audit --no-fund -w @managarr/server; fi
 
 # ---- Bauen (Server und Oberfläche) ----
 FROM node:26-alpine AS build
@@ -22,9 +22,9 @@ RUN npm run build
 # ---- Laufzeit ----
 FROM node:26-alpine
 ARG VERSION=dev
-LABEL org.opencontainers.image.title="DORAarr" \
+LABEL org.opencontainers.image.title="Managarr" \
       org.opencontainers.image.description="Zentrale Verwaltung für Radarr, Sonarr, Seerr und Jellyfin" \
-      org.opencontainers.image.source="https://github.com/dominikramachers/doraarr" \
+      org.opencontainers.image.source="https://github.com/dominikramachers/enhanced-managarr" \
       org.opencontainers.image.licenses="MIT" \
       org.opencontainers.image.version="${VERSION}"
 ENV NODE_ENV=production \

@@ -111,7 +111,7 @@ function Released({ list, reload, setMsg }: { list: any[]; reload: () => void; s
             <button
               className='danger'
               onClick={() => {
-                if (!confirm('Freigabe für ' + (u.displayName || u.username) + ' entfernen? Das Konto in DORAarr wird gelöscht.')) return;
+                if (!confirm('Freigabe für ' + (u.displayName || u.username) + ' entfernen? Das Konto in Managarr wird gelöscht.')) return;
                 api('/auth/sso/release/' + u.id, { method: 'DELETE' })
                   .then(reload)
                   .catch((e) => setMsg(e.message));
@@ -222,10 +222,10 @@ function JellyfinSetup({ st, released, reload, goto }: { st: any; released: any[
     <>
       <Step n={1} title='Jellyfin verbinden' done={!!list?.ok}>
         {list?.ok ? (
-          <p>Die Verbindung zu Jellyfin steht. DORAarr nutzt dieselbe Verbindung wie im Reiter „Konnektoren“.</p>
+          <p>Die Verbindung zu Jellyfin steht. Managarr nutzt dieselbe Verbindung wie im Reiter „Konnektoren“.</p>
         ) : (
           <>
-            <p>DORAarr braucht eine funktionierende Jellyfin-Verbindung. Trage sie im Reiter „Konnektoren“ ein und teste sie dort.</p>
+            <p>Managarr braucht eine funktionierende Jellyfin-Verbindung. Trage sie im Reiter „Konnektoren“ ein und teste sie dort.</p>
             {list && <div className='note bad'>{list.error}</div>}
             <button className='ghost' onClick={() => goto('konnektoren')}>
               Zu den Konnektoren
@@ -238,7 +238,7 @@ function JellyfinSetup({ st, released, reload, goto }: { st: any; released: any[
       </Step>
 
       <Step n={2} title='Festlegen, wer sich anmelden darf' done={released.length > 0 || st.autoAdmins}>
-        <p>Nur Jellyfin-Benutzer, die du hier <b>freigibst</b>, kommen in DORAarr hinein. Das Passwort prüft immer Jellyfin selbst, DORAarr speichert keines.</p>
+        <p>Nur Jellyfin-Benutzer, die du hier <b>freigibst</b>, kommen in Managarr hinein. Das Passwort prüft immer Jellyfin selbst, Managarr speichert keines.</p>
         <div className='checkrow'>
           <span className='muted small'>Rolle für neue Freigaben:</span>
           <Seg value={role} options={ROLES} onChange={setRole} />
@@ -256,7 +256,7 @@ function JellyfinSetup({ st, released, reload, goto }: { st: any; released: any[
                     <button
                       className='danger'
                       onClick={() => {
-                        if (confirm('Freigabe für ' + u.name + ' entfernen? Das Konto in DORAarr wird gelöscht.'))
+                        if (confirm('Freigabe für ' + u.name + ' entfernen? Das Konto in Managarr wird gelöscht.'))
                           api('/auth/sso/release/' + u.userId, { method: 'DELETE' })
                             .then(refresh)
                             .catch((e) => setMsg(e.message));
@@ -372,7 +372,7 @@ function MicrosoftSetup({ st, released, reload, notice }: { st: any; released: a
             und gehe zu <b>App-Registrierungen → Neue Registrierung</b>.
           </li>
           <li>
-            Name: <b>DORAarr</b>. Unterstützte Kontotypen: <b>„Nur Konten in diesem Organisationsverzeichnis“</b> (einzelner Mandant).
+            Name: <b>Managarr</b>. Unterstützte Kontotypen: <b>„Nur Konten in diesem Organisationsverzeichnis“</b> (einzelner Mandant).
           </li>
           <li>
             Umleitungs-URI: Plattform <b>Web</b> und genau diese Adresse eintragen:
@@ -385,11 +385,11 @@ function MicrosoftSetup({ st, released, reload, notice }: { st: any; released: a
           </li>
         </ol>
         <label className='f' style={{ maxWidth: 560 }}>
-          Adresse, unter der du DORAarr öffnest
+          Adresse, unter der du Managarr öffnest
           <input value={f.publicUrl} onChange={(e) => setF({ ...f, publicUrl: e.target.value })} />
           <span className='hint'>Normalerweise stimmt der Vorschlag. Daraus entsteht die Umleitungs-URI oben.</span>
         </label>
-        {insecure && <div className='note warn'>Entra erlaubt nur https:// (außer für localhost). Öffne DORAarr über die https-Adresse und richte es dort ein.</div>}
+        {insecure && <div className='note warn'>Entra erlaubt nur https:// (außer für localhost). Öffne Managarr über die https-Adresse und richte es dort ein.</div>}
       </Step>
 
       <Step n={2} title='Drei Werte aus Entra eintragen' done={st.complete}>
@@ -435,7 +435,7 @@ function MicrosoftSetup({ st, released, reload, notice }: { st: any; released: a
         />
         {st.mode === 'tenant' ? (
           <>
-            <p style={{ marginTop: 10 }}>Jeder aus deinem Verzeichnis kommt hinein; neue Konten werden beim ersten Login automatisch angelegt. Wer hinein darf, regelst du dann in Entra: Unter <b>Unternehmensanwendungen → DORAarr → Eigenschaften</b> „Zuweisung erforderlich“ auf <b>Ja</b> stellen und Benutzer zuweisen.</p>
+            <p style={{ marginTop: 10 }}>Jeder aus deinem Verzeichnis kommt hinein; neue Konten werden beim ersten Login automatisch angelegt. Wer hinein darf, regelst du dann in Entra: Unter <b>Unternehmensanwendungen → Managarr → Eigenschaften</b> „Zuweisung erforderlich“ auf <b>Ja</b> stellen und Benutzer zuweisen.</p>
             <div className='checkrow'>
               <span className='muted small'>Rolle für neue Konten:</span>
               <Seg value={st.defaultRole} options={ROLES.filter((r) => r[0] !== 'admin')} onChange={(defaultRole) => put({ defaultRole })} />

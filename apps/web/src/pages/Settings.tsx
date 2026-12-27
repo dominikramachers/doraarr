@@ -14,14 +14,14 @@ import './settings.css';
 type Tab = 'konto' | 'konnektoren' | 'anmeldung' | 'benutzer' | 'tokens' | 'benachrichtigungen' | 'system' | 'protokoll';
 
 const TAB_INFO: Record<Tab, { label: string; d: string; icon: IconName; lead: string }> = {
-  konto: { label: 'Konto', d: 'Passwort und Profil', icon: 'user', lead: 'Dein Zugang zu DORAarr. Hier siehst du, wie du angemeldet bist, und änderst dein Passwort, soweit es in DORAarr liegt.' },
-  konnektoren: { label: 'Konnektoren', d: 'Dienste verbinden', icon: 'plug', lead: 'Die Dienste, mit denen DORAarr spricht. Adresse und API-Schlüssel eintragen, speichern und testen.' },
-  anmeldung: { label: 'Anmeldung', d: 'Jellyfin und Microsoft', icon: 'logout', lead: 'Wie sich Leute bei DORAarr anmelden. Jellyfin und Microsoft richtest du hier Schritt für Schritt ein, testest sie und schaltest sie erst dann ein.' },
+  konto: { label: 'Konto', d: 'Passwort und Profil', icon: 'user', lead: 'Dein Zugang zu Managarr. Hier siehst du, wie du angemeldet bist, und änderst dein Passwort, soweit es in Managarr liegt.' },
+  konnektoren: { label: 'Konnektoren', d: 'Dienste verbinden', icon: 'plug', lead: 'Die Dienste, mit denen Managarr spricht. Adresse und API-Schlüssel eintragen, speichern und testen.' },
+  anmeldung: { label: 'Anmeldung', d: 'Jellyfin und Microsoft', icon: 'logout', lead: 'Wie sich Leute bei Managarr anmelden. Jellyfin und Microsoft richtest du hier Schritt für Schritt ein, testest sie und schaltest sie erst dann ein.' },
   benutzer: { label: 'Benutzer', d: 'Zugang und Rollen', icon: 'users', lead: 'Wer sich anmelden darf und was er dabei sehen und tun kann.' },
   tokens: { label: 'API-Tokens', d: 'Zabbix und Skripte', icon: 'key', lead: 'Zugänge für Maschinen, zum Beispiel für die Überwachung in Zabbix.' },
-  benachrichtigungen: { label: 'Benachrichtigungen', d: 'E-Mail und Webhook', icon: 'inbox', lead: 'Wie DORAarr dich informiert, wenn etwas passiert: neue Anfragen, fehlgeschlagene Downloads, gesperrte Indexer, wenig Speicher. Per E-Mail oder Webhook.' },
+  benachrichtigungen: { label: 'Benachrichtigungen', d: 'E-Mail und Webhook', icon: 'inbox', lead: 'Wie Managarr dich informiert, wenn etwas passiert: neue Anfragen, fehlgeschlagene Downloads, gesperrte Indexer, wenig Speicher. Per E-Mail oder Webhook.' },
   system: { label: 'System', d: 'Updates und Abgleich', icon: 'server', lead: 'Version, Selbst-Update und der Abgleich des Katalogs mit allen Diensten.' },
-  protokoll: { label: 'Protokoll', d: 'Wer hat was getan', icon: 'scroll', lead: 'Alle Aktionen in DORAarr mit Person, Ergebnis und Einzelheiten. Durchsuchen, filtern und als CSV sichern.' },
+  protokoll: { label: 'Protokoll', d: 'Wer hat was getan', icon: 'scroll', lead: 'Alle Aktionen in Managarr mit Person, Ergebnis und Einzelheiten. Durchsuchen, filtern und als CSV sichern.' },
 };
 
 const ROLES: Array<[string, string]> = [
@@ -502,7 +502,7 @@ function System() {
     return () => clearInterval(t);
   }, [waiting]);
 
-  // Nach einem Update wird der Updater kurz nach DORAarr erneuert: so lange nachfragen
+  // Nach einem Update wird der Updater kurz nach Managarr erneuert: so lange nachfragen
   const behind = !!info && !!updater && (!updater.reachable || updater.version !== info.version);
   useEffect(() => {
     if (!behind) return;
@@ -514,7 +514,7 @@ function System() {
 
   const install = () => {
     if (!upd?.latest) return;
-    if (!confirm('Version ' + upd.latest.version + ' installieren? DORAarr ist dabei kurz nicht erreichbar. Vorher wird die Datenbank gesichert.')) return;
+    if (!confirm('Version ' + upd.latest.version + ' installieren? Managarr ist dabei kurz nicht erreichbar. Vorher wird die Datenbank gesichert.')) return;
     setMsg('');
     api('/system/update', { method: 'POST' })
       .then((r) => setWaiting(r.to))
@@ -575,7 +575,7 @@ function System() {
               Erreichbar
             </span>{' '}
             Version {updater.version} · Zustand: {updater.phase}
-            {updater.version !== info.version && <span className='err'> (weicht von DORAarr ab. Bleibt das länger als ein paar Minuten so, den Updater-Container neu erstellen)</span>}
+            {updater.version !== info.version && <span className='err'> (weicht von Managarr ab. Bleibt das länger als ein paar Minuten so, den Updater-Container neu erstellen)</span>}
           </div>
         ) : (
           <div className='small muted'>

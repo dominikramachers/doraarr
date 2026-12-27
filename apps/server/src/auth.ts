@@ -14,7 +14,7 @@ declare module 'fastify' {
   }
 }
 
-export const COOKIE = 'doraarr_session';
+export const COOKIE = 'managarr_session';
 export const SESSION_MS = 14 * 24 * 3600 * 1000;
 /** Höchstdauer ab Anmeldung, auch bei laufender Nutzung */
 export const MAX_SESSION_MS = 30 * 24 * 3600 * 1000;
@@ -141,7 +141,7 @@ export function registerAuth(app: FastifyInstance): void {
     if (p.kind === 'user' && mustSetup(p.id, p.role) && !MFA_SETUP_OK.test(path)) {
       return reply.code(403).send({ error: 'Bitte zuerst den zweiten Faktor (MFA) einrichten' });
     }
-    if (p.kind === 'user' && !SAFE_METHODS.has(req.method) && req.headers['x-doraarr'] !== '1') {
+    if (p.kind === 'user' && !SAFE_METHODS.has(req.method) && req.headers['x-managarr'] !== '1') {
       return reply.code(403).send({ error: 'CSRF-Prüfung fehlgeschlagen' });
     }
   });
@@ -152,7 +152,7 @@ export function registerAuth(app: FastifyInstance): void {
 let dummy: string | undefined;
 
 async function dummyHash(): Promise<string> {
-  dummy ??= await hashPassword('doraarr-dummy-password');
+  dummy ??= await hashPassword('managarr-dummy-password');
   return dummy;
 }
 
@@ -192,8 +192,8 @@ export async function ensureBootstrapAdmin(): Promise<void> {
   }
   await createUser(name, pw, 'admin', 'Administrator');
   if (generated) {
-    console.log(`[doraarr] Erstes Admin-Konto angelegt. Benutzer: ${name}  Passwort: ${pw}  (bitte nach der Anmeldung ändern)`);
+    console.log(`[managarr] Erstes Admin-Konto angelegt. Benutzer: ${name}  Passwort: ${pw}  (bitte nach der Anmeldung ändern)`);
   } else {
-    console.log(`[doraarr] Erstes Admin-Konto "${name}" angelegt (Passwort aus ADMIN_PASSWORD).`);
+    console.log(`[managarr] Erstes Admin-Konto "${name}" angelegt (Passwort aus ADMIN_PASSWORD).`);
   }
 }

@@ -1,18 +1,18 @@
-# DORAarr auf dem Jellyfin-Server
+# Managarr auf dem Jellyfin-Server
 #
-# Ablage z. B. in /opt/doraarr/ zusammen mit der Datei .env (siehe .env.example, Rechte 600).
+# Ablage z. B. in /opt/managarr/ zusammen mit der Datei .env (siehe .env.example, Rechte 600).
 # Start: docker compose up -d
 #
 # network_mode: host, weil Jellyfin und Seerr oft nativ auf 127.0.0.1 lauschen.
-# DORAarr selbst hört nur auf 127.0.0.1:8420. Der Zugang von außen läuft über
+# Managarr selbst hört nur auf 127.0.0.1:8420. Der Zugang von außen läuft über
 # einen Reverse Proxy bzw. Cloudflare Tunnel auf diesen Port.
 
-name: doraarr
+name: managarr
 
 services:
-  doraarr:
-    image: ghcr.io/dominikramachers/doraarr:${DORAARR_TAG:-latest}
-    container_name: doraarr
+  managarr:
+    image: ghcr.io/dominikramachers/managarr:${MANAGARR_TAG:-latest}
+    container_name: managarr
     restart: unless-stopped
     network_mode: host
     user: "1000:1000"
@@ -39,9 +39,9 @@ services:
   # Er ist der einzige Container mit Zugriff auf den Docker-Socket, hört nur auf
   # 127.0.0.1:8421 und akzeptiert nur Aufrufe mit UPDATER_TOKEN.
   # Wer kein Selbst-Update möchte, entfernt diesen Dienst.
-  doraarr-updater:
-    image: ghcr.io/dominikramachers/doraarr:${DORAARR_TAG:-latest}
-    container_name: doraarr-updater
+  managarr-updater:
+    image: ghcr.io/dominikramachers/managarr:${MANAGARR_TAG:-latest}
+    container_name: managarr-updater
     command: ["node", "--disable-warning=ExperimentalWarning", "apps/server/dist/updater.js"]
     restart: unless-stopped
     network_mode: host

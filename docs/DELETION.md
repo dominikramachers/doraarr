@@ -7,7 +7,7 @@ Stand: Entwurf. Phase 2. Die Aufrufe sind am 20.12.2026 gegen die laufenden Dien
 - Medien dürfen **direkt gelöscht** werden, immer mit **Bestätigungs-Popup**, das alle betroffenen Titel, die Größe und die Wirkung je System auflistet.
 - **Mehrfachauswahl** im Katalog mit Sammellöschen. Die Titel werden nacheinander verarbeitet, mit Abbruchmöglichkeit. Bei ganzen Serien und ab fünf Titeln muss ein Wort eingetippt werden.
 - Nur die Rolle **Admin** darf löschen.
-- DORAarr hat das Medienverzeichnis nur lesend. Dateien löscht Radarr/Sonarr (`deleteFiles=true`) oder Jellyfin.
+- Managarr hat das Medienverzeichnis nur lesend. Dateien löscht Radarr/Sonarr (`deleteFiles=true`) oder Jellyfin.
 
 ## Warum nicht einfach die Datei löschen
 
@@ -35,7 +35,7 @@ Jedes System merkt sich seinen Stand: Seerr hält „Verfügbar“ in der eigene
 
 Beide Wege sind erlaubt:
 
-1. **Übernehmen, dann normal löschen.** DORAarr legt den Titel mit vorhandenem Pfad in Radarr/Sonarr an (ohne Verschieben, ohne Download), danach gilt der Ablauf oben.
+1. **Übernehmen, dann normal löschen.** Managarr legt den Titel mit vorhandenem Pfad in Radarr/Sonarr an (ohne Verschieben, ohne Download), danach gilt der Ablauf oben.
 2. **Direkt über Jellyfin löschen:** `DELETE /Items/{id}` bzw. `DELETE /Items?ids=…`. Jellyfin braucht dafür Schreibrechte auf dem Medienordner. Danach Seerr bereinigen (Schritt 3) und prüfen. Höhere Warnstufe im Popup.
 
 ## Wichtig beim Bauen (aus der Live-Prüfung)

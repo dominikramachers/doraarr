@@ -182,7 +182,7 @@ export function removeRelease(userId: number): string {
 
 // ---- Jellyfin ----
 
-const JF_AUTH = 'MediaBrowser Client="DORAarr", Device="DORAarr", DeviceId="doraarr", Version="1"';
+const JF_AUTH = 'MediaBrowser Client="Managarr", Device="Managarr", DeviceId="managarr", Version="1"';
 /** Jellyfin liefert IDs je nach Version mit oder ohne Bindestriche. */
 export const jfId = (s: string): string => s.replace(/-/g, '').toLowerCase();
 
@@ -194,7 +194,7 @@ export interface JfUser {
 
 export async function jfAuthenticate(username: string, password: string): Promise<JfUser> {
   const c = loadConnector('jellyfin');
-  if (!c || !c.enabled) throw new SsoError('Jellyfin ist in DORAarr nicht verbunden (Einstellungen, Konnektoren)', 503);
+  if (!c || !c.enabled) throw new SsoError('Jellyfin ist in Managarr nicht verbunden (Einstellungen, Konnektoren)', 503);
   const base = stripSlash(c.baseUrl);
   try {
     const r = await requestJson(base + '/Users/AuthenticateByName', {
@@ -245,7 +245,7 @@ export async function jellyfinLogin(username: string, password: string, ip: stri
   if (id === undefined && a.admin && jfState().autoAdmins) id = createSsoUser('jellyfin', a.id, a.name, 'admin', a.name);
   if (id === undefined) {
     audit(a.name, 'login.jellyfin', undefined, 'nicht freigegeben', { ip });
-    throw new SsoError('Dein Jellyfin-Konto ist für DORAarr nicht freigegeben. Bitte einen Admin um die Freigabe.', 403);
+    throw new SsoError('Dein Jellyfin-Konto ist für Managarr nicht freigegeben. Bitte einen Admin um die Freigabe.', 403);
   }
   clearFails(key);
   clearFails(account);

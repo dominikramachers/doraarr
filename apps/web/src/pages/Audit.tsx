@@ -112,7 +112,7 @@ function exportCsv(rows: Row[]): void {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = 'doraarr-protokoll.csv';
+  a.download = 'managarr-protokoll.csv';
   a.click();
   URL.revokeObjectURL(url);
 }

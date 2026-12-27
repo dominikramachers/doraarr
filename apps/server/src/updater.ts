@@ -1,4 +1,4 @@
-// Updater: tauscht den DORAarr-Container gegen ein neues Image aus.
+// Updater: tauscht den Managarr-Container gegen ein neues Image aus.
 // Eigenständig (keine Datenbank, keine Konfigurationsdatei), läuft als zweiter Dienst im selben Image.
 // Hört nur auf 127.0.0.1, verlangt UPDATER_TOKEN und fasst nur den Container CONTAINER_NAME an,
 // und nur Images aus ALLOWED_IMAGE.
@@ -8,13 +8,13 @@ import { timingSafeEqual } from 'node:crypto';
 const PORT = Number(process.env.UPDATER_PORT ?? 8421);
 const TOKEN = process.env.UPDATER_TOKEN ?? '';
 const SOCKET = process.env.DOCKER_SOCKET ?? '/var/run/docker.sock';
-const SELF_NAME = process.env.CONTAINER_NAME ?? 'doraarr';
-const SELF_IMAGE = process.env.ALLOWED_IMAGE ?? 'ghcr.io/dominikramachers/doraarr';
+const SELF_NAME = process.env.CONTAINER_NAME ?? 'managarr';
+const SELF_IMAGE = process.env.ALLOWED_IMAGE ?? 'ghcr.io/dominikramachers/managarr';
 const VERSION = process.env.APP_VERSION ?? 'dev';
-/** Der eigene Container und der Hilfscontainer, der ihn nach einem DORAarr-Update ersetzt. */
-const UPDATER_NAME = process.env.UPDATER_NAME ?? 'doraarr-updater';
+/** Der eigene Container und der Hilfscontainer, der ihn nach einem Managarr-Update ersetzt. */
+const UPDATER_NAME = process.env.UPDATER_NAME ?? 'managarr-updater';
 const HELPER = `${UPDATER_NAME}-helper`;
-/** Dienste, die DORAarr zusätzlich aktualisieren darf: Containername und einzig erlaubtes Image. */
+/** Dienste, die Managarr zusätzlich aktualisieren darf: Containername und einzig erlaubtes Image. */
 const SERVICES: Record<string, string> = {
   radarr: 'lscr.io/linuxserver/radarr',
   sonarr: 'lscr.io/linuxserver/sonarr',
@@ -280,7 +280,7 @@ async function runUpdate(reqTag?: string, NAME: string = SELF_NAME, ALLOWED_IMAG
 /** Solange der Updater ersetzt wird, nimmt er keine neuen Aufträge an. */
 let handover = false;
 
-/** Erneuert nach einem DORAarr-Update auch den Updater. Sich selbst kann er nicht tauschen, das übernimmt ein kurzlebiger Hilfscontainer aus dem neuen Image. */
+/** Erneuert nach einem Managarr-Update auch den Updater. Sich selbst kann er nicht tauschen, das übernimmt ein kurzlebiger Hilfscontainer aus dem neuen Image. */
 async function replaceSelf(tag: string): Promise<void> {
   handover = true;
   let started = false;

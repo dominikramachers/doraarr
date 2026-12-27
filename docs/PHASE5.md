@@ -4,15 +4,15 @@ Löschvorschläge, Indexer-Limit-Wächter, Benachrichtigungen und Kalender. Die 
 
 ## Live geprüft
 
-- `GET /api/v3/indexerstatus` gibt es in Radarr und Sonarr **nicht** (404). Gesperrte Indexer erkennt DORAarr deshalb über die Health-Meldungen (`/api/v3/health`, Quelle `IndexerStatusCheck` und `IndexerLongTermStatusCheck`, die Meldung nennt die Namen) und über Prowlarr (`/api/v1/indexerstatus` mit `disabledTill`). Die Namen der Indexer stehen in `/api/v3/indexer` (z. B. „Treasure-Maps (Prowlarr)“).
+- `GET /api/v3/indexerstatus` gibt es in Radarr und Sonarr **nicht** (404). Gesperrte Indexer erkennt Managarr deshalb über die Health-Meldungen (`/api/v3/health`, Quelle `IndexerStatusCheck` und `IndexerLongTermStatusCheck`, die Meldung nennt die Namen) und über Prowlarr (`/api/v1/indexerstatus` mit `disabledTill`). Die Namen der Indexer stehen in `/api/v3/indexer` (z. B. „Treasure-Maps (Prowlarr)“).
 - `GET /api/v3/calendar?start&end&unmonitored=false` (Radarr): Felder `title`, `year`, `inCinemas`, `digitalRelease`, `physicalRelease`, `hasFile`, `monitored`, `id`. Die Daten sind Mitternacht UTC.
-- `GET /api/v3/calendar?start&end&unmonitored=false&includeSeries=true` (Sonarr): Felder `seriesId`, `title`, `seasonNumber`, `episodeNumber`, `airDateUtc`, `hasFile`, `monitored`, `series.title`. Eine ganze Staffel mit gleichem Sendetag liefert viele Einträge; DORAarr fasst sie je Serie und Tag zusammen.
+- `GET /api/v3/calendar?start&end&unmonitored=false&includeSeries=true` (Sonarr): Felder `seriesId`, `title`, `seasonNumber`, `episodeNumber`, `airDateUtc`, `hasFile`, `monitored`, `series.title`. Eine ganze Staffel mit gleichem Sendetag liefert viele Einträge; Managarr fasst sie je Serie und Tag zusammen.
 
 ## Löschvorschläge (Seite „Aufräumen“)
 
 Kriterium: Titel in Jellyfin, `play_count = 0`, Größe bekannt, vor mehr als 90, 180, 365 oder 730 Tagen hinzugefügt (Standard 180). Offene und laufende Seerr-Anfragen (Status 2 und 3) sind ausgenommen. Sortiert nach Größe, höchstens 200 Zeilen, die Summe gilt für alle Treffer. Titel ohne Hinzufüge-Datum tauchen nicht auf, weil das Alter unbekannt ist.
 
-DORAarr löscht nie von selbst. Die Auswahl öffnet das bekannte Lösch-Popup (nur Admin, Bestätigungswort ab fünf Titeln oder bei Serien, Ablauf siehe `DELETION.md`).
+Managarr löscht nie von selbst. Die Auswahl öffnet das bekannte Lösch-Popup (nur Admin, Bestätigungswort ab fünf Titeln oder bei Serien, Ablauf siehe `DELETION.md`).
 
 ## Indexer-Limit-Wächter
 

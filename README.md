@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="docs/assets/logo.svg" alt="DORAarr" width="160">
+  <img src="docs/assets/logo.svg" alt="Managarr" width="160">
 </p>
 
-<h1 align="center">DORAarr</h1>
+<h1 align="center">Managarr</h1>
 
 <p align="center">
   <b>Eine Oberfläche für Radarr, Sonarr, Prowlarr, SABnzbd, Seerr und Jellyfin</b><br>
@@ -10,11 +10,11 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/dominikramachers/doraarr/releases"><img src="https://img.shields.io/github/v/release/dominikramachers/doraarr?include_prereleases&style=flat-square&color=6366f1" alt="Release"></a>
-  <a href="https://github.com/dominikramachers/doraarr/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/dominikramachers/doraarr/ci.yml?branch=main&style=flat-square&label=Pr%C3%BCfung" alt="Prüfung"></a>
+  <a href="https://github.com/dominikramachers/enhanced-managarr/releases"><img src="https://img.shields.io/github/v/release/dominikramachers/enhanced-managarr?include_prereleases&style=flat-square&color=6366f1" alt="Release"></a>
+  <a href="https://github.com/dominikramachers/enhanced-managarr/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/dominikramachers/enhanced-managarr/ci.yml?branch=main&style=flat-square&label=Pr%C3%BCfung" alt="Prüfung"></a>
   <img src="https://img.shields.io/badge/Docker-GHCR-14b8a6?style=flat-square&logo=docker&logoColor=white" alt="Docker GHCR">
   <img src="https://img.shields.io/badge/Node-24-6366f1?style=flat-square&logo=nodedotjs&logoColor=white" alt="Node 24">
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/dominikramachers/doraarr?style=flat-square" alt="Lizenz MIT"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/dominikramachers/enhanced-managarr?style=flat-square" alt="Lizenz MIT"></a>
   <img src="https://img.shields.io/badge/Status-Alpha-orange?style=flat-square" alt="Status Alpha">
 </p>
 
@@ -33,7 +33,7 @@
 
 ## 🎯 Wozu
 
-Mit Seerr, Radarr, Sonarr und Jellyfin hat jedes System seinen eigenen Stand. Löscht man eine Datei nur auf der Platte, bleibt der Titel in Seerr „Verfügbar“, und Radarr lädt ihn gegebenenfalls neu. DORAarr führt alles in einer Oberfläche und einer API zusammen und löscht in der richtigen Reihenfolge in allen Systemen, mit anschließender Prüfung.
+Mit Seerr, Radarr, Sonarr und Jellyfin hat jedes System seinen eigenen Stand. Löscht man eine Datei nur auf der Platte, bleibt der Titel in Seerr „Verfügbar“, und Radarr lädt ihn gegebenenfalls neu. Managarr führt alles in einer Oberfläche und einer API zusammen und löscht in der richtigen Reihenfolge in allen Systemen, mit anschließender Prüfung.
 
 ## 📸 Einblicke
 
@@ -89,7 +89,7 @@ Voraussetzung: Docker mit Compose auf dem Server, auf dem Jellyfin und die *arr-
 2. In der `.env` eintragen: `UPDATER_TOKEN` (`openssl rand -hex 32`) und `DOCKER_GID` (`getent group docker | cut -d: -f3`). Dann `chmod 600 .env`.
 3. In der `compose.yml` den Medienordner anpassen.
 4. Starten: `docker compose up -d`
-5. Das erste Admin-Passwort steht einmalig im Protokoll: `docker logs doraarr`. (Oder vorher `ADMIN_USER` und `ADMIN_PASSWORD` in die `.env` schreiben.)
+5. Das erste Admin-Passwort steht einmalig im Protokoll: `docker logs managarr`. (Oder vorher `ADMIN_USER` und `ADMIN_PASSWORD` in die `.env` schreiben.)
 6. Oberfläche öffnen: `http://127.0.0.1:8420`. Bei Zugriff ohne HTTPS in der `.env` `COOKIE_SECURE=false` setzen. Für den Zugriff von außen einen Reverse Proxy oder Cloudflare Tunnel auf diesen Port richten.
 7. **Einstellungen → Konnektoren**: Adressen und API-Schlüssel eintragen und testen. Für Jellyfin einen eigenen API-Schlüssel anlegen (Dashboard → API-Schlüssel).
 8. **Einstellungen → System → Jetzt abgleichen**. Danach ist der Katalog gefüllt (später alle 60 Minuten).
@@ -99,16 +99,16 @@ Der Container läuft im Host-Netz (`network_mode: host`) und hört nur auf `127.
 
 ## 🔄 Updates
 
-### DORAarr selbst
+### Managarr selbst
 
-DORAarr prüft alle 30 Minuten auf neue GitHub-Releases und zeigt sie in der Übersicht. Unter **Einstellungen → System** gibt es drei Modi: *Aus*, *Hinweisen* (Standard) und *Automatisch* (nachts zwischen 3 und 5 Uhr).
+Managarr prüft alle 30 Minuten auf neue GitHub-Releases und zeigt sie in der Übersicht. Unter **Einstellungen → System** gibt es drei Modi: *Aus*, *Hinweisen* (Standard) und *Automatisch* (nachts zwischen 3 und 5 Uhr).
 
 Installiert wird nicht vom Hauptcontainer selbst, sondern von einem kleinen **Updater-Container** (zweiter Dienst im selben Image). Er lädt das neue Image, ersetzt den Container und wartet auf „gesund“. Klappt das nicht, startet er den alten Container wieder. Einzelheiten: [docs/UPDATE.md](docs/UPDATE.md).
 
 Nach einem Update über die Oberfläche erneuert ein kurzlebiger Hilfscontainer auch den Updater. Von Hand ist das nur einmal nötig, wenn der laufende Updater diese Funktion noch nicht kennt (Version 0.0.18 oder älter):
 
 ```bash
-cd /opt/doraarr && docker compose pull doraarr-updater && docker compose up -d doraarr-updater
+cd /opt/managarr && docker compose pull managarr-updater && docker compose up -d managarr-updater
 ```
 
 ### Angebundene Dienste
@@ -129,7 +129,7 @@ Die Oberfläche nutzt ausschließlich die eigene HTTP-API unter `/api/v1` (JSON)
 
 | Zugriff | Womit | Darf |
 |---|---|---|
-| Anmeldung in der Oberfläche | Sitzungs-Cookie, bei Änderungen zusätzlich `X-DORAarr: 1` | je nach Rolle lesen, bedienen, verwalten |
+| Anmeldung in der Oberfläche | Sitzungs-Cookie, bei Änderungen zusätzlich `X-Managarr: 1` | je nach Rolle lesen, bedienen, verwalten |
 | API-Token *Monitoring* | `Authorization: Bearer dr_…` oder `?token=…` | nur Monitoring-Endpunkte |
 | API-Token *Lesen* | `Authorization: Bearer dr_…` | Monitoring und lesende Endpunkte |
 
@@ -168,14 +168,14 @@ Alles Wichtige stellt man in der Oberfläche ein. Umgebungsvariablen (siehe [`de
 | `UPDATER_TOKEN` | – | gemeinsames Geheimnis von Hauptcontainer und Updater |
 | `UPDATER_URL`, `UPDATER_PORT` | `http://127.0.0.1:8421` | Adresse des Updaters |
 | `DOCKER_GID` | `999` | Gruppe `docker` für den Updater (Compose) |
-| `DORAARR_TAG` | `latest` | Image-Tag (Compose) |
-| `GITHUB_REPO` | `dominikramachers/doraarr` | Quelle für die Update-Prüfung |
+| `MANAGARR_TAG` | `latest` | Image-Tag (Compose) |
+| `GITHUB_REPO` | `dominikramachers/enhanced-managarr` | Quelle für die Update-Prüfung |
 | `SECRET_KEY` | Datei im `DATA_DIR` | 64 Hex-Zeichen, verschlüsselt die Konnektor-Schlüssel |
 | `<DIENST>_URL`, `<DIENST>_API_KEY` | – | Konnektor beim ersten Start vorbelegen (`RADARR`, `SONARR`, `PROWLARR`, `SABNZBD`, `SEERR`, `JELLYFIN`) |
 
 ## 🔒 Sicherheit
 
-DORAarr hat Administrator-Schlüssel für fast alles und ist damit ein wertvolles Ziel. Siehe [SECURITY.md](SECURITY.md).
+Managarr hat Administrator-Schlüssel für fast alles und ist damit ein wertvolles Ziel. Siehe [SECURITY.md](SECURITY.md).
 
 - Kein `docker.sock` im Hauptcontainer, Medien nur lesend
 - Konnektor-Schlüssel verschlüsselt (AES-256-GCM), Passwörter mit scrypt
@@ -186,7 +186,7 @@ DORAarr hat Administrator-Schlüssel für fast alles und ist damit ein wertvolle
 MFA verloren und kein zweiter Admin? Auf dem Server:
 
 ```bash
-docker exec doraarr node --disable-warning=ExperimentalWarning apps/server/dist/mfa-reset.js <Benutzername>
+docker exec managarr node --disable-warning=ExperimentalWarning apps/server/dist/mfa-reset.js <Benutzername>
 ```
 
 ## 🧑‍💻 Entwicklung
@@ -202,7 +202,7 @@ TypeScript mit Fastify, SQLite (`node:sqlite`, keine native Abhängigkeit) und R
 
 ### Releases
 
-GitHub → Actions → **Release** → Run workflow. Der Workflow trägt die Version ein, baut das Image (amd64 und arm64) nach `ghcr.io/dominikramachers/doraarr`, legt den Versions-Commit auf `main` ab und erstellt den GitHub-Release.
+GitHub → Actions → **Release** → Run workflow. Der Workflow trägt die Version ein, baut das Image (amd64 und arm64) nach `ghcr.io/dominikramachers/managarr`, legt den Versions-Commit auf `main` ab und erstellt den GitHub-Release.
 
 ## 📄 Lizenz
 

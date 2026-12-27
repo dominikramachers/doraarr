@@ -6,7 +6,7 @@ import { errMsg } from './util.js';
 
 /**
  * Indexer-Limit-Wächter (Phase 5, Schritt 4). Ist jeder Indexer eines Dienstes gesperrt (z. B. wegen des Abruflimits, HTTP 429),
- * lehnt DORAarr Suchen für diesen Dienst ab. Sonst würde jede Suche nur weitere Anfragen verbrauchen und nichts finden.
+ * lehnt Managarr Suchen für diesen Dienst ab. Sonst würde jede Suche nur weitere Anfragen verbrauchen und nichts finden.
  */
 
 export type Arr = 'radarr' | 'sonarr';

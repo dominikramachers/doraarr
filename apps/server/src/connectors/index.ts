@@ -13,7 +13,7 @@ export const META: Record<ConnectorId, { label: string; defaultUrl: string; keyH
   prowlarr: { label: 'Prowlarr', defaultUrl: 'http://127.0.0.1:9696', keyHelp: 'Einstellungen → Allgemein → API-Schlüssel' },
   sabnzbd: { label: 'SABnzbd', defaultUrl: 'http://127.0.0.1:8085', keyHelp: 'Konfiguration → Allgemein → API-Schlüssel' },
   seerr: { label: 'Seerr', defaultUrl: 'http://127.0.0.1:5055', keyHelp: 'Einstellungen → Allgemein → API-Schlüssel' },
-  jellyfin: { label: 'Jellyfin', defaultUrl: 'http://127.0.0.1:32402', keyHelp: 'Dashboard → API-Schlüssel (eigenen Schlüssel für DORAarr anlegen)' },
+  jellyfin: { label: 'Jellyfin', defaultUrl: 'http://127.0.0.1:32402', keyHelp: 'Dashboard → API-Schlüssel (eigenen Schlüssel für Managarr anlegen)' },
 };
 
 export function isConnectorId(v: string): v is ConnectorId {

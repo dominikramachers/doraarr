@@ -5,7 +5,7 @@ import { get, getSetting, setSetting } from './db.js';
 
 /**
  * Anmeldeart eines Kontos und wo das Passwort geändert wird.
- * Nur lokale Konten haben ein Passwort in DORAarr; bei Jellyfin und Microsoft liegt es dort.
+ * Nur lokale Konten haben ein Passwort in Managarr; bei Jellyfin und Microsoft liegt es dort.
  */
 
 export type AccountKind = 'local' | 'jellyfin' | 'microsoft';

@@ -27,7 +27,7 @@ import {
 } from './notify-util.js';
 
 /**
- * Benachrichtigungen (Phase 5, Schritt 5): E-Mail und Webhook. Alle fünf Minuten sammelt DORAarr die aktuellen Zustände
+ * Benachrichtigungen (Phase 5, Schritt 5): E-Mail und Webhook. Alle fünf Minuten sammelt Managarr die aktuellen Zustände
  * (neue Anfrage, fehlgeschlagener Download, gesperrter Indexer, Speicher, Dienst, Abgleich, Update). Gemeldet wird nur,
  * was seit dem letzten Lauf neu ist; die Liste der bekannten Zustände liegt in der Datenbank und übersteht Neustarts.
  * Der erste Lauf merkt sich den Bestand nur und meldet nichts.
@@ -272,7 +272,7 @@ async function collectSummary(prev: ReadonlySet<string>, cfg: Stored): Promise<C
   }
   if (s.hub.sync.ok === false && !s.hub.sync.running) out.push({ key: 'sync', event: 'sync.failed', title: 'Katalogabgleich fehlgeschlagen', message: String(s.hub.sync.error ?? '') });
   if (s.hub.update.available && s.hub.update.latest) {
-    out.push({ key: `update:${s.hub.update.latest}`, event: 'update.available', title: `DORAarr ${s.hub.update.latest} ist verfügbar`, message: `Installiert ist ${s.hub.version}.` });
+    out.push({ key: `update:${s.hub.update.latest}`, event: 'update.available', title: `Managarr ${s.hub.update.latest} ist verfügbar`, message: `Installiert ist ${s.hub.version}.` });
   }
   return out;
 }

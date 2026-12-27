@@ -9,7 +9,7 @@ import { nowIso } from './util.js';
 
 /** Zweiter Faktor (TOTP) je Benutzer, unabhängig von der Anmeldeart. Ohne gültigen Code entsteht keine Sitzung. */
 
-export const MFA_COOKIE = 'doraarr_mfa';
+export const MFA_COOKIE = 'managarr_mfa';
 export const CHALLENGE_SEC = 300;
 const MAX_TRIES = 5;
 

@@ -34,7 +34,7 @@ async function lookup(id: ConnectorId, version: string): Promise<ServiceUpdate |
   const repo = REPOS[id];
   if (!repo) return null;
   const res = await fetch(`https://api.github.com/repos/${repo}/releases/latest`, {
-    headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'doraarr' },
+    headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'managarr' },
     signal: AbortSignal.timeout(8000),
   });
   if (!res.ok) throw new Error(`GitHub: HTTP ${res.status}`);

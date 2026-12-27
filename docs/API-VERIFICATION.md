@@ -19,7 +19,7 @@ Geprüft am 20.12.2026 auf `hzfsn-jms01` mit lesenden Aufrufen (`GET`), sowie mi
 
 **Prowlarr** (`X-Api-Key`, Pfad `/api/v1`): `system/status`, `health`, `indexer`, `indexerstatus`, `indexerstats` (`indexers, userAgents, hosts`), `history`, `downloadclient`, `applications`.
 
-**SABnzbd** (`?mode=…&output=json&apikey=…`): `version`, `queue`, `history&limit=…`, `qstatus`. Bei falschem Schlüssel kommt `200` mit `{"status": false, "error": …}`. DORAarr behandelt das als Fehler.
+**SABnzbd** (`?mode=…&output=json&apikey=…`): `version`, `queue`, `history&limit=…`, `qstatus`. Bei falschem Schlüssel kommt `200` mit `{"status": false, "error": …}`. Managarr behandelt das als Fehler.
 
 **Seerr** (`X-Api-Key`, Pfad `/api/v1`): `status` (ohne Schlüssel), `request/count`, `request?take=…&skip=…`, `media?take=…&skip=…&sort=added`, `settings/radarr|sonarr|jellyfin|main`, `user`, `issue/count`. Medieneinträge haben u. a. `id, mediaType, tmdbId, tvdbId, imdbId, status, status4k, serviceId, externalServiceId, jellyfinMediaId, mediaAddedAt`. `status` 5 bedeutet verfügbar.
 
@@ -32,8 +32,8 @@ Geprüft am 20.12.2026 auf `hzfsn-jms01` mit lesenden Aufrufen (`GET`), sowie mi
 3. **Löschen einer nicht vorhandenen ID:** Radarr 404, Sonarr 500, Seerr `DELETE /media/{id}` 200 ohne Inhalt, `DELETE /media/{id}/file` 404 (`Media not found`).
 4. **Sammel-Löschen:** `DELETE /api/v3/movie/editor` und `DELETE /api/v3/series/editor` mit leerer ID-Liste antworten 200 `{}` und tun nichts.
 5. **Keine API-Beschreibung auf den Instanzen:** `/docs/v3/openapi.json` liefert bei Radarr und Sonarr die Weboberfläche (HTML), nicht die Beschreibung. Die Beschreibungen stammen deshalb aus den Repos der Projekte (`src/Radarr.Api.V3/openapi.json`, `src/Sonarr.Api.V3/openapi.json`, `src/Prowlarr.Api.V1/openapi.json`, Branch `develop`). Jellyfin liefert seine Beschreibung selbst aus.
-6. **SABnzbd-Schlüssel** steht in `sabnzbd.ini` und ist nur mit Root lesbar. DORAarr bekommt ihn in der Oberfläche eingetragen.
-7. **Jellyfin-Port:** intern `32402`. Seerr erreicht Jellyfin über die öffentliche Adresse (HTTPS). Seerr hat einen eigenen Jellyfin-API-Schlüssel. DORAarr soll einen **eigenen** bekommen.
+6. **SABnzbd-Schlüssel** steht in `sabnzbd.ini` und ist nur mit Root lesbar. Managarr bekommt ihn in der Oberfläche eingetragen.
+7. **Jellyfin-Port:** intern `32402`. Seerr erreicht Jellyfin über die öffentliche Adresse (HTTPS). Seerr hat einen eigenen Jellyfin-API-Schlüssel. Managarr soll einen **eigenen** bekommen.
 8. **Seerr-Rechte:** `DELETE /media/{id}` braucht `MANAGE_REQUESTS`, `DELETE /media/{id}/file` die Rolle `ADMIN` (laut `seerr-api.yml`).
 
 ## Aus den API-Beschreibungen (nicht live ausgeführt)
@@ -112,9 +112,9 @@ Phase 2. Alle Aufrufe wurden am 21.12.2026 auf `hzfsn-jms01` gegen Radarr 7.0.3,
 
 ### Was nicht live getestet werden konnte
 
-- **Interaktive Suche und „Laden“** mit echten Releases: Die Suche verbraucht Indexer-Abfragen (Treasure-Maps erlaubt 5 pro Tag). Der Aufruf wurde nur mit unbekannten IDs geprüft. Beim Laden sendet DORAarr die von Radarr/Sonarr gelieferte Release-Beschreibung unverändert zurück (wie deren Oberfläche), bei abgelehnten Releases mit `shouldOverride`.
+- **Interaktive Suche und „Laden“** mit echten Releases: Die Suche verbraucht Indexer-Abfragen (Treasure-Maps erlaubt 5 pro Tag). Der Aufruf wurde nur mit unbekannten IDs geprüft. Beim Laden sendet Managarr die von Radarr/Sonarr gelieferte Release-Beschreibung unverändert zurück (wie deren Oberfläche), bei abgelehnten Releases mit `shouldOverride`.
 - **Der echte Löschpfad** mit Dateien: Zuerst mit einem Testfilm durchspielen. Jellyfin braucht Schreibrechte auf dem Medienordner (Storage Box).
-- **Jellyfin nach dem Löschen:** `POST /Library/Media/Updated` mit `UpdateType: Deleted` und der Pfad aus dem Katalog. Entfernt Jellyfin den Eintrag nicht innerhalb von zwölf Sekunden, löscht DORAarr den Bibliothekseintrag per `DELETE /Items/{id}` (die Dateien sind dann schon weg).
+- **Jellyfin nach dem Löschen:** `POST /Library/Media/Updated` mit `UpdateType: Deleted` und der Pfad aus dem Katalog. Entfernt Jellyfin den Eintrag nicht innerhalb von zwölf Sekunden, löscht Managarr den Bibliothekseintrag per `DELETE /Items/{id}` (die Dateien sind dann schon weg).
 
 ### Entscheidungen beim Bauen
 

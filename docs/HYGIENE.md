@@ -19,7 +19,7 @@ Die Seite **Hygiene** zeigt Unstimmigkeiten zwischen Jellyfin, Radarr, Sonarr un
 
 ## Zurücksetzen in Seerr
 
-`DELETE /api/v1/media/{seerrId}` (wie „Daten löschen“ in Seerr). Vorher prüft DORAarr je Eintrag: reiner Seerr-Eintrag, Status nicht offen oder in Bearbeitung, und `mediaInfo.requests` im Titeldetail ist leer. Gibt es Anfragen oder sind sie nicht prüfbar, wird übersprungen. Danach wird nachgeprüft, dass Seerr den Eintrag nicht mehr führt; erst dann verschwindet er aus dem Katalog. Jede Runde steht im Protokoll (`hygiene.seerr-reset`).
+`DELETE /api/v1/media/{seerrId}` (wie „Daten löschen“ in Seerr). Vorher prüft Managarr je Eintrag: reiner Seerr-Eintrag, Status nicht offen oder in Bearbeitung, und `mediaInfo.requests` im Titeldetail ist leer. Gibt es Anfragen oder sind sie nicht prüfbar, wird übersprungen. Danach wird nachgeprüft, dass Seerr den Eintrag nicht mehr führt; erst dann verschwindet er aus dem Katalog. Jede Runde steht im Protokoll (`hygiene.seerr-reset`).
 
 ## Tonspur-Prüfung
 
