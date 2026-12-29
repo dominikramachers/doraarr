@@ -4,6 +4,7 @@ export interface Ev {
   type: string;
   mediaId: number;
   seriesId: number | null;
+  season?: number;
   title: string;
   group: string;
   downloadId: string;
@@ -13,8 +14,8 @@ export interface Ev {
   quality: string;
 }
 
-const FAILED = 'downloadFailed';
-const IMPORTED = ['downloadFolderImported', 'movieFileImported', 'seriesFolderImported'];
+export const FAILED = 'downloadFailed';
+export const IMPORTED = ['downloadFolderImported', 'movieFileImported', 'seriesFolderImported'];
 
 export function byMedia(events: Ev[]): Map<number, Ev[]> {
   const out = new Map<number, Ev[]>();
