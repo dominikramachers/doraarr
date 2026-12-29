@@ -123,11 +123,56 @@ function EpisodeChips({ d }: { d: any }) {
   );
 }
 
-export default function QueuePanel({ q, sab, onRemove, onImport }: { q: any; sab: any; onRemove: ((t: QueueTarget) => void) | null; onImport: ((t: ImportTarget | null) => void) | null }) {
+export default function QueuePanel({
+  q,
+  sab,
+  attempts,
+  order,
+  onTop,
+  onRemove,
+  onImport,
+}: {
+  q: any;
+  sab: any;
+  /** Je Download: der wievielte Versuch */
+  attempts: Record<string, { attempt: number; max: number }>;
+  /** Reihenfolge in SABnzbd */
+  order: string[];
+  onTop: ((downloadId: string) => void) | null;
+  onRemove: ((t: QueueTarget) => void) | null;
+  onImport: ((t: ImportTarget | null) => void) | null;
+}) {
   if (!q) return <div className='card'><h3>Warteschlange</h3><div className='muted small'>Lade …</div></div>;
   const rad = q.radarr;
   const son = q.sonarr;
-  const films: any[] = rad?.items ?? [];
+  const pos = (id: string) => {
+    const n = order.indexOf(id);
+    return n < 0 ? order.length : n;
+  };
+  const films: any[] = [...(rad?.items ?? [])].sort((a, b) => pos(a.downloadId) - pos(b.downloadId));
+  const extra = (id: string) => {
+    const a = attempts[id];
+    return (
+      <>
+        {a ? ` · Versuch ${a.attempt} von ${a.max || '∞'}` : ''}
+        {onTop && order.indexOf(id) > 0 && (
+          <>
+            {' · '}
+            <a
+              href='#'
+              role='button'
+              onClick={(e) => {
+                e.preventDefault();
+                onTop(id);
+              }}
+            >
+              Nach oben
+            </a>
+          </>
+        )}
+      </>
+    );
+  };
   const shows: any[] = son?.series ?? [];
 
   // Downloads, die Radarr/Sonarr kennen, stehen schon dort; hier bleiben nur die, die nur SABnzbd hat
@@ -161,6 +206,7 @@ export default function QueuePanel({ q, sab, onRemove, onImport }: { q: any; sab
             {it.percent} % von {fmtBytes(it.size)}
             {it.timeLeft ? ' · noch ' + it.timeLeft : ''}
             {stateText(it) ? ' · ' + stateText(it) : ''}
+            {extra(it.downloadId)}
           </div>
           <Messages d={it} />
           {onImport && stuck(it) && (
@@ -233,6 +279,7 @@ export default function QueuePanel({ q, sab, onRemove, onImport }: { q: any; sab
                       {' · '}
                       <span className={'p3-state' + (d.problem ? ' bad' : '')}>{stateText(d)}</span>
                       {d.episodes.length > 1 ? ' · Paket mit ' + d.episodes.length + ' Folgen' : ''}
+                      {extra(d.downloadId)}
                     </div>
                     <Messages d={d} />
                     {onImport && stuck(d) && (

@@ -20,6 +20,7 @@ import { startNotifier } from './notify.js';
 import { downloadRoutes } from './routes/downloads.js';
 import { startDownloadWatch } from './downloads.js';
 import { importRoutes } from './routes/imports.js';
+import { libraryRoutes } from './routes/library.js';
 import { startSyncScheduler } from './sync.js';
 import { startUpdateScheduler } from './update.js';
 
@@ -72,6 +73,7 @@ async function main(): Promise<void> {
   await app.register(indexerRoutes);
   await app.register(downloadRoutes);
   await app.register(importRoutes);
+  await app.register(libraryRoutes);
 
   if (existsSync(config.webDir)) {
     await app.register(fastifyStatic, { root: config.webDir });

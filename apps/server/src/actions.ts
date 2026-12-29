@@ -1,5 +1,6 @@
 import { get, run } from './db.js';
 import { api, isReady } from './connectors/index.js';
+import { seriesAddFields } from './limits-util.js';
 
 /** Fehler mit passendem HTTP-Status für die Oberfläche. */
 export class ActionError extends Error {
@@ -395,6 +396,9 @@ export async function addMedia(p: {
   qualityProfileId: number;
   rootFolderPath: string;
   search: boolean;
+  monitor?: string;
+  monitorNewItems?: boolean;
+  seriesType?: string;
 }): Promise<{ id: number; title: string }> {
   const l = LOOKUP[p.kind];
   const wantId = p.kind === 'movie' ? p.tmdbId : p.tvdbId;
@@ -423,7 +427,7 @@ export async function addMedia(p: {
           rootFolderPath: p.rootFolderPath,
           monitored: true,
           seasonFolder: true,
-          addOptions: { monitor: 'all', searchForMissingEpisodes: p.search, searchForCutoffUnmetEpisodes: false },
+          ...seriesAddFields(p),
         };
   const created = (await api(l.app, p.kind === 'movie' ? '/api/v3/movie' : '/api/v3/series', { method: 'POST', body, timeoutMs: 60000 })).data;
   return { id: num(created?.id), title: String(created?.title ?? item.title ?? '') };

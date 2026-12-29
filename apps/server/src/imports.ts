@@ -1,6 +1,6 @@
 import { api, isReady } from './connectors/index.js';
 import { audit } from './audit.js';
-import { getSetting, setSetting } from './db.js';
+import { all, getSetting, setSetting } from './db.js';
 import { blockReason, isStuck, onlyIdMessage, queueMessages } from './imports-util.js';
 import { errMsg } from './util.js';
 
@@ -45,6 +45,8 @@ export interface Preview extends Stuck {
   files: ImportFile[];
   /** Nur Sonarr: alle Folgen der Serie zur Auswahl */
   choices: Choice[];
+  /** Erkannter oder gewählter Film bzw. Serie in Radarr/Sonarr; 0 = nicht erkannt */
+  titleId: number;
 }
 
 interface Group extends Stuck {
@@ -55,7 +57,8 @@ const pad = (n: unknown) => String(Number(n) || 0).padStart(2, '0');
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 async function groups(app: ImportApp): Promise<Group[]> {
-  const extra = app === 'radarr' ? { includeMovie: true } : { includeSeries: true };
+  // Auch Downloads ohne erkannten Film bzw. Serie, sonst lassen sie sich nie zuordnen
+  const extra: Record<string, boolean> = app === 'radarr' ? { includeMovie: true, includeUnknownMovieItems: true } : { includeSeries: true, includeUnknownSeriesItems: true };
   const recs = ((await api(app, '/api/v3/queue', { query: { page: 1, pageSize: 500, ...extra }, timeoutMs: 30000 })).data?.records ?? []) as any[];
   const by = new Map<string, any[]>();
   for (const r of recs) {
@@ -100,12 +103,22 @@ export async function stuckSummary(): Promise<{ downloads: number; records: numb
   return { downloads: list.length, records: list.reduce((a, s) => a + s.records, 0) };
 }
 
-async function load(app: ImportApp, downloadId: string): Promise<{ view: Preview; raw: Map<string, any>; seriesId: number }> {
+/** Filme bzw. Serien zur Auswahl, wenn die Zuordnung nicht stimmt (aus dem Katalog). */
+export function importTargets(app: ImportApp): Array<{ id: number; label: string }> {
+  const col = app === 'radarr' ? 'radarr_id' : 'sonarr_id';
+  return all<{ id: number; title: string; year: number | null }>(`SELECT ${col} AS id, title, year FROM media WHERE ${col} IS NOT NULL ORDER BY title COLLATE NOCASE`).map((m) => ({
+    id: m.id,
+    label: m.year ? `${m.title} (${m.year})` : m.title,
+  }));
+}
+
+async function load(app: ImportApp, downloadId: string, chosen = 0): Promise<{ view: Preview; raw: Map<string, any>; seriesId: number }> {
   const g = (await groups(app)).find((x) => x.downloadId === downloadId);
   if (!g) throw new Error('Dieser Download wartet nicht mehr auf einen Import');
   const found = ((await api(app, '/api/v3/manualimport', { query: { downloadId, filterExistingFiles: false }, timeoutMs: 90000 })).data ?? []) as any[];
   const first = g.raw[0];
-  const seriesId = app === 'sonarr' ? Number(first.seriesId ?? found[0]?.series?.id) || 0 : 0;
+  const seriesId = app === 'sonarr' ? chosen || Number(first.seriesId ?? found[0]?.series?.id) || 0 : 0;
+  let titleId = seriesId;
 
   let choices: Choice[] = [];
   if (seriesId) {
@@ -141,9 +154,10 @@ async function load(app: ImportApp, downloadId: string): Promise<{ view: Preview
       targets = hits.map((c) => c.label);
       existing = hits.some((c) => c.existing);
     } else {
-      const id = Number(f.movie?.id ?? first.movieId) || 0;
+      const id = chosen || Number(f.movie?.id ?? first.movieId) || 0;
       if (id) {
         const m = await movie(id);
+        titleId = id;
         targetIds = [id];
         targets = [m.label];
         existing = m.existing;
@@ -162,11 +176,11 @@ async function load(app: ImportApp, downloadId: string): Promise<{ view: Preview
       rejections: ((f.rejections ?? []) as any[]).map((x) => String(x?.reason ?? x)),
     });
   }
-  return { view: { ...strip(g), files, choices }, raw, seriesId };
+  return { view: { ...strip(g), files, choices, titleId }, raw, seriesId };
 }
 
-export async function preview(app: ImportApp, downloadId: string): Promise<Preview> {
-  return (await load(app, downloadId)).view;
+export async function preview(app: ImportApp, downloadId: string, chosen = 0): Promise<Preview> {
+  return (await load(app, downloadId, chosen)).view;
 }
 
 async function waitFor(app: ImportApp, id: number): Promise<'completed' | 'failed' | 'running'> {
@@ -193,12 +207,12 @@ export interface Selection {
 
 const busy = new Set<string>();
 
-export async function importFiles(app: ImportApp, downloadId: string, selection: Selection[], actor: string | undefined, action = 'import.manual'): Promise<{ done: boolean; message: string }> {
+export async function importFiles(app: ImportApp, downloadId: string, selection: Selection[], actor: string | undefined, action = 'import.manual', chosen = 0): Promise<{ done: boolean; message: string }> {
   const key = `${app}:${downloadId}`;
   if (busy.has(key)) throw new Error('Für diesen Download läuft schon ein Import');
   busy.add(key);
   try {
-    const { view, raw, seriesId } = await load(app, downloadId);
+    const { view, raw, seriesId } = await load(app, downloadId, chosen);
     if (selection.length === 0) throw new Error('Keine Datei gewählt');
     const used = new Set<number>();
     const hadFile = new Set<number>();

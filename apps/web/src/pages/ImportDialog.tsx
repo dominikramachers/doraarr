@@ -10,12 +10,60 @@ export interface ImportTarget {
 
 const NAME = { radarr: 'Radarr', sonarr: 'Sonarr' } as const;
 const keyOf = (d: any, f: any) => `${d.app}:${d.downloadId}:${f.path}`;
+const filesPath = (i: any, titleId?: number) => `/downloads/imports/files?app=${i.app}&downloadId=${encodeURIComponent(i.downloadId)}` + (titleId ? `&titleId=${titleId}` : '');
+const preselect = (d: any): Record<string, boolean> => Object.fromEntries(d.files.map((f: any) => [keyOf(d, f), f.targetIds.length > 0 && !f.existing && f.rejections.length === 0]));
+
+/** Film bzw. Serie selbst wählen, wenn die Erkennung nicht stimmt. */
+function TitlePicker({ d, onPick }: { d: any; onPick: (id: number) => void }) {
+  const [open, setOpen] = useState(!d.titleId && d.titleId !== undefined);
+  const [list, setList] = useState<Array<{ id: number; label: string }> | null>(null);
+  const [q, setQ] = useState('');
+  useEffect(() => {
+    if (!open || list) return;
+    api<{ items: Array<{ id: number; label: string }> }>('/downloads/imports/targets?app=' + d.app)
+      .then((r) => setList(r.items))
+      .catch(() => setList([]));
+  }, [open, list, d.app]);
+  const what = d.app === 'radarr' ? 'Film' : 'Serie';
+  if (!open) {
+    return (
+      <div className='small'>
+        <a
+          href='#'
+          role='button'
+          onClick={(e) => {
+            e.preventDefault();
+            setOpen(true);
+          }}
+        >
+          {what} stimmt nicht?
+        </a>
+      </div>
+    );
+  }
+  const shown = (list ?? []).filter((t) => t.id === d.titleId || t.label.toLowerCase().includes(q.toLowerCase()));
+  return (
+    <div className='imp-title'>
+      <input placeholder={what + ' suchen …'} value={q} onChange={(e) => setQ(e.target.value)} />
+      <select aria-label={what} value={d.titleId || ''} onChange={(e) => e.target.value && onPick(Number(e.target.value))}>
+        <option value=''>{list ? `${what} wählen … (${shown.length})` : 'Lade …'}</option>
+        {shown.slice(0, 300).map((t) => (
+          <option key={t.id} value={t.id}>
+            {t.label}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}
 
 /** Hängende Downloads mit allen Dateien: auswählen und von Radarr/Sonarr importieren lassen. */
 export default function ImportDialog({ only, onClose }: { only?: ImportTarget; onClose: () => void }) {
   const [list, setList] = useState<any[] | null>(null);
   const [sel, setSel] = useState<Record<string, boolean>>({});
   const [eps, setEps] = useState<Record<string, number>>({});
+  /** Von Hand gewählter Film bzw. Serie je Download */
+  const [titles, setTitles] = useState<Record<string, number>>({});
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -23,18 +71,28 @@ export default function ImportDialog({ only, onClose }: { only?: ImportTarget; o
     try {
       const r = await api<{ items: any[] }>('/downloads/imports');
       const items = r.items.filter((i) => !only || (i.app === only.app && i.downloadId === only.downloadId));
-      const full = await Promise.all(
-        items.map((i) => api<any>(`/downloads/imports/files?app=${i.app}&downloadId=${encodeURIComponent(i.downloadId)}`).catch((e: Error) => ({ ...i, files: [], choices: [], error: e.message }))),
-      );
-      const pre: Record<string, boolean> = {};
-      for (const d of full) for (const f of d.files) pre[keyOf(d, f)] = f.targetIds.length > 0 && !f.existing && f.rejections.length === 0;
-      setSel(pre);
+      const full = await Promise.all(items.map((i) => api<any>(filesPath(i)).catch((e: Error) => ({ ...i, files: [], choices: [], error: e.message }))));
+      setSel(Object.assign({}, ...full.map(preselect)));
+      setTitles({});
       setList(full);
     } catch (e) {
       setErr((e as Error).message);
     }
   }, [only?.app, only?.downloadId]);
   useEffect(() => void load(), [load]);
+
+  const pickTitle = async (d: any, id: number) => {
+    setErr('');
+    try {
+      const next = await api<any>(filesPath(d, id));
+      setTitles((t) => ({ ...t, [d.app + d.downloadId]: id }));
+      setEps({});
+      setSel((s) => ({ ...s, ...preselect(next) }));
+      setList((l) => (l ?? []).map((x) => (x.app === d.app && x.downloadId === d.downloadId ? next : x)));
+    } catch (e) {
+      setErr((e as Error).message);
+    }
+  };
 
   const idsOf = (d: any, f: any): number[] => {
     const chosen = eps[keyOf(d, f)];
@@ -53,7 +111,7 @@ export default function ImportDialog({ only, onClose }: { only?: ImportTarget; o
       const files = chosen.filter((x) => x.d === d).map((x) => ({ path: x.f.path, episodeIds: d.app === 'sonarr' ? x.ids : undefined }));
       if (files.length === 0) continue;
       try {
-        const r = await api<{ done: boolean; message: string }>('/downloads/imports', { method: 'POST', body: { app: d.app, downloadId: d.downloadId, files } });
+        const r = await api<{ done: boolean; message: string }>('/downloads/imports', { method: 'POST', body: { app: d.app, downloadId: d.downloadId, files, titleId: titles[d.app + d.downloadId] } });
         toast(r.message);
       } catch (e) {
         failed = true;
@@ -102,6 +160,7 @@ export default function ImportDialog({ only, onClose }: { only?: ImportTarget; o
             {d.idOnly ? `${NAME[d.app as 'radarr' | 'sonarr']} hat das Release nur über die ID zugeordnet und importiert es deshalb nicht selbst.` : d.messages.join(' · ')}
           </div>
           {d.error && <div className='imp-note bad'>{d.error}</div>}
+          {!d.error && <TitlePicker d={d} onPick={(id) => void pickTitle(d, id)} />}
           {d.files.map((f: any) => {
             const key = keyOf(d, f);
             const ids = idsOf(d, f);

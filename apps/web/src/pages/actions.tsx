@@ -3,6 +3,7 @@ import { api } from '../api';
 import { fmtBytes, fmtDate } from '../util';
 import { Icon } from '../ui';
 import './actions.css';
+import TitleTools, { ReplaceDialog } from './TitleTools';
 
 /** Bausteine für Aktionen: Meldungen, Popups, Löschen, interaktive Suche, Hinzufügen, Aus-den-Downloads-nehmen. */
 
@@ -542,6 +543,9 @@ export function AddDialog({ onClose, onAdded }: { onClose: () => void; onAdded: 
   const [profile, setProfile] = useState(0);
   const [root, setRoot] = useState('');
   const [search, setSearch] = useState(true);
+  const [monitor, setMonitorMode] = useState('all');
+  const [newSeasons, setNewSeasons] = useState(true);
+  const [seriesType, setSeriesType] = useState('standard');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const [added, setAdded] = useState<Set<string>>(new Set());
@@ -582,7 +586,7 @@ export function AddDialog({ onClose, onAdded }: { onClose: () => void; onAdded: 
     try {
       await api('/add', {
         method: 'POST',
-        body: { kind: pick.kind, tmdbId: pick.tmdbId ?? undefined, tvdbId: pick.tvdbId ?? undefined, qualityProfileId: profile, rootFolderPath: root, search },
+        body: { kind: pick.kind, tmdbId: pick.tmdbId ?? undefined, tvdbId: pick.tvdbId ?? undefined, qualityProfileId: profile, rootFolderPath: root, search, ...(pick.kind === 'series' ? { monitor, monitorNewItems: newSeasons, seriesType } : {}) },
       });
       toast(`„${pick.title}“ hinzugefügt` + (search ? ', die Suche läuft' : ''));
       setAdded((s) => new Set(s).add(idOf(pick)));
@@ -663,6 +667,26 @@ export function AddDialog({ onClose, onAdded }: { onClose: () => void; onAdded: 
                 </option>
               ))}
             </select>
+            {pick.kind === 'series' && (
+              <>
+                <select aria-label='Staffeln' value={monitor} onChange={(e) => setMonitorMode(e.target.value)}>
+                  <option value='all'>Alle Staffeln</option>
+                  <option value='firstSeason'>Nur erste Staffel</option>
+                  <option value='lastSeason'>Nur neueste Staffel</option>
+                  <option value='future'>Nur kommende Folgen</option>
+                  <option value='none'>Nichts überwachen</option>
+                </select>
+                <select aria-label='Serientyp' value={seriesType} onChange={(e) => setSeriesType(e.target.value)}>
+                  <option value='standard'>Standard</option>
+                  <option value='anime'>Anime</option>
+                  <option value='daily'>Täglich</option>
+                </select>
+                <label className='ax-chk inline'>
+                  <input type='checkbox' checked={newSeasons} onChange={(e) => setNewSeasons(e.target.checked)} />
+                  <span>Neue Staffeln überwachen</span>
+                </label>
+              </>
+            )}
             <label className='ax-chk inline'>
               <input type='checkbox' checked={search} onChange={(e) => setSearch(e.target.checked)} />
               <span>Sofort suchen</span>
@@ -755,6 +779,7 @@ export function ArrPanel({ d, role, onDelete, onChanged }: { d: any; role: strin
   const [busy, setBusy] = useState(false);
   const [rel, setRel] = useState<{ label: string; seasonNumber?: number; episodeId?: number } | null>(null);
   const [rm, setRm] = useState<{ ids: number[]; label: string } | null>(null);
+  const [repl, setRepl] = useState<{ label: string; episodeId: number } | null>(null);
   const base = '/media/' + d.id;
 
   const load = useCallback(async () => {
@@ -898,6 +923,11 @@ export function ArrPanel({ d, role, onDelete, onChanged }: { d: any; role: strin
                         </button>
                       </>
                     )}
+                    {role === 'admin' && e.hasFile && (
+                      <button className='iconbtn' title='Datei ersetzen' aria-label='Datei ersetzen' onClick={() => setRepl({ label: d.title + ' · S' + String(z.number).padStart(2, '0') + 'E' + String(e.number).padStart(2, '0'), episodeId: e.id })}>
+                        <Icon name='refresh' size={15} />
+                      </button>
+                    )}
                     <Switch on={e.monitored} disabled={!write || busy} label='Folge überwachen' onChange={(v) => void monitor(v, { episodeIds: [e.id] }, 'Folge ' + e.number)} />
                   </div>
                 ))}
@@ -905,6 +935,20 @@ export function ArrPanel({ d, role, onDelete, onChanged }: { d: any; role: strin
             </details>
           ))}
         </div>
+      )}
+
+      {a && (
+        <TitleTools
+          mediaId={d.id}
+          title={d.title}
+          role={role}
+          app={a.app}
+          hasFile={!!a.hasFile}
+          onChanged={() => {
+            void load();
+            onChanged();
+          }}
+        />
       )}
 
       {role === 'admin' && (
@@ -926,6 +970,7 @@ export function ArrPanel({ d, role, onDelete, onChanged }: { d: any; role: strin
           onGrabbed={() => void load()}
         />
       )}
+      {repl && <ReplaceDialog mediaId={d.id} label={repl.label} episodeId={repl.episodeId} onClose={() => setRepl(null)} onDone={() => void load()} />}
       {rm && (
         <QueueRemoveDialog
           app={a?.app === 'sonarr' ? 'sonarr' : 'radarr'}

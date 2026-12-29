@@ -5,17 +5,18 @@ import { Avatar, Icon, PageHero, SERVICES, SERVICE_IDS, ServiceIcon, brandStyle,
 import Account, { JellyfinAddress } from './Account';
 import Anmeldung from './SettingsAuth';
 import Audit from './Audit';
+import SettingsDownloads from './SettingsDownloads';
 import Notifications from './Notifications';
 import { MfaPolicy } from './Mfa';
 import { Seg } from './ssoui';
-import { Switch, toast } from './actions';
 import './settings.css';
 
-type Tab = 'konto' | 'konnektoren' | 'anmeldung' | 'benutzer' | 'tokens' | 'benachrichtigungen' | 'system' | 'protokoll';
+type Tab = 'konto' | 'konnektoren' | 'downloads' | 'anmeldung' | 'benutzer' | 'tokens' | 'benachrichtigungen' | 'system' | 'protokoll';
 
 const TAB_INFO: Record<Tab, { label: string; d: string; icon: IconName; lead: string }> = {
   konto: { label: 'Konto', d: 'Passwort und Profil', icon: 'user', lead: 'Dein Zugang zu Managarr. Hier siehst du, wie du angemeldet bist, und änderst dein Passwort, soweit es in Managarr liegt.' },
   konnektoren: { label: 'Konnektoren', d: 'Dienste verbinden', icon: 'plug', lead: 'Die Dienste, mit denen Managarr spricht. Adresse und API-Schlüssel eintragen, speichern und testen.' },
+  downloads: { label: 'Downloads', d: 'Versuche und Tempo', icon: 'download', lead: 'Wie oft Managarr nach einem Fehlschlag neu sucht, wie schnell SABnzbd lädt und was automatisch passiert.' },
   anmeldung: { label: 'Anmeldung', d: 'Jellyfin und Microsoft', icon: 'logout', lead: 'Wie sich Leute bei Managarr anmelden. Jellyfin und Microsoft richtest du hier Schritt für Schritt ein, testest sie und schaltest sie erst dann ein.' },
   benutzer: { label: 'Benutzer', d: 'Zugang und Rollen', icon: 'users', lead: 'Wer sich anmelden darf und was er dabei sehen und tun kann.' },
   tokens: { label: 'API-Tokens', d: 'Zabbix und Skripte', icon: 'key', lead: 'Zugänge für Maschinen, zum Beispiel für die Überwachung in Zabbix.' },
@@ -39,7 +40,7 @@ function initialTab(admin: boolean): Tab {
 export default function Settings({ me }: { me: Me }) {
   const admin = me.role === 'admin';
   const [tab, setTab] = useState<Tab>(() => initialTab(admin));
-  const order: Tab[] = admin ? ['konto', 'konnektoren', 'anmeldung', 'benutzer', 'tokens', 'benachrichtigungen', 'system', 'protokoll'] : ['konto'];
+  const order: Tab[] = admin ? ['konto', 'konnektoren', 'downloads', 'anmeldung', 'benutzer', 'tokens', 'benachrichtigungen', 'system', 'protokoll'] : ['konto'];
   const info = TAB_INFO[tab];
 
   return (
@@ -75,6 +76,7 @@ export default function Settings({ me }: { me: Me }) {
         <div className='setbody'>
           {tab === 'konto' && <Account me={me} />}
           {admin && tab === 'konnektoren' && <Connectors />}
+          {admin && tab === 'downloads' && <SettingsDownloads />}
           {admin && tab === 'anmeldung' && (
             <div className='stack'>
               <Anmeldung goto={(t) => setTab(t as Tab)} />
@@ -436,36 +438,6 @@ const UPDATE_MODES: Array<[string, string, string]> = [
   ['auto', 'Automatisch', 'Nachts zwischen 3 und 5 Uhr.'],
 ];
 
-function AutoImport() {
-  const [on, setOn] = useState<boolean | null>(null);
-  useEffect(() => {
-    api<{ auto: boolean }>('/downloads/imports')
-      .then((r) => setOn(r.auto))
-      .catch(() => {});
-  }, []);
-  return (
-    <div className='card'>
-      <h3>Automatischer Import</h3>
-      <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
-        <Switch
-          on={on === true}
-          disabled={on === null}
-          label='Automatisch importieren'
-          onChange={(v) =>
-            api<{ auto: boolean }>('/downloads/imports/auto', { method: 'PUT', body: { auto: v } })
-              .then((r) => setOn(r.auto))
-              .catch((e: Error) => toast(e.message, true))
-          }
-        />
-        <div className='small'>
-          Importiert Downloads selbst, die Sonarr oder Radarr nur deshalb liegen lassen, weil das Release über die ID zugeordnet wurde. Nur wenn Folge bzw. Film zum Download passen, nichts abgelehnt wird und noch keine Datei
-          vorhanden ist. Jeder Import steht im Protokoll.
-        </div>
-      </div>
-    </div>
-  );
-}
-
 function System() {
   const [info, setInfo] = useState<any>(null);
   const [upd, setUpd] = useState<any>(null);
@@ -588,8 +560,6 @@ function System() {
         )}
         {updater?.log?.length > 0 && <pre style={{ marginTop: 12 }}>{updater.log.join('\n')}</pre>}
       </div>
-
-      <AutoImport />
 
       <div className='card'>
         <h3>Katalogabgleich</h3>

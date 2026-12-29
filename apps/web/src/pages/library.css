@@ -1,0 +1,25 @@
+/* Fehlend, Sperrliste, Titelwerkzeuge und Download-Einstellungen */
+.lib-row { display: flex; gap: 12px; align-items: flex-start; padding: 9px 0; border-top: 1px solid var(--line); }
+.lib-row:first-of-type { border-top: 0; }
+.lib-row > .tx { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.lib-row > input { margin-top: 4px; flex: none; }
+.lib-row > button { flex: none; padding: 6px 12px; font-size: 12.5px; }
+.lib-bar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+.lib-bar .spacer { flex: 1; }
+.lib-grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); margin-bottom: 14px; }
+.lib-grid label.f input, .lib-grid label.f select { width: 100%; min-width: 0; }
+.lib-switch { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 12px; }
+.lib-tools details { border-top: 1px solid var(--line); padding: 8px 0; }
+.lib-tools summary { cursor: pointer; font-weight: 600; }
+.lib-tools details > div { margin-top: 10px; }
+.lib-tools select { max-width: 100%; }
+.lib-path { overflow-wrap: anywhere; font: 12px var(--mono); }
+
+/* Folgenzeilen im Katalog: lange Titel kürzen statt das Fenster zu verbreitern */
+.ax-eps { grid-template-columns: minmax(0, 1fr); }
+.ax-eps .ax-ep { min-width: 0; }
+@media (max-width: 520px) {
+  .ax-eps .ax-ep { gap: 5px; }
+  .ax-eps .ax-ep .dt { display: none; }
+  .ax-eps .ax-ep .st { width: auto; }
+}
