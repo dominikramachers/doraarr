@@ -75,7 +75,7 @@ function buildTodos(s: any, d: any, l: any, upd: any, admin: boolean, write: boo
     });
   }
   const stopped = s.alerts?.stopped?.length ?? 0;
-  if (stopped > 0) t.push({ level: 'warn', text: <>{stopped} Download(s) nach 3 Versuchen aufgegeben. {toDownloads}</> });
+  if (stopped > 0) t.push({ level: 'warn', text: <>{stopped} Download(s) nach zu vielen Fehlversuchen aufgegeben. {toDownloads}</> });
   if (upd?.available)
     t.push({
       level: 'info',
