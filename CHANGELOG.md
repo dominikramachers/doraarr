@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.0.23
+
 - **Versuchsgrenze einstellbar** (Einstellungen → Downloads): 10 je Film und je Folge statt fest 3, Staffelpakete 3 Mal und danach Einzelfolgen, höchstens 100 Wiederholungen je Tag, aufgegebene Titel nach 14 Tagen erneut. Abweichungen je Film oder Serie im Katalog.
 - **Fehler behoben**: Die Versuche wurden nur aus den letzten 1000 Zeilen der Historie gezählt.
 - **SABnzbd**: Verbindungen, Tempolimit (auch zeitgesteuert), Prüfung vor dem Laden und Mindestplatz; auf der Downloads-Seite Pause, Tempo, „Nach oben“ und „Versuch x von y“.
