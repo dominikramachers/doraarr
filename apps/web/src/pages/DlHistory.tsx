@@ -30,7 +30,10 @@ export default function DlHistory({ write }: { write: boolean }) {
       {stopped.length > 0 && (
         <div className='card'>
           <h3>Fehlgeschlagene Downloads</h3>
-          <div className='muted small'>Nach {h.data.max} Versuchen aufgegeben und nicht mehr überwacht.</div>
+          <div className='muted small'>
+            Nach zu vielen Fehlversuchen aufgegeben und nicht mehr überwacht.
+            {h.data.retryAfterDays ? ` Nach ${h.data.retryAfterDays} Tagen wird es von selbst noch einmal versucht.` : ''}
+          </div>
           {stopped.map((c) => (
             <div className='dl small' key={c.id}>
               <div className='t'>

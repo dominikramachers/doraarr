@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- **Versuchsgrenze einstellbar** (Einstellungen → Downloads): 10 je Film und je Folge statt fest 3, Staffelpakete 3 Mal und danach Einzelfolgen, höchstens 100 Wiederholungen je Tag, aufgegebene Titel nach 14 Tagen erneut. Abweichungen je Film oder Serie im Katalog.
+- **Fehler behoben**: Die Versuche wurden nur aus den letzten 1000 Zeilen der Historie gezählt.
+- **SABnzbd**: Verbindungen, Tempolimit (auch zeitgesteuert), Prüfung vor dem Laden und Mindestplatz; auf der Downloads-Seite Pause, Tempo, „Nach oben“ und „Versuch x von y“.
+- **Fehlend** und **Sperrliste** als neue Bereiche unter Downloads, auf Wunsch nächtliche Suche nach Fehlendem.
+- **Je Titel**: Verlauf, Datei ersetzen, neu einlesen, umbenennen, Qualitätsprofil, Ordner, Serientyp und neue Staffeln.
+- **Hinzufügen**: Staffelauswahl, neue Staffeln überwachen, Serientyp Anime.
+- **Import**: Film bzw. Serie selbst wählen, auch wenn gar nichts erkannt wurde.
+- Der Schalter „Automatischer Import“ liegt jetzt unter Einstellungen → Downloads.
+
 ## 0.0.22
 
 - **Abhängigkeiten aktualisiert**, unter anderem `@fastify/static` 11, Vite 8 und TypeScript 7. Keine neuen Funktionen.

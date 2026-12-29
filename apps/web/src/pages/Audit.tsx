@@ -75,6 +75,17 @@ const LABELS: Record<string, string> = {
   'mfa.aus': 'MFA abgeschaltet',
   'mfa.zuruecksetzen': 'MFA zurückgesetzt',
   'mfa.pflicht': 'MFA-Pflicht für Admins geändert',
+  'download.einstellung': 'Download-Einstellungen geändert',
+  'download.control': 'Warteschlange gesteuert',
+  'sab.einstellung': 'SABnzbd eingestellt',
+  'missing.search': 'Fehlende gesucht',
+  'missing.nightly': 'Fehlende nachts gesucht',
+  'blocklist.remove': 'Release freigegeben',
+  'title.replace': 'Datei ersetzt',
+  'title.rescan': 'Titel neu eingelesen',
+  'title.rename': 'Dateien umbenannt',
+  'title.settings': 'Profil oder Ordner geändert',
+  'title.limit': 'Versuchsgrenze je Titel geändert',
 };
 
 const RESULT_LABEL: Record<string, string> = { ok: 'OK', fehler: 'Fehler', 'nicht freigegeben': 'Nicht freigegeben' };

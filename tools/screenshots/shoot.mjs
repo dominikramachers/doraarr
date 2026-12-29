@@ -96,6 +96,8 @@ const api = {
   '/dashboard': dashboard,
   '/dashboard/live': { requests: { total: requests.length, items: requests }, radarr: { total: 1, errors: 0 }, sonarr: { series: [{}], errors: 0 }, sabnzbd: { paused: false, speedKBs: 18400, history: [] }, indexersBlocked: [] },
   '/system/update': { available: false },
+  '/downloads/controls': { paused: false, speedMbs: 0, order: [] },
+  '/downloads/attempts': {},
   '/genres': GENRES.map((genre, i) => ({ genre, count: 12 - i })),
   '/media': { items, total: items.length, pageSize: 60 },
   '/requests': { total: requests.length, page: 1, pageSize: 20, counts: { total: 41, pending: 3, approved: 2, processing: 1, completed: 34, declined: 1 }, items: requests },
@@ -136,7 +138,7 @@ const importData = {
   '/downloads/imports': { auto: false, items: [stuckItem] },
   '/downloads/imports/files': { ...stuckItem, files: [epFile(4, [4]), epFile(5, [])], choices: [1, 2, 3, 4, 5, 6].map((n) => ({ id: n, label: `S01E0${n} · Signal ${n}`, existing: n < 3 })) },
   '/queue': { radarr: { total: 0, problems: 0, items: [] }, sonarr: { total: 0, problems: 0, series: [] } },
-  '/downloads/history': { max: 3, recent: [], stopped: [] },
+  '/downloads/history': { retryAfterDays: 14, recent: [], stopped: [] },
 };
 
 async function checkImport(width, height) {
@@ -242,6 +244,81 @@ async function measure(hash) {
 for (const h of ['dashboard', 'katalog', 'anfragen', 'views', 'kalender', 'hygiene', 'hygiene?tab=aufraeumen&t=never']) await measure(h);
 await checkImport(390, 844);
 await checkImport(1440, 900);
+const LONG = 'Kupferherz.2026.GERMAN.DL.1080p.WEB.h264-DEMOGRUPPE.mit.einem.sehr.langen.Namen';
+const newData = {
+  '/downloads/settings': { settings: { maxMovie: 10, maxEpisode: 10, maxPack: 3, dailyRetries: 100, retryAfterDays: 14, nightly: false, nightlyCount: 20, speed: 0, plan: { on: true, from: '18:00', to: '23:00', mbs: 5 } }, sab: { preCheck: false, freeGb: 10, servers: [{ name: 'demo', label: 'news.example.com', connections: 20, enabled: true }] }, sabError: '' },
+  '/downloads/imports': { auto: false, items: [] },
+  '/downloads/history': { retryAfterDays: 14, recent: [], stopped: [] },
+  '/queue': { radarr: { total: 0, problems: 0, items: [] }, sonarr: { total: 0, problems: 0, series: [] } },
+  '/missing': { total: 60, page: 1, pageSize: 50, items: NAMES.slice(0, 5).map((title, i) => ({ id: i + 1, title, sub: 'S01E0' + (i + 1), date: day(-i - 1) })) },
+  '/blocklist': { total: 1, items: [{ id: 1, title: 'Kupferherz', release: LONG, date: day(-1), indexer: 'Demo', message: 'Unvollständig' }] },
+  '/media/4': { ...items[3], overview: 'Erfunden.', runtimeMin: 45, ids: {}, plays: [], path: '/data/tv/Demo', monitored: true },
+  '/media/4/arr': { app: 'sonarr', monitored: true, status: '', queue: [], seasons: [{ number: 1, monitored: true, have: 1, total: 1, episodes: [{ id: 1, number: 1, title: 'Ein recht langer Folgentitel zum Umbrechen', airDate: '2026-01-01', monitored: true, hasFile: true, size: 2 * GB, quality: 'WEBDL-1080p', queued: false }] }] },
+  '/media/4/limit': { max: null, fallback: 10 },
+  '/media/4/history': { total: 1, items: [{ date: day(-1), type: 'downloadFailed', label: 'Fehlgeschlagen', episode: 'S01E01', release: LONG, quality: 'WEBDL-1080p', indexer: 'Demo', message: 'Unvollständig' }] },
+  '/media/4/settings': { app: 'sonarr', profileId: 1, root: '/data/tv', path: '/data/tv/Demo', seriesType: 'standard', monitorNewItems: true, profiles: [{ id: 1, name: 'HD-1080p' }], roots: ['/data/tv', '/data/anime'] },
+  '/media/4/rename': { items: [{ fileId: 1, from: 'Season 01/' + LONG + '.mkv', to: 'Season 01/Kupferherz - S01E01.mkv' }] },
+};
+
+async function checkNew(width, height) {
+  const context = await browser.newContext({ viewport: { width, height }, isMobile: width < 500, hasTouch: width < 500, locale: 'de-DE', timezoneId: 'Europe/Berlin', reducedMotion: 'reduce' });
+  const page = await context.newPage();
+  await page.clock.setFixedTime(NOW);
+  let step = 'Start';
+  page.on('pageerror', (e) => problems.push(`neu ${width} ${step}: ${e.message}`));
+  await page.route('**/api/v1/**', (route) => {
+    const path = new URL(route.request().url()).pathname.replace('/api/v1', '');
+    if (newData[path]) return route.fulfill({ json: newData[path] });
+    return handle(route);
+  });
+  await page.route('**/healthz', (r) => r.fulfill({ json: { version } }));
+  const fits = async (root) => {
+    const wide = await page.evaluate((sel) => {
+      const clipped = (el) => {
+        for (let p = el.parentElement; p && !p.matches(sel) && p !== document.body; p = p.parentElement) if (getComputedStyle(p).overflowX !== 'visible') return true;
+        return false;
+      };
+      return [...document.querySelectorAll(sel + ' *')].filter((e) => e.getBoundingClientRect().width > 0 && e.getBoundingClientRect().right > window.innerWidth + 1 && !clipped(e)).map((e) => `${e.tagName}.${e.getAttribute('class')}`).slice(0, 3);
+    }, root);
+    if (wide.length) problems.push(`neu ${width} ${step}: zu breit ${wide.join(' ')}`);
+  };
+  const errors = async () => {
+    for (const t of await page.locator('main .err').allInnerTexts()) if (t.length > 1) problems.push(`neu ${width} ${step}: ${t}`);
+  };
+  try {
+    step = 'Einstellungen';
+    await page.goto(`${BASE}/#/einstellungen?tab=downloads`, { waitUntil: 'networkidle' });
+    await page.getByText('Versuche je Film').waitFor({ timeout: 5000 });
+    await page.getByText('Verbindungen · news.example.com').waitFor({ timeout: 5000 });
+    await fits('main');
+    await errors();
+    step = 'Fehlend';
+    await page.goto(`${BASE}/#/downloads?tab=fehlend`, { waitUntil: 'networkidle' });
+    await page.locator('.lib-row').first().waitFor({ timeout: 5000 });
+    await fits('main');
+    await errors();
+    step = 'Sperrliste';
+    await page.getByRole('button', { name: 'Sperrliste' }).click();
+    await page.getByRole('button', { name: 'Freigeben' }).waitFor({ timeout: 5000 });
+    await fits('main');
+    step = 'Titel';
+    await page.goto(`${BASE}/#/katalog`, { waitUntil: 'networkidle' });
+    await page.locator('.poster').nth(3).click();
+    await page.locator('.lib-tools').waitFor({ timeout: 5000 });
+    for (const s of ['Verlauf', 'Profil und Ordner', 'Dateien umbenennen']) await page.locator('.lib-tools summary', { hasText: s }).click();
+    await page.getByText('1 umbenennen').waitFor({ timeout: 5000 });
+    await page.locator('.ax-sea > summary').first().click();
+    await fits('.drawer');
+    step = 'Ersetzen';
+    await page.getByRole('button', { name: 'Datei ersetzen' }).first().click();
+    await page.getByRole('button', { name: 'Löschen und neu suchen' }).waitFor({ timeout: 5000 });
+  } catch (e) {
+    problems.push(`neu ${width} ${step}: ${e.message.split('\n')[0]}`);
+  }
+  await context.close();
+}
+await checkNew(390, 844);
+await checkNew(1440, 900);
 await browser.close();
 
 if (problems.length) {

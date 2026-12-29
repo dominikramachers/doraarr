@@ -137,6 +137,11 @@ CREATE TABLE dl_cases (
   reset_at TEXT NOT NULL DEFAULT ''
 );
 `,
+  // Abweichende Versuchsgrenze je Titel und Merker der nächtlichen Suche
+  `
+CREATE TABLE dl_limits (app TEXT NOT NULL, media_id INTEGER NOT NULL, max INTEGER NOT NULL, PRIMARY KEY (app, media_id));
+CREATE TABLE dl_searched (app TEXT NOT NULL, media_id INTEGER NOT NULL, at TEXT NOT NULL, PRIMARY KEY (app, media_id));
+`,
 ];
 
 export function migrate(): void {

@@ -183,6 +183,9 @@ export async function actionRoutes(app: FastifyInstance): Promise<void> {
       qualityProfileId: profile,
       rootFolderPath: b.rootFolderPath,
       search: b.search === true,
+      ...(typeof b.monitor === 'string' ? { monitor: b.monitor } : {}),
+      ...(typeof b.monitorNewItems === 'boolean' ? { monitorNewItems: b.monitorNewItems } : {}),
+      ...(typeof b.seriesType === 'string' ? { seriesType: b.seriesType } : {}),
     };
     const r = await logged(req, 'media.add', `${kind}: ${p.tmdbId ?? p.tvdbId}`, { search: p.search }, () => addMedia(p));
     void runSync(); // neuer Titel soll im Katalog erscheinen
