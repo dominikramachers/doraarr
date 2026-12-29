@@ -14,3 +14,12 @@
 .lib-tools details > div { margin-top: 10px; }
 .lib-tools select { max-width: 100%; }
 .lib-path { overflow-wrap: anywhere; font: 12px var(--mono); }
+
+/* Folgenzeilen im Katalog: lange Titel kürzen statt das Fenster zu verbreitern */
+.ax-eps { grid-template-columns: minmax(0, 1fr); }
+.ax-eps .ax-ep { min-width: 0; }
+@media (max-width: 520px) {
+  .ax-eps .ax-ep { gap: 5px; }
+  .ax-eps .ax-ep .dt { display: none; }
+  .ax-eps .ax-ep .st { width: auto; }
+}
