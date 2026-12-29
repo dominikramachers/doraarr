@@ -42,7 +42,7 @@ Fehler kommen als `{ "error": "Text" }`, u. a. mit `400` (Angaben), `401` (nicht
 | `problems` | `warnings`, `errors` |
 | `alerts.requests[]` | `id`, `title`, `by` (offene Anfragen) |
 | `alerts.downloads[]` | `id`, `app`, `title`, `message` (Fehler in der Warteschlange) |
-| `alerts.stopped[]` | `id`, `app`, `title`, `state`, `attempts`, `message` (nach 3 Versuchen aufgegeben) |
+| `alerts.stopped[]` | `id`, `app`, `title`, `state`, `attempts`, `message` (nach Erreichen der Versuchsgrenze aufgegeben) |
 | `alerts.cleanup[]` | `id`, `name`, `newHits`, `total`, `bytes` (wöchentliche Regeln) |
 
 `issues` und `hygiene` sind `null`, solange der Katalog leer ist. `alerts.requests` und `alerts.downloads` sind `null`, wenn die Quelle nicht lesbar ist (nicht leer), damit das Monitoring offene Meldungen nicht fälschlich schließt.
@@ -79,11 +79,19 @@ Fehler kommen als `{ "error": "Text" }`, u. a. mit `400` (Angaben), `401` (nicht
 | `POST /api/v1/media/bulk` | write | `{ ids, action }` mit `search` (höchstens 25), `monitor`, `unmonitor` |
 | `GET /api/v1/media/:id/releases` | write | interaktive Suche (`seasonNumber`, `episodeId`) |
 | `POST /api/v1/media/:id/grab` | write | `{ guid, indexerId }` laden |
+| `GET /api/v1/media/:id/history` | read | Verlauf des Titels |
+| `POST /api/v1/media/:id/replace` | admin | `{ episodeId }` Datei ersetzen: Release sperren, Datei löschen, neu suchen |
+| `POST /api/v1/media/:id/rescan` | write | Ordner neu einlesen |
+| `GET /api/v1/media/:id/rename` | admin | Vorschau der Umbenennung |
+| `POST /api/v1/media/:id/rename` | admin | `{ files }` umbenennen |
+| `GET`, `PUT /api/v1/media/:id/settings` | admin | `{ profileId, root, moveFiles, seriesType, monitorNewItems }` |
+| `GET /api/v1/media/:id/limit` | read | `{ max, fallback }`, `max: null` = Standard |
+| `PUT /api/v1/media/:id/limit` | write | `{ max }`: `null` = Standard, `0` = unbegrenzt, sonst 1 bis 50 |
 | `GET /api/v1/indexers` | read | Indexer je Dienst mit Sperren |
 | `GET /api/v1/lookup` | write | neue Titel suchen (`kind`, `term`) |
 | `GET /api/v1/lookup/image` | read | Cover eines Suchtreffers (`u`, nur TMDB/TVDB) |
 | `GET /api/v1/add/options` | write | Profile und Ordner |
-| `POST /api/v1/add` | write | `{ kind, tmdbId oder tvdbId, qualityProfileId, rootFolderPath, search }` |
+| `POST /api/v1/add` | write | `{ kind, tmdbId oder tvdbId, qualityProfileId, rootFolderPath, search }`, bei Serien zusätzlich `monitor`, `monitorNewItems`, `seriesType` |
 | `POST /api/v1/media/adopt` | write | Altbestand übernehmen: `{ ids, monitored, radarrProfileId, sonarrProfileId }` |
 | `POST /api/v1/media/delete` | admin | `{ ids, exclude, direct, confirmWord }`, liefert `jobId`. `confirmWord: "LÖSCHEN"` ab 5 Titeln oder bei Serien |
 | `POST /api/v1/media/:id/delete-parts` | admin | `{ seasons, episodeIds, unmonitor, resetSeerr, confirmWord }`, liefert `jobId` |
@@ -99,13 +107,24 @@ Fehler kommen als `{ "error": "Text" }`, u. a. mit `400` (Angaben), `401` (nicht
 | `POST /api/v1/requests/bulk` | write | `{ ids, action }` mit `approve`, `decline` |
 | `GET /api/v1/queue` | read | Warteschlange mit Einzelheiten |
 | `POST /api/v1/queue/remove` | write | `{ app, ids, mode }`, `mode`: `remove`, `unmonitor`, `blocklist` |
-| `GET /api/v1/downloads/history` | read | `{ max, recent, stopped }` |
+| `GET /api/v1/downloads/history` | read | `{ retryAfterDays, recent, stopped }` |
+| `GET /api/v1/downloads/attempts` | read | je Download `{ attempt, max }`, `max: 0` = unbegrenzt |
+| `GET /api/v1/downloads/controls` | read | Pause und Tempo von SABnzbd |
+| `POST /api/v1/downloads/controls` | write | `{ paused, speedMbs, top }` |
+| `GET /api/v1/downloads/settings` | admin | `{ settings, sab, sabError }` |
+| `PUT /api/v1/downloads/settings` | admin | Versuchsgrenzen, Tagesbremse, nächtliche Suche, Tempolimit und Zeitplan |
+| `PUT /api/v1/downloads/sab` | admin | `{ server, connections, preCheck, freeGb }` |
 | `POST /api/v1/downloads/cases/retry` | write | `{ id }` erneut versuchen |
 | `POST /api/v1/downloads/cases/dismiss` | write | `{ id }` verwerfen |
 | `GET /api/v1/downloads/imports` | read | `{ auto, items }`: Downloads, die auf einen Import warten |
-| `GET /api/v1/downloads/imports/files` | write | Dateien eines Downloads (`app`, `downloadId`) mit Folgen zur Auswahl |
-| `POST /api/v1/downloads/imports` | write | `{ app, downloadId, files: [{ path, episodeIds }] }` importieren |
+| `GET /api/v1/downloads/imports/targets` | write | Filme bzw. Serien zur Auswahl (`app`) |
+| `GET /api/v1/downloads/imports/files` | write | Dateien eines Downloads (`app`, `downloadId`, `titleId`) mit Folgen zur Auswahl |
+| `POST /api/v1/downloads/imports` | write | `{ app, downloadId, titleId, files: [{ path, episodeIds }] }` importieren |
 | `PUT /api/v1/downloads/imports/auto` | admin | `{ auto }` automatischen Import ein- oder ausschalten |
+| `GET /api/v1/missing` | read | Fehlendes (`app`, `page`) |
+| `POST /api/v1/missing/search` | write | `{ app, ids }`, höchstens 25 |
+| `GET /api/v1/blocklist` | read | Sperrliste (`app`) |
+| `POST /api/v1/blocklist/remove` | write | `{ app, ids }` wieder freigeben |
 
 ## Hygiene und Aufräumen
 

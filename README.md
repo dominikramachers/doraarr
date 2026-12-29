@@ -64,7 +64,9 @@ Mit Seerr, Radarr, Sonarr und Jellyfin hat jedes System seinen eigenen Stand. L�
 | 🙋 | Seerr-**Anfragen** genehmigen und ablehnen | ✅ |
 | ✂️ | Einzelne Staffeln oder Folgen löschen, Altbestand aus Jellyfin in Radarr/Sonarr übernehmen | 🧪 |
 | 📥 | **Downloads**: Warteschlange mit Live-Fortschritt aus SABnzbd und Verlauf „Zuletzt abgeschlossen“ ([Details](docs/DOWNLOADS.md)) | 🧪 |
-| 🛑 | **Grenze von 3 Versuchen**: danach nicht mehr überwacht und unter „Fehlgeschlagene Downloads“ gelistet | 🧪 |
+| 🛑 | **Versuchsgrenze** für Filme, Folgen und Staffelpakete, einstellbar (Standard 10) und je Titel abweichend; danach nicht mehr überwacht, nach einer Wartezeit erneut ([Details](docs/DOWNLOADS.md)) | 🧪 |
+| ⏯️ | **SABnzbd-Steuerung**: Pause, Reihenfolge, Verbindungen, Tempolimit (auch zeitgesteuert) | 🧪 |
+| 🧭 | **Fehlend** und **Sperrliste**; je Titel Verlauf, Datei ersetzen, neu einlesen, umbenennen, Profil und Ordner | 🧪 |
 | 📦 | **Manueller Import** hängender Downloads, auf Wunsch automatisch bei reiner ID-Zuordnung ([Details](docs/DOWNLOADS.md)) | 🧪 |
 | 👁️ | **Views**: meist gesehen, zuletzt gesehen, nie gesehen | ✅ |
 | 📅 | **Kalender** aus Radarr und Sonarr, auf Wunsch mit kommenden Titeln aus Seerr zum Anfragen | ✅ |
@@ -148,7 +150,7 @@ curl -H 'Authorization: Bearer dr_…' http://127.0.0.1:8420/api/v1/monitor/summ
 | `/metrics` | Prometheus-Format |
 | `/healthz` | einfacher Selbsttest ohne Anmeldung |
 
-`alerts` in `summary` liefert je Eintrag eine eigene Meldung: offene Anfragen (`requests`), fehlgeschlagene Downloads (`downloads`), nach 3 Versuchen aufgegebene Downloads (`stopped`) und neue Treffer wöchentlicher Aufräum-Regeln (`cleanup`). Offene Anfragen enthalten den Namen der anfragenden Person. Die Felder stehen in [docs/API.md](docs/API.md#monitoring).
+`alerts` in `summary` liefert je Eintrag eine eigene Meldung: offene Anfragen (`requests`), fehlgeschlagene Downloads (`downloads`), nach Erreichen der Versuchsgrenze aufgegebene Downloads (`stopped`) und neue Treffer wöchentlicher Aufräum-Regeln (`cleanup`). Offene Anfragen enthalten den Namen der anfragenden Person. Die Felder stehen in [docs/API.md](docs/API.md#monitoring).
 
 Zabbix kann beim Item `web.page.get` keine Header setzen, deshalb geht der Token bei den Monitoring-Endpunkten auch als Parameter in der Adresse. Er wird nie ins Protokoll geschrieben. `summary` wird 15 Sekunden zwischengespeichert, `alerts.requests` und `alerts.downloads` 45 Sekunden.
 
