@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { byMedia, failuresSince, finished, type Ev } from '../src/downloads-util.js';
+import { byMedia, failuresSince, finished, liveStates, type Ev } from '../src/downloads-util.js';
 
 const ev = (date: string, type: string, downloadId: string): Ev => ({ date, type, downloadId, mediaId: 1, seriesId: null, title: 'Film', group: 'Film', release: downloadId, message: '', indexer: '', quality: '' });
 
@@ -15,5 +15,18 @@ describe('Download-Verlauf', () => {
   it('führt jeden Titel einmal mit der Zahl der Versuche', () => {
     expect(finished(list)).toMatchObject([{ ok: false, attempts: 2 }]);
     expect(finished([...list, ev('2026-01-07', 'grabbed', 'c'), ev('2026-01-08', 'downloadFolderImported', 'c')])).toMatchObject([{ ok: true, attempts: 3 }]);
+  });
+});
+
+describe('Status in SABnzbd', () => {
+  const slots = [{ status: 'Paused' }, { status: 'Downloading' }, { status: 'Downloading' }, { status: 'Queued' }];
+
+  it('lädt nur beim ersten nicht angehaltenen Eintrag, der Rest wartet', () => {
+    expect(liveStates(slots, false)).toEqual(['paused', 'active', 'waiting', 'waiting']);
+  });
+
+  it('zeigt bei pausierter Warteschlange alles als pausiert, außer erzwungene Downloads', () => {
+    expect(liveStates(slots, true)).toEqual(['paused', 'paused', 'paused', 'paused']);
+    expect(liveStates([{ status: 'Downloading' }, { status: 'Downloading', priority: 'Force' }], true)).toEqual(['paused', 'active']);
   });
 });
