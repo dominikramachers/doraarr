@@ -319,6 +319,50 @@ async function checkNew(width, height) {
 }
 await checkNew(390, 844);
 await checkNew(1440, 900);
+
+async function checkPause(width, height) {
+  const context = await browser.newContext({ viewport: { width, height }, isMobile: width < 500, hasTouch: width < 500, locale: 'de-DE', timezoneId: 'Europe/Berlin', reducedMotion: 'reduce' });
+  const page = await context.newPage();
+  await page.clock.setFixedTime(NOW);
+  page.on('pageerror', (e) => problems.push(`pause ${width}: ${e.message}`));
+  const film = (id, title, status) => ({ downloadId: id, queueIds: [1], title, release: title + '.GERMAN.1080p-DEMO', status, state: 'downloading', problem: false, size: 8 * GB, sizeLeft: 6 * GB, percent: 25, timeLeft: '0:12:00', languages: [], messages: [], score: 0 });
+  const job = (id, name, paused, labels = []) => ({ id, name, paused, labels });
+  const data = {
+    '/queue': { radarr: { total: 2, problems: 0, items: [film('a', 'Kupferherz', 'paused'), film('b', 'Sandmeer', 'downloading')] }, sonarr: { total: 0, problems: 0, series: [] } },
+    '/downloads/controls': { paused: false, speedMbs: 0, order: ['a', 'b', 'c'], jobs: [job('a', 'Kupferherz', true, ['ENCRYPTED']), job('b', 'Sandmeer', false), job('c', 'Nur.hier.DEMO', false)] },
+    '/downloads/history': { retryAfterDays: 14, recent: [], stopped: [] },
+    '/downloads/imports': { auto: false, items: [] },
+    '/dashboard/live': { ...api['/dashboard/live'], sabnzbd: { paused: false, speedKBs: 900, mbLeft: 100, total: 3, slots: [{ name: 'Nur.hier.DEMO', percent: 5, status: 'Downloading' }] } },
+  };
+  const sent = [];
+  await page.route('**/api/v1/**', (route) => {
+    const path = new URL(route.request().url()).pathname.replace('/api/v1', '');
+    if (path === '/downloads/controls' && route.request().method() === 'POST') {
+      sent.push(route.request().postDataJSON());
+      return route.fulfill({ json: { ok: true } });
+    }
+    if (data[path]) return route.fulfill({ json: data[path] });
+    return handle(route);
+  });
+  await page.route('**/healthz', (r) => r.fulfill({ json: { version } }));
+  try {
+    await page.goto(`${BASE}/#/downloads`, { waitUntil: 'networkidle' });
+    await page.getByText('pausiert (Passwortschutz erkannt)').first().waitFor({ timeout: 5000 });
+    await page.getByRole('button', { name: 'Fortsetzen', exact: true }).click();
+    await page.getByRole('button', { name: 'Pausieren', exact: true }).first().click();
+    await page.getByRole('button', { name: 'Pausieren', exact: true }).nth(1).click();
+    await page.waitForTimeout(500);
+    const got = JSON.stringify(sent.map((s) => [s.job?.id, s.job?.paused]));
+    if (got !== '[["a",false],["b",true],["c",true]]') problems.push(`pause ${width}: gesendet ${got}`);
+    const wide = await page.evaluate(() => window.innerWidth);
+    if (wide > width) problems.push(`pause ${width}: Seitenbreite ${wide}`);
+  } catch (e) {
+    problems.push(`pause ${width}: ${e.message.split('\n')[0]}`);
+  }
+  await context.close();
+}
+await checkPause(390, 844);
+await checkPause(1440, 900);
 await browser.close();
 
 if (problems.length) {

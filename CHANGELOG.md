@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Downloads**: Jeden Download einzeln pausieren und fortsetzen. Pausierte zeigen „pausiert“ statt „lädt“, dazu den Grund, falls SABnzbd selbst angehalten hat (z. B. „Passwortschutz erkannt“).
+
 ## 0.0.23
 
 - **Versuchsgrenze einstellbar** (Einstellungen → Downloads): 10 je Film und je Folge statt fest 3, Staffelpakete 3 Mal und danach Einzelfolgen, höchstens 100 Wiederholungen je Tag, aufgegebene Titel nach 14 Tagen erneut. Abweichungen je Film oder Serie im Katalog.

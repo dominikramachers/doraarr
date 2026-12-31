@@ -21,6 +21,7 @@ export async function controls() {
     paused: !!q.paused,
     speedMbs: Math.round(((Number(q.speedlimit_abs) || 0) / 1048576) * 10) / 10,
     order: ((q.slots ?? []) as any[]).map((s) => String(s.nzo_id)),
+    jobs: ((q.slots ?? []) as any[]).map((s) => ({ id: String(s.nzo_id), name: String(s.filename ?? ''), paused: s.status === 'Paused', labels: ((s.labels ?? []) as unknown[]).map(String) })),
   };
 }
 
@@ -52,6 +53,13 @@ export async function setSpeed(mbs: number): Promise<void> {
 
 export async function setPaused(paused: boolean): Promise<void> {
   await sab({ mode: paused ? 'pause' : 'resume' });
+}
+
+/** Einen einzelnen Download anhalten oder weiterladen. */
+export async function setJobPaused(nzoId: string, paused: boolean): Promise<void> {
+  const q = await queue();
+  if (!((q.slots ?? []) as any[]).some((s) => String(s.nzo_id) === nzoId)) throw new Error('Der Download steht nicht mehr in der Warteschlange');
+  await sab({ mode: 'queue', name: paused ? 'pause' : 'resume', value: nzoId });
 }
 
 /** Einen Download an die erste Stelle der Warteschlange setzen. */
