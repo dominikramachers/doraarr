@@ -17,6 +17,8 @@ export interface SabJob {
   name: string;
   paused: boolean;
   labels: string[];
+  /** Vom Server aus der Reihenfolge abgeleitet */
+  live: 'active' | 'waiting' | 'paused';
 }
 
 /** Warum SABnzbd selbst angehalten hat */
@@ -31,6 +33,7 @@ const pausedText = (j: SabJob): string => {
   const why = j.labels.map((l) => REASON[l]).filter(Boolean).join(', ');
   return 'pausiert' + (why ? ' (' + why + ')' : '');
 };
+const jobText = (j: SabJob): string => (j.paused ? pausedText(j) : j.live === 'active' ? 'lädt' : j.live === 'paused' ? 'pausiert' : 'wartet');
 
 const pad = (n: number | null | undefined) => String(n ?? 0).padStart(2, '0');
 
@@ -45,7 +48,7 @@ const STATE: Record<string, string> = {
   ignored: 'ignoriert',
 };
 const STATUS: Record<string, string> = {
-  queued: 'in der Schlange',
+  queued: 'wartet',
   paused: 'pausiert',
   downloading: 'lädt',
   completed: 'fertig geladen',
@@ -177,10 +180,10 @@ export default function QueuePanel({
   const films: any[] = [...(rad?.items ?? [])].sort((a, b) => pos(a.downloadId) - pos(b.downloadId));
   const jobById = new Map(jobs.map((j) => [j.id, j]));
   const jobByName = new Map(jobs.map((j) => [j.name.toLowerCase(), j]));
-  const paused = (d: any): boolean => jobById.get(d.downloadId)?.paused === true;
+  const paused = (d: any): boolean => jobById.get(d.downloadId)?.live === 'paused';
   const status = (d: any): string => {
     const j = jobById.get(d.downloadId);
-    return j?.paused ? pausedText(j) : stateText(d);
+    return j ? jobText(j) : stateText(d);
   };
   const toggle = (j: SabJob | undefined) =>
     onPause && j ? (
@@ -360,8 +363,8 @@ export default function QueuePanel({
                 <div className='t'>{x.name}</div>
                 <Bar pct={x.percent} />
                 <div className='small muted'>
-                  {Math.round(x.percent)} % · {j?.paused ? pausedText(j) : x.status}
-                  {x.timeLeft && !j?.paused ? ' · noch ' + x.timeLeft : ''}
+                  {Math.round(x.percent)} % · {j ? jobText(j) : x.status}
+                  {x.timeLeft && j?.live !== 'paused' ? ' · noch ' + x.timeLeft : ''}
                   {toggle(j)}
                 </div>
               </div>

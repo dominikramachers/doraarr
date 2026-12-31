@@ -74,3 +74,19 @@ export function finished(events: Ev[]): Done[] {
   }
   return out.sort((a, b) => b.date.localeCompare(a.date));
 }
+
+export type LiveState = 'active' | 'waiting' | 'paused';
+
+/**
+ * Was SABnzbd mit jedem Eintrag der Warteschlange gerade tut. Es meldet auch Wartende als „Downloading“,
+ * geladen wird aber der Reihe nach: nur der erste, der nicht angehalten ist.
+ */
+export function liveStates(slots: Array<{ status?: unknown; priority?: unknown }>, allPaused: boolean): LiveState[] {
+  let busy = false;
+  return slots.map((s) => {
+    if (s.status === 'Paused' || (allPaused && s.priority !== 'Force')) return 'paused';
+    if (busy || (s.status !== 'Downloading' && s.status !== 'Fetching')) return 'waiting';
+    busy = true;
+    return 'active';
+  });
+}

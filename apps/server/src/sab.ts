@@ -1,6 +1,7 @@
 import { api, isReady } from './connectors/index.js';
 import { getSetting, setSetting } from './db.js';
 import { dlSettings, saveDlSettings } from './dlsettings.js';
+import { liveStates } from './downloads-util.js';
 import { berlin, inWindow, sizeToGb } from './limits-util.js';
 import { errMsg } from './util.js';
 
@@ -17,11 +18,13 @@ async function queue(): Promise<any> {
 export async function controls() {
   if (!isReady('sabnzbd')) return null;
   const q = await queue();
+  const slots = (q.slots ?? []) as any[];
+  const live = liveStates(slots, !!q.paused);
   return {
     paused: !!q.paused,
     speedMbs: Math.round(((Number(q.speedlimit_abs) || 0) / 1048576) * 10) / 10,
-    order: ((q.slots ?? []) as any[]).map((s) => String(s.nzo_id)),
-    jobs: ((q.slots ?? []) as any[]).map((s) => ({ id: String(s.nzo_id), name: String(s.filename ?? ''), paused: s.status === 'Paused', labels: ((s.labels ?? []) as unknown[]).map(String) })),
+    order: slots.map((s) => String(s.nzo_id)),
+    jobs: slots.map((s, i) => ({ live: live[i], id: String(s.nzo_id), name: String(s.filename ?? ''), paused: s.status === 'Paused', labels: ((s.labels ?? []) as unknown[]).map(String) })),
   };
 }
 
