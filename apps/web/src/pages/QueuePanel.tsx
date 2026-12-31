@@ -11,6 +11,27 @@ export interface QueueTarget {
   label: string;
 }
 
+/** Ein Download, wie SABnzbd ihn führt */
+export interface SabJob {
+  id: string;
+  name: string;
+  paused: boolean;
+  labels: string[];
+}
+
+/** Warum SABnzbd selbst angehalten hat */
+const REASON: Record<string, string> = {
+  ENCRYPTED: 'Passwortschutz erkannt',
+  DUPLICATE: 'Duplikat',
+  UNWANTED: 'unerwünschte Dateiendung',
+  'TOO LARGE': 'zu groß',
+  INCOMPLETE: 'unvollständig',
+};
+const pausedText = (j: SabJob): string => {
+  const why = j.labels.map((l) => REASON[l]).filter(Boolean).join(', ');
+  return 'pausiert' + (why ? ' (' + why + ')' : '');
+};
+
 const pad = (n: number | null | undefined) => String(n ?? 0).padStart(2, '0');
 
 const STATE: Record<string, string> = {
@@ -70,10 +91,10 @@ function RemoveBtn({ onClick, title }: { onClick: () => void; title: string }) {
 }
 
 /** Alle Einzelheiten eines Downloads: Indexer, Downloader, Qualität, Zeiten. */
-function Facts({ d }: { d: any }) {
+function Facts({ d, status }: { d: any; status: string }) {
   const rows: Array<[string, ReactNode]> = [
     ['Release', <span className='mono'>{d.release}</span>],
-    ['Status', stateText(d) || '–'],
+    ['Status', status || '–'],
     ['Indexer', d.indexer ?? '–'],
     ['Downloader', (d.client ?? '–') + (d.protocol ? ' · ' + d.protocol : '')],
     ['Qualität', d.quality ?? '–'],
@@ -131,6 +152,8 @@ export default function QueuePanel({
   onTop,
   onRemove,
   onImport,
+  jobs,
+  onPause,
 }: {
   q: any;
   sab: any;
@@ -141,6 +164,8 @@ export default function QueuePanel({
   onTop: ((downloadId: string) => void) | null;
   onRemove: ((t: QueueTarget) => void) | null;
   onImport: ((t: ImportTarget | null) => void) | null;
+  jobs: SabJob[];
+  onPause: ((id: string, paused: boolean) => void) | null;
 }) {
   if (!q) return <div className='card'><h3>Warteschlange</h3><div className='muted small'>Lade …</div></div>;
   const rad = q.radarr;
@@ -150,11 +175,35 @@ export default function QueuePanel({
     return n < 0 ? order.length : n;
   };
   const films: any[] = [...(rad?.items ?? [])].sort((a, b) => pos(a.downloadId) - pos(b.downloadId));
+  const jobById = new Map(jobs.map((j) => [j.id, j]));
+  const jobByName = new Map(jobs.map((j) => [j.name.toLowerCase(), j]));
+  const paused = (d: any): boolean => jobById.get(d.downloadId)?.paused === true;
+  const status = (d: any): string => {
+    const j = jobById.get(d.downloadId);
+    return j?.paused ? pausedText(j) : stateText(d);
+  };
+  const toggle = (j: SabJob | undefined) =>
+    onPause && j ? (
+      <>
+        {' · '}
+        <a
+          href='#'
+          role='button'
+          onClick={(e) => {
+            e.preventDefault();
+            onPause(j.id, !j.paused);
+          }}
+        >
+          {j.paused ? 'Fortsetzen' : 'Pausieren'}
+        </a>
+      </>
+    ) : null;
   const extra = (id: string) => {
     const a = attempts[id];
     return (
       <>
         {a ? ` · Versuch ${a.attempt} von ${a.max || '∞'}` : ''}
+        {toggle(jobById.get(id))}
         {onTop && order.indexOf(id) > 0 && (
           <>
             {' · '}
@@ -204,8 +253,8 @@ export default function QueuePanel({
           <Bar pct={it.percent} />
           <div className='small muted'>
             {it.percent} % von {fmtBytes(it.size)}
-            {it.timeLeft ? ' · noch ' + it.timeLeft : ''}
-            {stateText(it) ? ' · ' + stateText(it) : ''}
+            {it.timeLeft && !paused(it) ? ' · noch ' + it.timeLeft : ''}
+            {status(it) ? ' · ' + status(it) : ''}
             {extra(it.downloadId)}
           </div>
           <Messages d={it} />
@@ -216,7 +265,7 @@ export default function QueuePanel({
           )}
           <details className='p3-info'>
             <summary>Details</summary>
-            <Facts d={it} />
+            <Facts d={it} status={status(it)} />
           </details>
         </div>
       ))}
@@ -275,9 +324,9 @@ export default function QueuePanel({
                     <Bar pct={d.percent} />
                     <div className='small muted'>
                       {d.percent} % von {fmtBytes(d.size)}
-                      {d.timeLeft ? ' · noch ' + d.timeLeft : ''}
+                      {d.timeLeft && !paused(d) ? ' · noch ' + d.timeLeft : ''}
                       {' · '}
-                      <span className={'p3-state' + (d.problem ? ' bad' : '')}>{stateText(d)}</span>
+                      <span className={'p3-state' + (d.problem ? ' bad' : '')}>{status(d)}</span>
                       {d.episodes.length > 1 ? ' · Paket mit ' + d.episodes.length + ' Folgen' : ''}
                       {extra(d.downloadId)}
                     </div>
@@ -289,7 +338,7 @@ export default function QueuePanel({
                     )}
                     <details className='p3-info'>
                       <summary>Details</summary>
-                      <Facts d={d} />
+                      <Facts d={d} status={status(d)} />
                     </details>
                   </div>
                 ))}
@@ -304,16 +353,20 @@ export default function QueuePanel({
           <div className='muted small' style={{ margin: '10px 0 2px' }}>
             Nur in SABnzbd
           </div>
-          {only.map((x: any, i: number) => (
-            <div className='dl' key={'o' + i}>
-              <div className='t'>{x.name}</div>
-              <Bar pct={x.percent} />
-              <div className='small muted'>
-                {Math.round(x.percent)} % · {x.status}
-                {x.timeLeft ? ' · noch ' + x.timeLeft : ''}
+          {only.map((x: any, i: number) => {
+            const j = jobByName.get(String(x.name).toLowerCase());
+            return (
+              <div className='dl' key={'o' + i}>
+                <div className='t'>{x.name}</div>
+                <Bar pct={x.percent} />
+                <div className='small muted'>
+                  {Math.round(x.percent)} % · {j?.paused ? pausedText(j) : x.status}
+                  {x.timeLeft && !j?.paused ? ' · noch ' + x.timeLeft : ''}
+                  {toggle(j)}
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </>
       )}
     </div>

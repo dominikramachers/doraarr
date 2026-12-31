@@ -3,7 +3,7 @@ import { audit } from '../audit.js';
 import { navCounts } from '../navcounts.js';
 import { dlSettings, saveDlSettings } from '../dlsettings.js';
 import { attempts, dismissCase, openCases, recent, retryCase } from '../downloads.js';
-import { applySpeedPlan, chooseSpeed, controls, moveTop, sabSettings, setConnections, setMisc, setPaused } from '../sab.js';
+import { applySpeedPlan, chooseSpeed, controls, moveTop, sabSettings, setConnections, setJobPaused, setMisc, setPaused } from '../sab.js';
 import { INSTALLABLE, installService, serviceStatus, type Installable } from '../services.js';
 import { errMsg } from '../util.js';
 
@@ -23,11 +23,12 @@ export async function downloadRoutes(app: FastifyInstance): Promise<void> {
   });
 
   app.post('/api/v1/downloads/controls', { config: { perm: 'write' } }, async (req, reply) => {
-    const b = (req.body ?? {}) as { paused?: unknown; speedMbs?: unknown; top?: unknown };
+    const b = (req.body ?? {}) as { paused?: unknown; speedMbs?: unknown; top?: unknown; job?: { id?: unknown; paused?: unknown } | null };
     try {
       if (typeof b.paused === 'boolean') await setPaused(b.paused);
       if (typeof b.speedMbs === 'number') await chooseSpeed(b.speedMbs);
       if (typeof b.top === 'string') await moveTop(b.top);
+      if (typeof b.job?.id === 'string' && typeof b.job.paused === 'boolean') await setJobPaused(b.job.id, b.job.paused);
       audit(req.principal?.name, 'download.control', 'SABnzbd', 'ok', b);
       return { ok: true };
     } catch (e) {

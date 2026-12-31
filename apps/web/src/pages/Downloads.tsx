@@ -159,6 +159,8 @@ export default function Downloads({ me }: { me: Me }) {
                   onTop={write ? (id) => void control({ top: id }, 'Steht jetzt ganz oben') : null}
                   onRemove={write ? setRm : null}
                   onImport={write ? (t) => setImp(t ?? 'all') : null}
+                  jobs={c?.jobs ?? []}
+                  onPause={write ? (id, paused) => void control({ job: { id, paused } }, paused ? 'Pausiert' : c?.paused ? 'Fortgesetzt, SABnzbd ist aber insgesamt pausiert' : 'Lädt wieder') : null}
                 />
               </div>
               <DlHistory write={write} />

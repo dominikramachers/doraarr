@@ -109,8 +109,8 @@ Fehler kommen als `{ "error": "Text" }`, u. a. mit `400` (Angaben), `401` (nicht
 | `POST /api/v1/queue/remove` | write | `{ app, ids, mode }`, `mode`: `remove`, `unmonitor`, `blocklist` |
 | `GET /api/v1/downloads/history` | read | `{ retryAfterDays, recent, stopped }` |
 | `GET /api/v1/downloads/attempts` | read | je Download `{ attempt, max }`, `max: 0` = unbegrenzt |
-| `GET /api/v1/downloads/controls` | read | Pause und Tempo von SABnzbd |
-| `POST /api/v1/downloads/controls` | write | `{ paused, speedMbs, top }` |
+| `GET /api/v1/downloads/controls` | read | Pause und Tempo von SABnzbd, Reihenfolge, je Download `{ id, name, paused, labels }` in `jobs` |
+| `POST /api/v1/downloads/controls` | write | `{ paused, speedMbs, top, job }`; `job: { id, paused }` hält einen einzelnen Download an oder setzt ihn fort |
 | `GET /api/v1/downloads/settings` | admin | `{ settings, sab, sabError }` |
 | `PUT /api/v1/downloads/settings` | admin | Versuchsgrenzen, Tagesbremse, nächtliche Suche, Tempolimit und Zeitplan |
 | `PUT /api/v1/downloads/sab` | admin | `{ server, connections, preCheck, freeGb }` |
