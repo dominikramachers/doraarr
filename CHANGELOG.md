@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.0.24
+
 - **Downloads**: In der Warteschlange steht „lädt“ nur noch beim Download, der gerade geladen wird; die anderen zeigen „wartet“, bei angehaltener Warteschlange „pausiert“.
 - **Downloads**: Jeden Download einzeln pausieren und fortsetzen. Pausierte zeigen „pausiert“ statt „lädt“, dazu den Grund, falls SABnzbd selbst angehalten hat (z. B. „Passwortschutz erkannt“).
 
